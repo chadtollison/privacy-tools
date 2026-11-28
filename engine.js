@@ -380,7 +380,13 @@ function fakeFor(s) {
     let k = h; return s.text.replace(/\d/g, (c, i) => (i < 3 && s.text.trim().startsWith('+') ? c : String((k = Math.imul(k ^ 7, 16777619) >>> 0) % 10)));
   }
   if (/SSN/.test(t)) return intoShape(s.text.replace(/\D/g, '').length === 9 ? s.text : '000-00-0000', `9${String(h % 100).padStart(2, '0')}${String((h >>> 7) % 90 + 10)}${String((h >>> 3) % 9000 + 1000)}`); // SSNs never start with 9
-  if (/CARD|CREDIT/.test(t)) { const c = TEST_CARDS.filter((x) => x.replace(/\D/g, '') !== s.text.replace(/\D/g, '')); const pickd = pick(c, h); return /^\d+$/.test(s.text.trim()) ? pickd.replace(/\D/g, '') : s.text.includes('-') ? pickd.replace(/ /g, '-') : pickd; } // public test card numbers
+  if (/CARD|CREDIT/.test(t)) { // public test card numbers, same length and layout as the real one
+    const digits = s.text.replace(/\D/g, '');
+    const all = TEST_CARDS.filter((x) => x.replace(/\D/g, '') !== digits), same = all.filter((x) => x.replace(/\D/g, '').length === digits.length);
+    const pickd = pick(same.length ? same : all, h), fd = pickd.replace(/\D/g, '');
+    if (fd.length === digits.length) { let i = 0; return s.text.replace(/\d/g, () => fd[i++]); }
+    return /^\d+$/.test(s.text.trim()) ? fd : s.text.includes('-') ? pickd.replace(/ /g, '-') : pickd;
+  }
   if (/IP/.test(t)) return s.text.includes(':') ? `2001:db8::${(h % 65535).toString(16)}` : `203.0.113.${h % 254 + 1}`;  // documentation-only ranges
   if (/MAC/.test(t)) return `00:00:5e:00:53:${(h % 256).toString(16).padStart(2, '0')}`.replace(/:/g, s.text.includes('-') ? '-' : ':'); // documentation-only range
   if (/IBAN/.test(t)) return pick(['GB82 WEST 1234 5698 7654 32', 'DE89 3704 0044 0532 0130 00', 'FR14 2004 1010 0505 0001 3M02 606']
@@ -420,6 +426,23 @@ function fakeFor(s) {
     const l = String.fromCharCode(97 + (k % 26));
     return c === c.toUpperCase() ? l.toUpperCase() : l;
   });
+}
+
+// A stand-in email for a person's real email, in the same pattern (maria.lopez,
+// lopez_maria, mlopez, marial), built from that person's stand-in name. null if the
+// address doesn't look like it is made from the name.
+export function emailLike(email, realName, fakeName) {
+  const local = email.split('@')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), L = local.replace(/[^a-z]/g, ''), sep = local.match(/[._-]/)?.[0] ?? '';
+  const parts = (n) => n.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').trim().split(/\s+/);
+  const rp = parts(realName), fp = parts(fakeName);
+  const [a, b, fa, fb] = [rp[0], rp[rp.length - 1], fp[0], fp[fp.length - 1]];
+  if (!a || !b || a === b || !fa || !fb) return null;
+  let fl = null;
+  if (a.length > 2 && b.length > 2 && L.includes(a) && L.includes(b)) fl = L.indexOf(a) <= L.indexOf(b) ? fa + sep + fb : fb + sep + fa;
+  else if (b.length > 2 && (L === a[0] + b)) fl = fa[0] + (local.replace(/\d+$/, '').length > L.length ? sep : '') + fb;
+  else if (a.length > 2 && L === a + b[0]) fl = fa + fb[0];
+  else if (a.length > 2 && L === a) fl = fa;
+  return fl && `${fl}@example.com`;
 }
 
 // A stand-in that no other real value in `used` (fake -> real) already has, so two

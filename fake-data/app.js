@@ -1,5 +1,5 @@
 // Fake Data: swap personal data in CSV, JSON or text for consistent stand-ins.
-import { detect, fakeUnique, setFakeSeed, typeInfo, esc } from '../engine.js?v=pt2';
+import { detect, fakeUnique, emailLike, setFakeSeed, typeInfo, esc } from '../engine.js?v=pt2';
 import { $, loadModel, copy, download } from '../ui.js?v=pt2';
 
 const SAMPLES = [
@@ -80,13 +80,11 @@ function record(real, type) {
   }
   // An email that belongs to a swapped person gets an address made from that person's stand-in.
   if (/EMAIL/.test(type)) {
-    const local = real.split('@')[0].toLowerCase();
     for (const [r, { fake: f, type: t }] of swaps) {
       if (!/PERSON|NAME/.test(t) || !/\s/.test(r)) continue;
-      if (r.toLowerCase().split(/\s+/).filter((p) => p.length > 2).every((p) => local.includes(p))) {
-        const cand = `${f.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/\s+/g, '.')}@example.com`;
-        if (!used.has(cand)) { used.set(cand, real); swaps.set(real, { fake: cand, type }); return cand; }
-      }
+      const cand = emailLike(real, r, f);
+      if (!cand) continue;
+      if (!used.has(cand)) { used.set(cand, real); swaps.set(real, { fake: cand, type }); return cand; }
     }
   }
   const fake = fakeUnique({ type, text: real }, used);

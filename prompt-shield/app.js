@@ -1,7 +1,7 @@
 // Prompt Shield: hide personal data in a prompt in the browser, restore the AI's answer.
 // Two ways to hide: placeholders (<NAME_1>) or realistic stand-ins ("Jordan Brooks"),
 // which read naturally to the AI and still map back to the real values.
-import { detect, fakeFor, tokName, typeInfo, esc } from '../engine.js?v=pt2';
+import { detect, fakeFor, emailLike, tokName, typeInfo, esc } from '../engine.js?v=pt2';
 import { $, loadModel, copy, typeInto, legend } from '../ui.js?v=pt2';
 
 const SAMPLES = [
@@ -54,10 +54,8 @@ function standIn(s, k) {
       for (const [r, v] of k) {
         if (!/PERSON|NAME/i.test(types.get(v) || '')) continue;
         const parts = v.toLowerCase().split(/\s+/).filter((p) => p.length > 2);
-        if (parts.some((p) => local.includes(p))) {
-          const cand = `${r.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/\s+/g, '.')}@example.com`;
-          if (!k.has(cand)) { k.set(cand, s.text); return cand; }
-        }
+        const cand = emailLike(s.text, v, r) || (parts.some((p) => local.includes(p)) && `${r.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/\s+/g, '.')}@example.com`);
+        if (cand && !k.has(cand)) { k.set(cand, s.text); return cand; }
       }
     }
     do {
