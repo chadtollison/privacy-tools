@@ -28,7 +28,7 @@ inputs:
     default: "pii-report.html"
   version:
     description: "scrubpii version to install"
-    default: ">=0.7.1"
+    default: ">=0.7.0"   # 0.7.1+ adds --allow-skipped and exit status 2 for "couldn't check"
 outputs:
   total:
     description: "Number of items found"
