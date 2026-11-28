@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Free, open-source tools that find and hide personal data. They run on your own device, so your text never leaves it.">
+  <meta name="theme-color" content="#090d12">
+  <title>Privacy tools | Find and hide personal data</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/">
+  <meta property="og:title" content="Privacy tools | Find and hide personal data">
+  <meta property="og:description" content="Free, open-source tools that find and hide personal data, on your own device. Includes scrubpii, which beats Microsoft Presidio on all 7 benchmark sets.">
+  <link rel="stylesheet" href="styles.css?v=pt1">
+  <link rel="stylesheet" href="redact.css?v=pt1">
+  <style>
+    .pt-hero{padding-top:84px!important;padding-bottom:30px!important}
+    .pt-hero h1{font-size:clamp(3rem,7vw,5.6rem);line-height:.98;letter-spacing:-.065em;margin:18px 0 26px}
+    .pt-hero h1 em{color:var(--accent);font-style:normal}
+    .promises{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0;padding:0;list-style:none}
+    .promises li{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-size:.85rem;color:var(--text)}
+    .promises li b{color:var(--accent);margin-right:6px}
+    .tools{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .tool{display:flex;flex-direction:column}
+    .tool h3{font-size:1.9rem;letter-spacing:-.04em;margin:8px 0 8px}
+    .tool .links{margin-top:auto;padding-top:6px}
+    .tool .flag-stats{grid-template-columns:repeat(3,1fr)}
+    .tool.lead-tool{border-color:rgba(92,219,182,.35)}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 18px}
+    .chips span{font-family:monospace;font-size:.72rem;border-radius:6px;padding:3px 8px;background:rgba(92,219,182,.08);border:1px solid rgba(92,219,182,.25);color:#bfeee0}
+    .next{margin-top:16px;border:1px dashed var(--line);border-radius:14px;padding:22px 29px;color:var(--muted);display:flex;align-items:center;gap:14px}
+    .next small{font-family:monospace;color:var(--blue);white-space:nowrap}
+    .next p{margin:0}
+    .how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .how div{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:18px}
+    .how strong{display:block;margin-bottom:4px}
+    .how span{color:var(--muted);font-size:.92rem}
+    @media (max-width:820px){.tools,.how{grid-template-columns:1fr}.next{flex-direction:column;align-items:flex-start;gap:4px}}
+    @media (max-width:560px){.pt-hero{padding-top:44px!important}.tool .flag-stats{grid-template-columns:1fr 1fr 1fr}.tool .flag-stats strong{font-size:1.15rem}}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo name-logo" href="./" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <a class="back" href="https://chadtollison.github.io/">By Michael Chad Tollison ↗</a>
+  </header>
+
+  <main>
+    <section class="pt-hero">
+      <p class="kicker">FREE · OPEN SOURCE · NO SIGN-UP</p>
+      <h1>Hide personal data<em>.</em><br>Keep it on your device<em>.</em></h1>
+      <p class="lead">Tools that find names, emails, phone numbers, card numbers and other personal data, then hide them before text gets shared, logged or sent to an AI model. Everything runs locally, so nothing you check ever reaches a server.</p>
+      <ul class="promises">
+        <li><b>✓</b>Runs in your browser or on your machine</li>
+        <li><b>✓</b>No account, no API key, no cost</li>
+        <li><b>✓</b>MIT licensed</li>
+      </ul>
+    </section>
+
+    <section id="tools">
+      <div class="title"><b>01</b><h2>Tools</h2></div>
+
+      <div class="tools">
+        <article class="card tool lead-tool reactive" data-glow>
+          <small>LIVE DEMO · RUNS IN YOUR BROWSER</small>
+          <h3>Redact me</h3>
+          <p class="headline">Paste any text, PDF or CSV and watch personal data disappear, without anything leaving the page.</p>
+          <p>A fine-tuned DistilBERT model, shrunk to a 63 MB file, runs right in the page. Switch between tags, masks and realistic fake values, and add your own rules in plain English.</p>
+          <div class="chips"><span>NAME</span><span>EMAIL</span><span>PHONE</span><span>SSN</span><span>CARD</span><span>IBAN</span><span>ADDRESS</span><span>API KEY</span><span>+7 more</span></div>
+          <div class="links">
+            <a class="projectlink live" href="pii/">Try it now <span>→</span></a>
+          </div>
+        </article>
+
+        <article class="card tool reactive" data-glow>
+          <small>PYTHON PACKAGE · PYPI · MIT</small>
+          <h3>scrubpii</h3>
+          <p class="headline">Find and redact personal data with one line of Python. Beats Microsoft Presidio on all 7 benchmark sets.</p>
+          <div class="code-line"><span>$</span> pip install scrubpii</div>
+          <div class="flag-stats">
+            <div><strong>0.99</strong><span>F1 vs Presidio's 0.81</span></div>
+            <div><strong>288 MB</strong><span>install, vs 815 MB</span></div>
+            <div><strong>0.6 s</strong><span>cold start, vs 1.5 s</span></div>
+          </div>
+          <div class="links">
+            <a class="projectlink live" href="scrubpii/">Read the docs <span>→</span></a>
+            <a class="projectlink" href="https://pypi.org/project/scrubpii/" target="_blank" rel="noreferrer">PyPI <span>↗</span></a>
+            <a class="projectlink" href="benchmarks/compare.md">Benchmark <span>↗</span></a>
+          </div>
+        </article>
+      </div>
+
+      <div class="next">
+        <small>MORE ON THE WAY</small>
+        <p>New tools will be added here as they're ready.</p>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="title"><b>02</b><h2>How they work</h2></div>
+      <div class="how">
+        <div><strong>A model that reads context</strong><span>A transformer fine-tuned on public PII datasets spots names and addresses that patterns alone miss.</span></div>
+        <div><strong>Rules that double-check</strong><span>Card numbers must pass Luhn, IBANs their bank checksum and SSNs their format, so look-alikes are left alone.</span></div>
+        <div><strong>Nothing leaves your device</strong><span>The model downloads once and runs locally. There is no server to send your text to.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
