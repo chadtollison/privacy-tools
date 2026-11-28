@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may talk to. Your text and files never leave the tab: the only other hosts are the model's code, page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Live demo: paste any text and watch Michael Chad Tollison's fine-tuned DistilBERT model find and redact personal data, right in your browser.">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
@@ -17,8 +19,8 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../styles.css?v=pt1">
-  <link rel="stylesheet" href="../redact.css?v=pt1">
+  <link rel="stylesheet" href="../styles.css?v=pt2">
+  <link rel="stylesheet" href="../redact.css?v=pt2">
 </head>
 <body>
   <header>
@@ -134,7 +136,7 @@ never redact support@acme.com"></textarea>
         <h2>How it compares</h2>
         <p class="use-lead" id="bench-lead"></p>
         <div class="bench-wrap"><table class="bench-table"><thead id="bench-head"></thead><tbody id="bench-rows"></tbody></table></div>
-        <p class="bench-note">Each score is F1 (0 to 1, higher is better) of <strong>caught</strong> (share of the marked personal data that was hidden) and <strong>was personal</strong> (share of the finds that really were personal data). These are scores for the full model in the Python package; this page runs an 8-bit copy of it. <a href="../benchmarks/compare.md" target="_blank" rel="noreferrer">Full results, by type</a></p>
+        <p class="bench-note">Each score is a strict F1 (0 to 1, higher is better) of <strong>fully hidden</strong> (share of marked personal-data items with at least 90% of their characters redacted, since half a card number still leaks) and <strong>character precision</strong> (share of redacted characters that really were personal data). A looser F1 that counts any touch of an item can reach 1.0 without hiding anything completely, so it isn't used here. These are scores for the full model in the Python package; this page runs an 8-bit copy of it. Labels in public datasets are imperfect, so differences under a point are noise. <a href="../benchmarks/compare.md" target="_blank" rel="noreferrer">Full results, by type</a></p>
       </div>
 
       <div class="use">

@@ -2,10 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may talk to. Your text and files never leave the tab: the only other hosts are the model's code, page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Strip emails, card numbers, SSNs, phone numbers, IPs and API keys out of log files in your browser. Plus a Python logging filter and a GitHub Action.">
   <meta name="theme-color" content="#090d12">
   <title>Log Scrubber | Remove personal data and secrets from logs</title>
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-log-scrubber.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/log-scrubber/">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/log-scrubber/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Privacy tools by Michael Chad Tollison">
@@ -17,9 +24,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css?v=pt1">
-  <link rel="stylesheet" href="../redact.css?v=pt1">
-  <link rel="stylesheet" href="../tools.css?v=pt1">
+  <link rel="stylesheet" href="../styles.css?v=pt2">
+  <link rel="stylesheet" href="../redact.css?v=pt2">
+  <link rel="stylesheet" href="../tools.css?v=pt2">
 </head>
 <body data-tone="amber">
   <div id="scroll-progress"></div>
@@ -63,6 +70,7 @@
           <div class="toggle">
             <button type="button" data-mode="label" aria-pressed="true">[EMAIL]</button>
             <button type="button" data-mode="mask" aria-pressed="false">████</button>
+            <button type="button" data-mode="token" aria-pressed="false" title="The same value gets the same ID everywhere, so you can still follow one user through the log">Consistent IDs</button>
             <button type="button" data-mode="fake" aria-pressed="false">Fake values</button>
           </div>
         </div>
@@ -78,9 +86,9 @@
         </div>
         <div class="pane">
           <div class="pane-head"><span class="pane-label">Scrubbed</span>
-            <div class="open-in"><button type="button" id="copy-out">Copy</button><button type="button" id="download">Download</button></div>
+            <div class="open-in"><label class="only-changed"><input type="checkbox" id="only-changed"> Only changed lines</label><button type="button" id="copy-out">Copy</button><button type="button" id="download">Download</button><button type="button" id="dl-key" hidden title="The key turns the IDs back into real values. Keep it private.">Key</button></div>
           </div>
-          <div id="log-out" class="log-out" aria-live="polite"></div>
+          <div id="log-out" tabindex="0" role="region" aria-label="Scrubbed log" class="log-out" aria-live="polite"></div>
           <div class="pane-foot"><span id="timing">&nbsp;</span><span id="preview-note"></span></div>
         </div>
       </div>
@@ -88,6 +96,7 @@
         <div><strong id="s-lines">0</strong><span>lines</span></div>
         <div><strong id="s-items">0</strong><span>items hidden</span></div>
         <div><strong id="s-affected">0</strong><span>lines touched</span></div>
+        <div><strong id="s-unique">0</strong><span>different values</span></div>
       </div>
       <div id="legend" class="legend" style="margin-top:14px"></div>
     </section>
@@ -131,11 +140,12 @@ tail -f app.log | scrubpii --fast</code></pre></div>
       <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
       <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/" aria-current="page"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
     </section>
-  </main>
+  <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the host of the AI model's code (cdn.jsdelivr.net) and an anonymous page-view counter. What you type, paste or drop has nowhere to go. Check it yourself: View source, top of the page.</p>
+</main>
 
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
-  <script src="../site.js?v=pt1" defer></script>
-  <script type="module" src="app.js?v=pt1"></script>
+  <script src="../site.js?v=pt2" defer></script>
+  <script type="module" src="app.js?v=pt2"></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

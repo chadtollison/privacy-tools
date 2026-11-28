@@ -1,22 +1,47 @@
 # Privacy tools
 
-Free, open-source tools that find and hide personal data. Live at **https://chadtollison.github.io/privacy-tools/**.
+Free, open-source tools that find and hide personal data on your own device. Live at **https://chadtollison.github.io/privacy-tools/**.
 
-| Tool | What it is |
+Everything runs in the visitor's browser: a fine-tuned DistilBERT model (through [transformers.js](https://huggingface.co/docs/transformers.js)) plus checksum and format rules. Nothing typed, pasted or dropped is uploaded. If the model can't load (offline, blocked CDN), the rules still run and the page says so.
+
+| Tool | What it does |
 | --- | --- |
-| [Redact me](https://chadtollison.github.io/privacy-tools/pii/) (`pii/`) | Live demo. Paste text, a PDF or a CSV and the model hides the personal data, entirely in your browser. |
-| [scrubpii](https://chadtollison.github.io/privacy-tools/scrubpii/) (`scrubpii/`) | Docs for the `scrubpii` Python package (`pip install scrubpii`). |
+| [Prompt Shield](https://chadtollison.github.io/privacy-tools/prompt-shield/) | Swaps names, emails, cards and IDs for placeholders or realistic stand-ins before a prompt goes to an AI chat, then puts the real values back into the answer. |
+| [Log Scrubber](https://chadtollison.github.io/privacy-tools/log-scrubber/) | Strips personal data and secrets from log files, with consistent IDs so the story still reads. |
+| [Leak Scanner](https://chadtollison.github.io/privacy-tools/leak-scanner/) | Scans a folder, zip or public GitHub repo (code, logs, exports, Word, Excel, PowerPoint and PDF files) for personal data and secrets, grades it, and lists anything it couldn't check. |
+| [Fake Data](https://chadtollison.github.io/privacy-tools/fake-data/) | Turns a production CSV, JSON or text export into realistic test data that keeps its shape. |
+| [Paste Guard](https://chadtollison.github.io/privacy-tools/paste-guard/) | Browser extension for Chrome and Edge (Firefox as a temporary add-on) that warns before you paste personal data into a website. |
+| [Redact me](https://chadtollison.github.io/privacy-tools/pii/) | The original demo: paste text, a PDF or a CSV and see what the model finds. |
+| [scrubpii](https://chadtollison.github.io/privacy-tools/scrubpii/) | Docs for the `scrubpii` Python package (`pip install scrubpii`), and [`pii-check/`](pii-check/action.yml), a GitHub Action that fails a build when personal data shows up. |
 
 ## How it's hosted
-Plain static files served free by GitHub Pages from the `main` branch root. No build step and no server.
-The demo runs the model in the visitor's browser with [transformers.js](https://huggingface.co/docs/transformers.js).
+Plain static files served free by GitHub Pages from the `main` branch root. No build step for the site and no server.
 `models/pii-distilbert-v5/` is an 8-bit ONNX copy of [ChadTollison/pii-distilbert-v5](https://huggingface.co/ChadTollison/pii-distilbert-v5).
 
 ## Layout
-- `index.html` home page listing the tools
-- `pii/`, `redact.js`, `redact.css`, `english-rules.js` the live demo
-- `scrubpii/` package docs; the package source lives in [chadtollison.github.io/scrubpii](https://github.com/chadtollison/chadtollison.github.io/tree/main/scrubpii)
-- `benchmarks/` head-to-head results against Microsoft Presidio
-- `styles.css` shared styles
+- `engine.js` detection shared by the tools (model + rules), `english-rules.js` plain-English custom rules, `ui.js` page helpers, `tools.css` tool styles
+- one folder per tool (`prompt-shield/`, `log-scrubber/`, `leak-scanner/`, `fake-data/`, `paste-guard/`, `pii/`)
+- `extension/` Paste Guard source; `python extension/build.py` bundles the rules from `engine.js` into `extension/detector.js` and zips it to `paste-guard/paste-guard.zip`
+- `benchmarks/` benchmark results on public datasets (strict coverage scores, with Presidio and spaCy run on the same texts)
+- `scrubpii/` the package's docs page
+- `python/` the scrubpii Python package (`pip install scrubpii`), and `python/alias/chad-pii` (the old name, kept as an alias)
+- `space/` the Hugging Face Space demo
+- `training/` how the model was trained, quantized and benchmarked (`compare.py` writes `benchmarks/`)
+- `models/pii-distilbert-v5/` the 8-bit model the browser tools and the package tests use
 
-To add a tool, give it its own folder and a card on `index.html`.
+## Tests
+- `node --test tests/*.test.mjs` runs the rules against `tests/fixtures/rules.json` (the same file the Python package tests against, so the two can't drift) and checks the Paste Guard bundle.
+- `node tests/smoke.cjs` (needs Playwright) opens every tool in Chromium, uses it like a visitor would with the model loaded, and checks the offline fallback.
+
+Both run on every push in `.github/workflows/test.yml`. `python/tests` (including the same `tests/fixtures/rules.json`) runs in `package.yml`.
+
+## Workflows
+| Workflow | When | What |
+| --- | --- | --- |
+| `test.yml` | every push | browser rules, Paste Guard bundle, real-browser pass over every tool |
+| `package.yml` | pushes touching `python/`; manual with "publish" | tests and builds scrubpii; publishes to PyPI (trusted publishing, environment `pypi`) |
+| `alias-package.yml` | manual with "publish" | the `chad-pii` alias on PyPI |
+| `benchmark.yml` | manual | scrubpii vs Microsoft Presidio vs spaCy on ten public test sets; commits `benchmarks/compare.*` |
+| `speed.yml` | manual | install size, start-up time and speed; commits `benchmarks/speed.*` |
+| `deploy-space.yml` | manual | pushes `space/` to the Hugging Face Space (needs `HF_TOKEN`) |
+| `train-v5.yml`, `ship-v5.yml` | manual | retrain the model; ship it to `models/` and (with `HF_TOKEN`) to Hugging Face |

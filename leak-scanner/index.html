@@ -2,10 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may talk to. Your text and files never leave the tab: the only other hosts are the model's code, page-view counting, and GitHub when you scan a repo. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com https://api.github.com https://raw.githubusercontent.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Scan a folder, repo or S3 and GCS bucket for personal data and get a shareable report that never contains the values. Runs on your device.">
   <meta name="theme-color" content="#090d12">
   <title>Leak Scanner | Find personal data in folders and buckets</title>
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-leak-scanner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/leak-scanner/">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/leak-scanner/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Privacy tools by Michael Chad Tollison">
@@ -17,9 +24,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css?v=pt1">
-  <link rel="stylesheet" href="../redact.css?v=pt1">
-  <link rel="stylesheet" href="../tools.css?v=pt1">
+  <link rel="stylesheet" href="../styles.css?v=pt2">
+  <link rel="stylesheet" href="../redact.css?v=pt2">
+  <link rel="stylesheet" href="../tools.css?v=pt2">
 </head>
 <body data-tone="rose">
   <div id="scroll-progress"></div>
@@ -48,8 +55,8 @@
     </section>
 
     <section class="bench-area" id="scan">
-      <div class="section-title"><b>01</b><h2>Scan a folder</h2></div>
-      <p class="sub">Pick a folder or drop files. Text files of any kind are read in this tab (code, logs, CSV, JSON, SQL dumps, config); images, archives and anything over 10 MB are skipped.</p>
+      <div class="section-title"><b>01</b><h2>Scan a folder, a zip or a GitHub repo</h2></div>
+      <p class="sub">Text files of any kind are read in this tab (code, logs, CSV, JSON, SQL dumps, config), plus the words inside Word, Excel, PowerPoint and PDF files, including the ones inside .zip files. Images and other binary files aren't read, a password-protected or scanned document is listed as not checked, and anything over 10 MB is listed as not checked, so "nothing found" never hides what wasn't looked at.</p>
       <div id="status" class="status" role="status" aria-live="polite">
         <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
       </div>
@@ -66,8 +73,14 @@
         <input id="folder-in" type="file" webkitdirectory multiple hidden>
         <input id="files-in" type="file" multiple hidden>
       </label>
+      <form class="gh-form" id="gh-form">
+        <label for="gh-repo">Or scan a public GitHub repo</label>
+        <div><input id="gh-repo" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="owner/repo or https://github.com/owner/repo"><button type="submit" class="try-btn small tone">Scan repo</button></div>
+        <p class="small-note" id="gh-msg">Files come straight from GitHub to this tab. Up to 400 text files.</p>
+      </form>
 
       <div id="results" hidden>
+        <div id="grade" class="grade" hidden></div>
         <div class="statline">
           <div><strong id="s-files">0</strong><span>files scanned</span></div>
           <div><strong id="s-hit">0</strong><span>with personal data</span></div>
@@ -83,6 +96,8 @@
           <button type="button" class="ghost-btn" id="dl-json">JSON</button>
           <span id="scan-status" class="small-note" role="status"></span>
         </div>
+        <ul id="unchecked" class="unchecked" hidden></ul>
+        <p class="small-note">Click a file to see the lines. Values stay hidden unless you choose to show them, and never go into the report.</p>
         <div class="wrap-x"><table class="results"><thead><tr><th>Risk</th><th>File</th><th>Items</th><th>Types</th></tr></thead><tbody id="rows"></tbody></table></div>
       </div>
     </section>
@@ -126,11 +141,12 @@ open("report.html", "w").write(report_html(rep))</code></pre></div>
       <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
       <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/" aria-current="page"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
     </section>
-  </main>
+  <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the hosts of the AI model's and PDF reader's code (cdn.jsdelivr.net, cdnjs.cloudflare.com), an anonymous page-view counter, and GitHub only when you scan a repo. What you type, paste or drop has nowhere to go. Check it yourself: View source, top of the page.</p>
+</main>
 
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
-  <script src="../site.js?v=pt1" defer></script>
-  <script type="module" src="app.js?v=pt1"></script>
+  <script src="../site.js?v=pt2" defer></script>
+  <script type="module" src="app.js?v=pt2"></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

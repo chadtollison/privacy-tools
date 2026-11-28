@@ -128,6 +128,9 @@ function isAllowed(value, rules) {
 // The fine-tuned DistilBERT model (models/pii-distilbert-v5) runs in the
 // visitor's browser with transformers.js, then checksum and format rules
 // double-check it. Nothing is sent to a server.
+// transformers.js is loaded only when the model is, so the rules keep working when
+// the CDN is blocked or offline. (extension/build.py drops the TF_ lines.)
+let Tensor;
 
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
@@ -148,6 +151,7 @@ const KNOWN = {
   IBAN: ['IBAN', '#b8e986'], PASSPORT: ['Passport', '#9fd6ff'], DRIVER_LICENSE: ["Driver's license", '#a0f0c8'],
   API_KEY: ['API key', '#f78fe0'], ID_NUMBER: ['ID number', '#ffd27a'], DATE_OF_BIRTH: ['Date of birth', '#e6e36a'],
   USERNAME: ['Username', '#d6a2ff'], PASSWORD: ['Password', '#ff9f6b'],
+  SECRET: ['Secret', '#ff9f6b'], PRIVATE_KEY: ['Private key', '#f78fe0'], PROFILE_URL: ['Profile link', '#9fd6ff'], MAC_ADDRESS: ['MAC address', '#ffa26b'],
 };
 const tokName = (t) => typeInfo(t).name.toUpperCase().replace(/'/g, '').replace(/[^A-Z]+/g, '_');
 const EXTRA_COLORS = ['#ff9f6b', '#9fd6ff', '#d6a2ff', '#a0f0c8', '#ffd27a'];
@@ -169,18 +173,51 @@ function ibanOk(s) {
   return r === 1;
 }
 // Well-known API key formats. Matches are redacted even if the model is unsure.
-const API_KEY_RE = /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{35})/g;
+const API_KEY_RE = /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|sk-ant-[A-Za-z0-9_-]{32,}|sk-(?:proj-)?[A-Za-z0-9_-]{32,}|(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|hf_[A-Za-z0-9]{30,}|shp(?:at|ss|ca)_[a-fA-F0-9]{32}|xox[abprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{35}|SG\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})/g;
+// Secrets written as key=value or "key": "value" (passwords, tokens, client secrets).
+const SECRET_KV_RE = /\b(?:pass(?:word|wd|phrase)?|pwd|secret|client_?secret|api_?key|apikey|access_?key|secret_?key|access_?token|auth_?token|refresh_?token|private_?key|token)["']?\s*[:=]\s*["']?(?<v>(?![\[<{*•]|\$\{|null\b|none\b|true\b|false\b|undefined\b|redacted\b|xxx)[^\s"',;&<>]{4,})/gi;
+const BEARER_RE = /\b(?:Bearer|Basic|Token)\s+(?<v>[A-Za-z0-9._~+\/-]{16,}=*)/g;
+const URL_PASS_RE = /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:@\/]{1,64}:(?<v>[^\s@\/]{3,128})@/gi;
+const PEM_RE = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\s\S]+?-----END (?:[A-Z]+ )*PRIVATE KEY-----/g;
+// Key hints in logs and JSON: user=jalvarez, "name": "Priya Raman".
+const USER_KV_RE = /\b(?:user(?:_?name)?|login|uid|owner|assignee|author|handle)["']?\s*[:=]\s*["']?(?<v>[A-Za-z][A-Za-z0-9._-]{2,31})(?![A-Za-z0-9._-]*@)(?=["'\s,;&)}\]]|$)/g;
+const NAME_KV_RE = /\b(?:(?:(?:full|first|last|given|family|display|customer|contact|patient|employee)_?name)["']?\s*[:=]\s*["']?(?<v>\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){0,3})|name["']?\s*[:=]\s*["']?(?<v2>\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){1,3}))(?=["'\s,;&)}\]]|$)/gu;
+const PROFILE_RE = /(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com\/in|facebook\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com\/@|threads\.net\/@)\/?[A-Za-z0-9_.-]{1,60}[A-Za-z0-9_-]/gi;
+const IPV6_RE = /(?<![\w:])(?=[0-9A-Fa-f:]*:[0-9A-Fa-f]*:)[0-9A-Fa-f:]{2,39}(?![\w:])/g;
+const MAC_RE = /\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b/g;
 const CARD_RE = /\b[2-6]\d{3}(?:[ -]?\d){9,15}\b/g;
-const SSN_RE = /\b\d{3}([- ])\d{2}\1\d{4}\b/g;
-const ssnOk = (v) => { const m = /^(\d{3})[- ]?(\d{2})[- ]?(\d{4})$/.exec(v.trim()); return !!m && m[1] !== '000' && m[1] !== '666' && m[1][0] !== '9' && m[2] !== '00' && m[3] !== '0000'; };
+const SSN_RE = /(?<![\w.])\d{3}([-. ])\d{2}\1\d{4}(?!\w|\.\d)/g;
+const SSN_BARE_RE = /(?:ssn|social security(?: number| no\.?)?)\W{0,12}(?<v>\d{9})\b/gi;
+// Phone numbers with a made-up area code still count when the text says they're
+// phone numbers ("call 1-800-123-4567") or they're written only the way phones are.
+const PHONE_WORDS_RE = /(?:phone|tel\b|tel\.|telephone|call|contact|mobile|cell|fax|text me|whatsapp|reach (?:me|us)|hotline|helpline|toll[- ]free|teléfono|telefono|móvil|movil|llam|téléphone|telefon|handy)/i;
+const PHONE_RE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
+const FORMATTED_PHONE_RE = /(?<![\w+-])(?:\+?1[ .-])?\(\d{3}\) ?\d{3}[ .-]\d{4}\b|(?<![\w+-])\+?1-\d{3}-\d{3}-\d{4}\b/g;
+const INTL_PHONE_RE = /(?<![\w+])(?:\[\+\d{1,3}\]|\+\d{1,3})(?:[ .-]?\(?\d{1,5}\)?){1,5}(?![\w-])/g;
+// US health identifiers, each checked the way the issuer checks it.
+const NPI_RE = /\bNPI(?:\s*(?:number|no\.?|#))?\W{0,6}(?<v>\d{10})\b/gi;
+const MBI_RE = /(?<![A-Z0-9])[1-9][AC-HJKMNP-RT-Y][AC-HJKMNP-RT-Y0-9]\d-?[AC-HJKMNP-RT-Y][AC-HJKMNP-RT-Y0-9]\d-?[AC-HJKMNP-RT-Y]{2}\d{2}(?![A-Z0-9])/gi;
+const DEA_RE = /(?<![A-Za-z0-9])[ABCDEFGHJKLMPRSTUX][A-Z9]\d{7}(?![A-Za-z0-9])/g;
+const npiOk = (v) => v.length === 10 && luhn('80840' + v);
+const deaOk = (v) => { const d = [...v.slice(2)].map(Number); return d.length === 7 && (d[0] + d[2] + d[4] + 2 * (d[1] + d[3] + d[5])) % 10 === d[6]; };
+const intlPhoneOk = (v) => { const n = v.replace(/\D/g, '').length; return n >= 8 && n <= 15; };
+function ipv6Ok(v) {
+  const halves = v.split('::');
+  if (halves.length > 2) return false;
+  const groups = halves.map((h) => (h ? h.split(':') : []));
+  if (groups.flat().some((g) => !/^[0-9a-f]{1,4}$/i.test(g))) return false;
+  const n = groups.flat().length;
+  return halves.length === 2 ? n <= 7 : n === 8;
+}
+const ssnOk = (v) => { const m = /^(\d{3})[-. ]?(\d{2})[-. ]?(\d{4})$/.exec(v.trim()); return !!m && m[1] !== '000' && m[1] !== '666' && m[1][0] !== '9' && m[2] !== '00' && m[3] !== '0000'; };
 const DOB_RE = /\b(?:born(?: on)?|d\.?o\.?b\.?|date of birth|birth ?date|birthday|fecha de nacimiento|nacid[oa] el)\W{0,4}(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,? \d{4}|\d{1,2} de [a-záéíóú]+ de \d{4})/gi;
 const IBAN_RE = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g;
 // Area codes in use in the US and Canada (from Google's libphonenumber data).
 const AREA_CODES = new Set('201 202 203 204 205 206 207 208 209 210 212 213 214 215 216 217 218 219 220 223 224 225 226 227 228 229 231 234 235 236 239 240 242 246 248 249 250 251 252 253 254 256 260 262 263 267 269 270 272 274 276 279 281 283 284 289 301 302 303 304 305 306 307 308 309 310 312 313 314 315 316 317 318 319 320 321 323 325 326 327 329 330 331 332 334 336 337 339 340 341 343 345 346 347 350 351 352 354 360 361 363 364 365 367 368 369 380 382 385 386 401 402 403 404 405 406 407 408 409 410 412 413 414 415 416 417 418 419 423 424 425 428 430 431 432 434 435 437 438 440 441 442 443 445 447 448 450 458 463 464 468 469 470 472 473 474 475 478 479 480 484 500 501 502 503 504 505 506 507 508 509 510 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 528 529 530 531 533 534 539 540 541 544 548 551 557 559 561 562 563 564 566 567 570 571 572 573 574 575 577 579 580 581 582 584 585 586 587 588 600 601 602 603 604 605 606 607 608 609 610 612 613 614 615 616 617 618 619 620 622 623 626 628 629 630 631 633 636 639 640 641 645 646 647 649 650 651 656 657 658 659 660 661 662 667 669 670 671 672 678 680 681 682 683 689 701 702 703 704 705 706 707 708 709 712 713 714 715 716 717 718 719 720 724 725 726 727 728 730 731 732 734 737 740 742 743 747 753 754 757 758 760 762 763 765 769 770 771 772 773 774 775 778 779 780 781 782 784 785 786 787 800 801 802 803 804 805 806 807 808 809 810 812 813 814 815 816 817 818 819 820 825 826 828 829 830 831 832 833 835 838 839 840 843 844 845 847 848 849 850 854 855 856 857 858 859 860 862 863 864 865 866 867 868 870 872 873 876 877 878 879 888 900 901 902 903 904 905 906 907 908 909 910 912 913 914 915 916 917 918 919 920 925 928 929 930 931 934 936 937 938 939 940 941 942 943 945 947 948 949 951 952 954 956 959 970 971 972 973 978 979 980 983 984 985 986 989'.split(' '));
-const isUsPhone = (d) => d.length === 10 && AREA_CODES.has(d.slice(0, 3)) && /^[2-9]/.test(d[3]);
+const isUsPhone = (d) => d.length === 10 && d !== '2147483647' && d !== '4294967295' && AREA_CODES.has(d.slice(0, 3)) && /^[2-9]/.test(d[3]);
 // Shapes used to grow a partly-found entity to its full extent.
 const SHAPES = [
-  [/EMAIL/i, /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu],
+  [/EMAIL/i, /(?<!:\/\/[^\s@\/]*)[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu],
   [/PHONE/i, /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g],
   [/SSN/i, /\b\d{3}-\d{2}-\d{4}\b/g],
   [/CARD|CREDIT/i, /\b\d{4}(?:[ -]?\d{4}){2}[ -]?\d{1,7}\b/g],
@@ -190,6 +227,8 @@ const SHAPES = [
   [/PASSWORD/i, /[^\s,;]+(?<![.!?])/g],   // the whole password, symbols included
 ];
 
+const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const personType = () => Object.keys(id2labelTypes).find((t) => /PERSON|NAME|^PER$/i.test(t)) || 'PERSON';
 let tokenizer, model, id2label, id2labelTypes = { PERSON: 1, EMAIL: 1, PHONE: 1, SSN: 1, CREDIT_CARD: 1, IBAN: 1, IP_ADDRESS: 1, API_KEY: 1 };
 let userRules = [];
 
@@ -246,7 +285,7 @@ function runModel(feeds) {
   return next;
 }
 
-async function classify(text) {
+async function classify(text, onProgress) {
   const ws = words(text);
   const cls = tokenizer.cls_token_id ?? 101, sep = tokenizer.sep_token_id ?? 102;
   // Pack words into windows of at most MAX_TOKENS pieces.
@@ -263,7 +302,9 @@ async function classify(text) {
   if (cur.length) windows.push(cur);
 
   const labeled = [];
-  for (const win of windows) {
+  for (const [wi, win] of windows.entries()) {
+    // Let the page breathe (and show progress) on long inputs.
+    if (onProgress && wi % 4 === 0) { onProgress(wi / windows.length); await new Promise((r) => setTimeout(r)); }
     const ids = [cls]; const firstIdx = [];
     for (const w of win) { firstIdx.push(ids.length); ids.push(...w.ids); }
     ids.push(sep);
@@ -338,22 +379,59 @@ function mergeSpans(text, labeled) {
   // Same idea for IBANs (with a valid checksum), well-known API key formats,
   // card numbers that pass Luhn and well-formed SSNs.
   const cardOk = (v) => luhn(v.replace(/\D/g, ''));
-  for (const [type, re, ok, why] of [['IBAN', IBAN_RE, ibanOk, 'passes the IBAN checksum'], ['API_KEY', API_KEY_RE, () => true, 'matches a known API key format'],
+  const ipOk = (v) => v.split('.').every((p) => +p <= 255);
+  for (const [type, re, ok, why, soft, exact] of [['IBAN', IBAN_RE, ibanOk, 'passes the IBAN checksum'], ['API_KEY', API_KEY_RE, () => true, 'matches a known API key format'],
+    ['PRIVATE_KEY', PEM_RE, () => true, 'a private key block'],
+    ['PASSWORD', SECRET_KV_RE, (v) => !/^\d{1,6}$/.test(v) && !/[()]|^\$|^(?:process|os|env|config|settings|self|this|input|req|request|args|params|form)\./i.test(v) && !/^[A-Za-z_]\w*\.[A-Za-z_][\w.]*$/.test(v), "a value after 'password', 'secret' or 'token'"],
+    ['API_KEY', BEARER_RE, (v) => /\d/.test(v) && /[A-Za-z]/.test(v), 'a bearer token'],
+    ['PASSWORD', URL_PASS_RE, () => true, 'a password inside a link', false, true],
     ['CREDIT_CARD', CARD_RE, cardOk, 'passes the Luhn checksum'], ['SSN', SSN_RE, ssnOk, 'valid SSN format'],
-    ['EMAIL', /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, () => true, 'email address format'],
-    ['IP_ADDRESS', /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, (v) => v.split('.').every((p) => +p <= 255), 'valid IP address'],
-    ['DATE_OF_BIRTH', DOB_RE, () => true, "a date right after 'born' or 'DOB'"]]) {
+    ['EMAIL', /(?<!:\/\/[^\s@\/]*)[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, () => true, 'email address format'],
+    ['IP_ADDRESS', /(?<!\b(?:v|ver|version)\.?\s?)\b(?:\d{1,3}\.){3}\d{1,3}\b(?!\.\d)/gi, ipOk, 'valid IP address'],
+    ['IP_ADDRESS', IPV6_RE, ipv6Ok, 'valid IPv6 address'],
+    ['PHONE', FORMATTED_PHONE_RE, () => true, 'written like a phone number'],
+    ['PHONE', INTL_PHONE_RE, intlPhoneOk, 'international phone number (+country code)'],
+    ['PHONE', PHONE_RE, 'context', "phone-shaped number after 'phone', 'call' or 'contact'"],
+    ['SSN', SSN_BARE_RE, ssnOk, "9 digits right after 'SSN'"],
+    ['ID_NUMBER', NPI_RE, npiOk, 'NPI (provider number) with a valid check digit'],
+    ['ID_NUMBER', MBI_RE, () => true, 'Medicare Beneficiary Identifier format'],
+    ['ID_NUMBER', DEA_RE, deaOk, 'DEA registration number with a valid check digit'],
+    ['MAC_ADDRESS', MAC_RE, () => true, 'MAC address format'],
+    ['PROFILE_URL', PROFILE_RE, (v) => !/\/(?:home|login|share|intent|search|explore|hashtag)\/?$/i.test(v), 'a social media profile link'],
+    ['DATE_OF_BIRTH', DOB_RE, () => true, "a date right after 'born' or 'DOB'"],
+    ['USERNAME', USER_KV_RE, (v) => !/^(?:id|null|none|anonymous|guest|system|root|admin|unknown|true|false)$/i.test(v), "a value after 'user='", true],
+    ['PERSON', NAME_KV_RE, (v) => !/^(?:Null|None|Unknown|Test|Default|N\/A)$/.test(v), "a value after 'name='", true]]) {
     for (const m of text.matchAll(re)) {
-      const v = re === DOB_RE ? m[1] : m[0];
-      const a = m.index + m[0].length - v.length, b = a + v.length;
-      if (!ok(v)) continue;
+      const v = m.groups?.v ?? m.groups?.v2 ?? (re === DOB_RE ? m[1] : m[0]);
+      const a = m.index + m[0].lastIndexOf(v), b = a + v.length;
+      if (ok === 'context' ? !PHONE_WORDS_RE.test(text.slice(Math.max(0, a - 40), a)) : !ok(v)) continue;
       const hits = spans.filter((s) => s.start < b && s.end > a);
       if (!hits.length) { spans.push({ type, start: a, end: b, scores: [1], rule: 'found', why }); continue; }
+      if (soft) continue;   // a key hint never overrides what the model or a stronger rule found
       for (const s of hits) {
+        if (s.rule) continue;   // an earlier, more specific rule already settled this one
         // A card, SSN, email or IP rule only relabels a find whose own label fails its check.
-        if (['CREDIT_CARD', 'SSN', 'EMAIL', 'IP_ADDRESS'].includes(type) && s.type !== type && validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok !== false) continue;
-        s.type = type; s.rule = 'confirmed'; s.why = why; s.scores = [1]; s.start = Math.min(s.start, a); s.end = Math.max(s.end, b); }
+        if (['PHONE', 'CREDIT_CARD', 'SSN', 'EMAIL', 'IP_ADDRESS'].includes(type) && s.type !== type && validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok !== false) continue;
+        s.type = type; s.rule = 'confirmed'; s.why = why; s.scores = [1];
+        if (exact) { s.start = a; s.end = b; } else { s.start = Math.min(s.start, a); s.end = Math.max(s.end, b); }
+      }
     }
+  }
+  // Names the model missed but the text gives away: "Sarah Johnson" next to
+  // sarah.johnson@..., and every other mention of a name already found.
+  const addName = (a, b, why) => { if (!spans.some((x) => x.start < b && x.end > a)) spans.push({ type: personType(), start: a, end: b, scores: [1], rule: 'found', why }); };
+  const reEsc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const e of spans.filter((x) => /EMAIL/i.test(x.type))) {
+    const parts = text.slice(e.start, e.end).split('@')[0].split(/[._-]+/).filter((p) => /^\p{L}{2,}$/u.test(p));
+    if (parts.length < 2 || parts.length > 3) continue;
+    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}])${parts.map(reEsc).join('\\s+')}(?![\\p{L}])`, 'giu'))) {
+      if (/^\p{Lu}/u.test(m[0]) && m[0].split(/\s+/).every((w) => /^\p{Lu}/u.test(w))) addName(m.index, m.index + m[0].length, 'the same name as in an email address');
+    }
+  }
+  for (const e of spans.filter((x) => /PERSON|NAME/i.test(x.type) && !x.rule && avg(x.scores) >= 0.5)) {
+    const name = text.slice(e.start, e.end);
+    if (name.length < 3 || !/^\p{Lu}/u.test(name)) continue;
+    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(name)}(?![\\p{L}\\p{N}])`, 'gu'))) addName(m.index, m.index + name.length, 'the same name found elsewhere in the text');
   }
   // Your own rules win where they overlap what the model or the rules found.
   for (const c of ruleSpans(text, userRules)) {
@@ -369,6 +447,23 @@ function mergeSpans(text, labeled) {
     if (prev && s.start < prev.end) { prev.end = Math.max(prev.end, s.end); prev.scores.push(...s.scores); }
     else kept.push(s);
   }
+  // "1600 Pennsylvania Ave NW, Washington" + "DC 20500" is one address.
+  for (let i = kept.length - 1; i > 0; i--) {
+    const a = kept[i - 1], b = kept[i];
+    if (/ADDRESS|LOC/i.test(a.type) && /ADDRESS|LOC/i.test(b.type) && /^[ ,]{1,3}$/.test(text.slice(a.end, b.start))) {
+      a.end = b.end; a.scores.push(...b.scores); kept.splice(i, 1);
+    }
+  }
+  for (let i = kept.length - 1; i >= 0; i--) {
+    const s = kept[i];
+    // A secret or username grown over its key ("password=hunter2") keeps only the value.
+    const kv = /^[A-Za-z_][\w.-]{0,40}["']?\s*[:=](?!\/\/)\s*["']?(?=\S)/.exec(text.slice(s.start, s.end));
+    if (kv && /PASSWORD|SECRET|API|USER|TOKEN/i.test(s.type) && s.end - s.start > kv[0].length + 2) s.start += kv[0].length;
+    while (s.end > s.start && /["'`]/.test(text[s.end - 1]) && !/["'`]/.test(text[s.start])) s.end--;
+    // Model guesses that are too short to be personal data ("Q3", "B", "12").
+    const t = text.slice(s.start, s.end);
+    if (!s.rule && /ADDRESS|LOC/i.test(s.type) && (t.length <= 3 || /^(?:Q[1-4]|[A-Z]?\d{1,3}[A-Z]?)$/i.test(t))) kept.splice(i, 1);
+  }
   return kept.map((s) => {
     const span = { type: s.type, start: s.start, end: s.end, text: text.slice(s.start, s.end), score: s.scores.reduce((a, b) => a + b, 0) / s.scores.length, rule: s.rule === 'found', sure: !!s.rule };
     span.check = s.why ? { ok: true, msg: s.rule === 'found' ? `✓ Caught by a rule (${s.why})` : `✓ ${s.why[0].toUpperCase()}${s.why.slice(1)}` }
@@ -378,29 +473,75 @@ function mergeSpans(text, labeled) {
   }).filter((sp) => !isAllowed(sp.text, userRules));
 }
 
-const hash = (str) => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+let fakeSeed = '';
+const hash = (str) => { let h = 2166136261; for (const c of fakeSeed + str) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const pick = (arr, h) => arr[h % arr.length];
-const FAKE_FIRST = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Jamie', 'Avery', 'Quinn', 'Rowan', 'Drew', 'Skyler'];
-const FAKE_LAST = ['Rivera', 'Brooks', 'Hayes', 'Bennett', 'Foster', 'Reed', 'Parker', 'Ellis', 'Morgan', 'Price', 'Shaw', 'Lane'];
-const TEST_CARDS = ['4111 1111 1111 1111', '5500 0000 0000 0004', '3782 822463 10005', '6011 1111 1111 1117'];
+const FAKE_FIRST = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Jamie', 'Avery', 'Quinn', 'Rowan', 'Drew', 'Skyler',
+  'Harper', 'Elliot', 'Reese', 'Parker', 'Sage', 'Logan', 'Emerson', 'Hayden', 'Kendall', 'Blake', 'Cameron', 'Dakota',
+  'Finley', 'Jesse', 'Kai', 'Marlowe', 'Noel', 'Oakley', 'Peyton', 'Remy', 'Sasha', 'Tatum', 'Wren', 'Ari',
+  'Ellis', 'Frankie', 'Greer', 'Indy', 'Jules', 'Lane', 'Micah', 'Nico', 'Phoenix', 'Robin', 'Shay', 'Toby'];
+const FAKE_LAST = ['Rivera', 'Brooks', 'Hayes', 'Bennett', 'Foster', 'Reed', 'Parker', 'Ellis', 'Morgan', 'Price', 'Shaw', 'Lane',
+  'Carter', 'Delgado', 'Fischer', 'Garrison', 'Holloway', 'Ibarra', 'Jensen', 'Kowalski', 'Lindqvist', 'Mercer', 'Navarro', 'Okafor',
+  'Pennington', 'Quintero', 'Rasmussen', 'Sandoval', 'Thornton', 'Underwood', 'Vasquez', 'Whitaker', 'Yamada', 'Zimmerman', 'Abbott', 'Calloway',
+  'Donovan', 'Esposito', 'Fairbanks', 'Gallagher', 'Hendricks', 'Iverson', 'Keller', 'Lowell', 'Montague', 'Nakamura', 'Ostrowski', 'Prescott'];
+const STREETS = ['Maple', 'Cedar', 'Willow', 'Harbor', 'Juniper', 'Lakeview', 'Sycamore', 'Birch', 'Orchard', 'Highland', 'Meadow', 'Ridge', 'Aspen', 'Chestnut', 'Linden', 'Magnolia'];
+const SUFFIX = ['Street', 'Avenue', 'Road', 'Lane', 'Drive', 'Court', 'Way', 'Place'];
+const CITIES = ['Springfield', 'Riverton', 'Fairview', 'Lakewood', 'Georgetown', 'Ashford', 'Brookside', 'Clearwater', 'Kingsport', 'Millbrook'];
+const TEST_CARDS = ['4111 1111 1111 1111', '5500 0000 0000 0004', '3782 822463 10005', '6011 1111 1111 1117', '4012 8888 8888 1881', '5105 1051 0510 5100', '3714 496353 98431', '6011 0009 9013 9424'];
+// Put new digits into the old number's shape, so "(415) 555-0198" stays "(xxx) xxx-xxxx".
+const intoShape = (shape, digits) => { let i = 0; return shape.replace(/\d/g, () => digits[i++] ?? '0'); };
 function fakeFor(s) {
   const t = s.type.toUpperCase(), h = hash(t + '|' + s.text);
   const first = pick(FAKE_FIRST, h), last = pick(FAKE_LAST, h >>> 8);
   if (/USER/.test(t)) return `${first}${last}${h % 100}`.toLowerCase();
   if (/PERSON|NAME|PER$/.test(t)) return s.text.trim().includes(' ') ? `${first} ${last}` : first;
   if (/EMAIL/.test(t)) return `${first}.${last}@example.com`.toLowerCase();
-  if (/PHONE/.test(t)) return `(202) 555-01${String(h % 100).padStart(2, '0')}`;     // 555-0100..0199 are reserved for fiction
-  if (/SSN/.test(t)) return `9${String(h % 100).padStart(2, '0')}-${String((h >>> 7) % 90 + 10)}-${String((h >>> 3) % 9000 + 1000)}`; // SSNs never start with 9
-  if (/CARD|CREDIT/.test(t)) { const c = TEST_CARDS.filter((x) => x.replace(/\D/g, '') !== s.text.replace(/\D/g, '')); return pick(c, h); } // public test card numbers
-  if (/IP/.test(t)) return `203.0.113.${h % 254 + 1}`;                                   // documentation-only range
+  if (/PHONE/.test(t)) {
+    // 555-0100..0199 are reserved for fiction in the US and Canada.
+    const d = s.text.replace(/\D/g, ''), tail = `555${'01' + String(h % 100).padStart(2, '0')}`;
+    const area = String(200 + (h >>> 5) % 700).replace(/^(\d)(\d)/, (m, a, b) => `${a}${b === '1' ? '2' : b}`);
+    if (d.length === 10) return intoShape(s.text, area + tail);
+    if (d.length === 11 && d[0] === '1') return intoShape(s.text, '1' + area + tail);
+    let k = h; return s.text.replace(/\d/g, (c, i) => (i < 3 && s.text.trim().startsWith('+') ? c : String((k = Math.imul(k ^ 7, 16777619) >>> 0) % 10)));
+  }
+  if (/SSN/.test(t)) return intoShape(s.text.replace(/\D/g, '').length === 9 ? s.text : '000-00-0000', `9${String(h % 100).padStart(2, '0')}${String((h >>> 7) % 90 + 10)}${String((h >>> 3) % 9000 + 1000)}`); // SSNs never start with 9
+  if (/CARD|CREDIT/.test(t)) { // public test card numbers, same length and layout as the real one
+    const digits = s.text.replace(/\D/g, '');
+    const all = TEST_CARDS.filter((x) => x.replace(/\D/g, '') !== digits), same = all.filter((x) => x.replace(/\D/g, '').length === digits.length);
+    const pickd = pick(same.length ? same : all, h), fd = pickd.replace(/\D/g, '');
+    if (fd.length === digits.length) { let i = 0; return s.text.replace(/\d/g, () => fd[i++]); }
+    return /^\d+$/.test(s.text.trim()) ? fd : s.text.includes('-') ? pickd.replace(/ /g, '-') : pickd;
+  }
+  if (/IP/.test(t)) return s.text.includes(':') ? `2001:db8::${(h % 65535).toString(16)}` : `203.0.113.${h % 254 + 1}`;  // documentation-only ranges
+  if (/MAC/.test(t)) return `00:00:5e:00:53:${(h % 256).toString(16).padStart(2, '0')}`.replace(/:/g, s.text.includes('-') ? '-' : ':'); // documentation-only range
   if (/IBAN/.test(t)) return pick(['GB82 WEST 1234 5698 7654 32', 'DE89 3704 0044 0532 0130 00', 'FR14 2004 1010 0505 0001 3M02 606']
     .filter((x) => x.replace(/\s/g, '') !== s.text.replace(/\s/g, '')), h); // published example IBANs
   if (/PASSPORT/.test(t)) return `X${String(h % 1e8).padStart(8, '0')}`;
   if (/DRIVER|LICEN/.test(t)) return `D${String(h % 1e7).padStart(7, '0')}`;
-  if (/DATE|DOB|BIRTH/.test(t)) return `01/01/19${String(h % 50 + 50)}`;
+  if (/DATE|DOB|BIRTH/.test(t)) {
+    // Keep the format: 04/12/1985 -> 09/23/1971, 1985-04-12 -> 1971-09-23, March 3, 1990 -> July 19, 1968.
+    const y = 1950 + h % 50, mo = 1 + (h >>> 4) % 12, dd = 1 + (h >>> 9) % 28, p2 = (n) => String(n).padStart(2, '0');
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    let m;
+    if ((m = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/.exec(s.text))) return `${y}${m[2]}${p2(mo)}${m[2]}${p2(dd)}`;
+    if ((m = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/.exec(s.text))) return `${p2(+m[1] > 12 ? dd : mo)}${m[2]}${p2(+m[1] > 12 ? mo : dd)}${m[2]}${m[4].length === 2 ? String(y).slice(2) : y}`;
+    if (/[A-Za-z]/.test(s.text)) return /^\d/.test(s.text) ? `${dd} ${MONTHS[mo - 1]} ${y}` : `${MONTHS[mo - 1]} ${dd}, ${y}`;
+    return `${p2(mo)}/${p2(dd)}/${y}`;
+  }
   if (/PASSWORD/.test(t)) return '••••••••';
-  if (/ID_NUMBER/.test(t)) return `ID-${String(h % 1e8).padStart(8, '0')}`;
-  if (/ADDRESS|LOC/.test(t)) return `${h % 900 + 100} Example Street`;
+  if (/PRIVATE_KEY/.test(t)) return '-----BEGIN PRIVATE KEY-----\n(removed)\n-----END PRIVATE KEY-----';
+  if (/PROFILE|URL/.test(t)) return `https://example.com/@${first}${last}`.toLowerCase();
+  if (/ID_NUMBER/.test(t)) { let k = h; return s.text.replace(/\d/g, () => String((k = Math.imul(k ^ 9, 16777619) >>> 0) % 10)); }
+  if (/ADDRESS|LOC/.test(t)) {
+    const street = `${h % 9000 + 100} ${pick(STREETS, h >>> 3)} ${pick(SUFFIX, h >>> 7)}`;
+    if (/\d/.test(s.text) || /\b(st|street|ave|avenue|rd|road|lane|ln|dr|drive|way|blvd)\b/i.test(s.text)) {
+      // Keep the extra parts the original had: ", City", ", ST 12345".
+      const parts = s.text.split(/,\s*/);
+      const rest = parts.slice(1).map((p, i) => (/\d{5}/.test(p) ? p.replace(/[A-Z]{2}/, 'ZZ').replace(/\d{5}(-\d{4})?/, String(10000 + h % 89999)) : i === 0 ? pick(CITIES, h >>> 11) : p.replace(/\p{L}+/gu, () => pick(CITIES, h >>> 13))));
+      return [street, ...rest].join(', ');
+    }
+    return pick(CITIES, h >>> 11);   // a place name on its own ("Denver") becomes another place name
+  }
   if (/API/.test(t)) return `sk_example_${(h.toString(16) + (h >>> 5).toString(16)).padEnd(16, '0')}`;
   // Anything else keeps its shape: digits become other digits, letters other letters.
   let k = h;
@@ -411,6 +552,35 @@ function fakeFor(s) {
     return c === c.toUpperCase() ? l.toUpperCase() : l;
   });
 }
+
+// A stand-in email for a person's real email, in the same pattern (maria.lopez,
+// lopez_maria, mlopez, marial), built from that person's stand-in name. null if the
+// address doesn't look like it is made from the name.
+function emailLike(email, realName, fakeName) {
+  const local = email.split('@')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), L = local.replace(/[^a-z]/g, ''), sep = local.match(/[._-]/)?.[0] ?? '';
+  const parts = (n) => n.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').trim().split(/\s+/);
+  const rp = parts(realName), fp = parts(fakeName);
+  const [a, b, fa, fb] = [rp[0], rp[rp.length - 1], fp[0], fp[fp.length - 1]];
+  if (!a || !b || a === b || !fa || !fb) return null;
+  let fl = null;
+  if (a.length > 2 && b.length > 2 && L.includes(a) && L.includes(b)) fl = L.indexOf(a) <= L.indexOf(b) ? fa + sep + fb : fb + sep + fa;
+  else if (b.length > 2 && (L === a[0] + b)) fl = fa[0] + (local.replace(/\d+$/, '').length > L.length ? sep : '') + fb;
+  else if (a.length > 2 && L === a + b[0]) fl = fa + fb[0];
+  else if (a.length > 2 && L === a) fl = fa;
+  return fl && `${fl}@example.com`;
+}
+
+// A stand-in that no other real value in `used` (fake -> real) already has, so two
+// different people never collapse into one fake person.
+function fakeUnique(s, used) {
+  for (let salt = 0; salt < 60; salt++) {
+    const f = fakeFor(salt ? { type: s.type, text: `${s.text}#${salt}` } : s);
+    const owner = used.get(f);
+    if ((owner === undefined || owner === s.text) && f !== s.text) { used.set(f, s.text); return f; }
+  }
+  return fakeFor(s);
+}
+const setFakeSeed = (seed) => { fakeSeed = seed ? `${seed}|` : ''; };
 
 // ---------- public API ----------
 const isReady = () => !!model;
@@ -434,6 +604,11 @@ function load(onProgress = () => {}) {
     }
   };
   loading = (async () => {
+    const { AutoTokenizer, AutoModelForTokenClassification, env, Tensor: T } = await import(TF_URL);
+    Tensor = T;
+    env.allowRemoteModels = false;
+    env.allowLocalModels = true;
+    env.localModelPath = TF_MODELS;
     tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback });
     model = await AutoModelForTokenClassification.from_pretrained(MODEL_ID, { dtype: 'q8', device: 'wasm', progress_callback });
     id2label = model.config.id2label;
@@ -456,9 +631,9 @@ function setRules(lines) {
 // Find personal data. With the model loaded (and fast !== true) the model reads
 // the text and the rules check it; otherwise only the rules run, which is
 // instant and still catches emails, phones, SSNs, cards, IBANs, IPs and keys.
-async function detect(text, { fast = false, threshold = 0.5 } = {}) {
+async function detect(text, { fast = false, threshold = 0.5, onProgress } = {}) {
   if (!text.trim()) return [];
-  const spans = (!fast && model) ? await classify(text) : mergeSpans(text, []);
+  const spans = (!fast && model) ? await classify(text, onProgress) : mergeSpans(text, []);
   return spans.filter((s) => (s.sure || s.score >= threshold) && !(s.check && !s.check.ok));
 }
 

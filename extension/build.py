@@ -14,6 +14,7 @@ root = here.parent
 def strip_module(src: str) -> str:
     src = re.sub(r"^import .*?;\n", "", src, flags=re.M)
     src = re.sub(r"^env\..*\n", "", src, flags=re.M)
+    src = re.sub(r"^const TF_\w+ = .*\n", "", src, flags=re.M)
     src = re.sub(r"^export (class|function|const|async function) ", r"\1 ", src, flags=re.M)
     src = re.sub(r"^export \{[^}]*\};\n", "", src, flags=re.M)
     return src

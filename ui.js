@@ -1,6 +1,6 @@
 // Small helpers shared by the tool pages: model status bar, highlighting,
 // copy and download buttons.
-import { load, typeInfo, esc } from './engine.js?v=pt1';
+import { load, typeInfo, esc } from './engine.js?v=pt2';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -21,7 +21,7 @@ export function loadModel(statusEl, { onReady } = {}) {
   }).catch((e) => {
     console.error(e);
     statusEl.classList.add('error');
-    text.textContent = "The AI model couldn't load in this browser, so only the built-in rules are running. Try a recent Chrome, Edge, Firefox or Safari.";
+    text.textContent = "The AI model couldn't load (offline, blocked, or an older browser), so only the built-in rules are running: emails, numbers, keys and IDs are still caught, names and addresses may not be.";
     return false;
   });
 }
