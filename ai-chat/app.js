@@ -33,7 +33,7 @@ function pickScenario(s) {
 // ---------- which AI ----------
 const NOTES = {
   replay: 'Plays an answer recorded for the original case, streamed like a live one. Nothing is sent anywhere. Edit the message or keep chatting and you\'ll need a live AI.',
-  local: 'A small open model runs in this tab, so the conversation never leaves your device at all. Step 2 shows exactly what it was handed.',
+  local: 'A small open model runs in this tab, so the conversation never leaves your device at all. Step 2 shows exactly what it was handed. It is small (0.5B parameters), so its answers are simpler than a cloud model's, and on a processor one can take a minute.',
   claude: 'The masked request goes from this tab to Anthropic\'s API with your key. Step 2 shows the bytes the SDK actually sent.',
 };
 $('claude-model').innerHTML = brains.CLAUDE_MODELS.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('');
