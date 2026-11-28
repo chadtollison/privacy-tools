@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="Privacy tools by Michael Chad Tollison">
   <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/">
   <meta property="og:title" content="Privacy tools | Find and hide personal data, on your device">
-  <meta property="og:description" content="Free, open-source tools that find and hide personal data: an AI prompt shield, log scrubber, leak scanner, fake data swapper and a paste guard extension. Everything runs on your device.">
+  <meta property="og:description" content="Five free tools that detect and redact personal data on your own device, built on scrubpii, an open-source PII redactor.">
   <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-home.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -19,7 +19,19 @@
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=pt1">
   <link rel="stylesheet" href="tools.css?v=pt1">
-  <style>.bench .brow b{right:-44px}.bench .bench-rows{padding-right:46px}.bench-note a{color:var(--accent);font-weight:700}</style>
+  <style>
+.pipe{display:block!important;margin:0;background:#0b1118;border:1px solid var(--line);border-radius:12px;padding:22px 22px 20px;align-self:start}
+.pipe figcaption small{font-size:.68rem;letter-spacing:.12em}
+.pipe ol{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:0;counter-reset:p}
+.pipe li{position:relative;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:0 0 18px 0;counter-increment:p}
+.pipe li:before{content:counter(p);grid-row:1/3;width:28px;height:28px;border-radius:50%;border:1px solid rgba(92,219,182,.5);color:var(--accent);font:700 .78rem/26px monospace;text-align:center;background:rgba(92,219,182,.06)}
+.pipe li:not(:last-child):after{content:"";position:absolute;left:14px;top:30px;bottom:2px;border-left:1px dashed var(--line)}
+.pipe b{font-size:.95rem}
+.pipe span{grid-column:2;font-size:.84rem;line-height:1.55;color:var(--muted)}
+.pipe code{font:500 .78rem ui-monospace,monospace;color:var(--text);background:#111821;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.pipe-link{display:inline-block;margin-top:4px;font-size:.85rem;font-weight:700;color:var(--accent)}
+.pipe-link span{display:inline-block;transition:transform .2s ease}.pipe-link:hover span{transform:translateX(3px)}
+  </style>
 </head>
 <body>
   <div id="scroll-progress"></div>
@@ -35,7 +47,7 @@
     <section class="home-hero">
       <p class="kicker">FREE · OPEN SOURCE · RUNS ON YOUR DEVICE</p>
       <h1>Your data<em>.</em><br>Nobody else's<em>.</em></h1>
-      <p class="lead">Five small tools that find personal data and hide it before it ends up in an AI chatbot, a log file, a shared bucket or a test database. They're built on scrubpii, a redactor I trained that beats Microsoft Presidio on every benchmark set I've tested, and they all run on your own device.</p>
+      <p class="lead">Five small tools that find personal data and hide it before it ends up in an AI chatbot, a log file, a shared bucket or a test database. They're built on scrubpii, an open-source redactor I trained, and they all run on your own device.</p>
       <div class="buttons">
         <a class="primary magnetic" href="#tools">See the tools</a>
         <a class="secondary magnetic" href="pii/">Try the live redactor</a>
@@ -100,7 +112,7 @@
           <div>
             <small>PYTHON PACKAGE · PYPI · MIT</small>
             <h3>scrubpii</h3>
-            <p class="headline">Finds and redacts personal data with one line of Python, and beats Microsoft Presidio on all 10 benchmark sets.</p>
+            <p class="headline">Finds and redacts personal data with one line of Python, fully offline, in five languages.</p>
             <div class="code-line"><span>$</span> pip install scrubpii</div>
             <div class="links">
               <a class="projectlink live" href="scrubpii/">Read the docs <span>→</span></a>
@@ -108,17 +120,15 @@
               <a class="projectlink" href="benchmarks/compare.md">Full benchmark <span>↗</span></a>
             </div>
           </div>
-          <figure class="bench" data-chart aria-labelledby="bench-cap">
-            <figcaption id="bench-cap"><small>PERSONAL DATA FULLY HIDDEN · HIGHER IS BETTER</small><span><i class="k-me"></i>scrubpii <i class="k-them"></i>Microsoft Presidio</span></figcaption>
-            <div class="bench-rows">
-              <!-- chart:pt-home -->
-              <div class="brow" style="--a:99.5%;--b:66.8%"><span>ai4privacy, English</span><div><i class="me"><b>99.5%</b></i><i class="them"><b>67%</b></i></div></div>
-              <div class="brow" style="--a:97.2%;--b:65.2%"><span>ai4privacy, German <em>Presidio in English mode</em></span><div><i class="me"><b>97%</b></i><i class="them"><b>65%</b></i></div></div>
-              <div class="brow" style="--a:98.2%;--b:78.1%"><span>Medical records</span><div><i class="me"><b>98%</b></i><i class="them"><b>78%</b></i></div></div>
-              <div class="brow" style="--a:77.6%;--b:56.4%"><span>Finance documents <em>source never seen in training</em></span><div><i class="me"><b>78%</b></i><i class="them"><b>56%</b></i></div></div>
-              <!-- /chart:pt-home -->
-            </div>
-            <p class="bench-note">Personal data at least 90% redacted. 4 of 10 test sets shown. <a href="https://chadtollison.github.io/how-i-beat-presidio/">How I beat Presidio →</a></p>
+          <figure class="pipe" aria-labelledby="pipe-cap">
+            <figcaption id="pipe-cap"><small>HOW IT DECIDES WHAT TO HIDE</small></figcaption>
+            <ol>
+              <li><b>Read</b><span>A fine-tuned DistilBERT model reads the text in overlapping 128-token windows.</span></li>
+              <li><b>Confirm</b><span>Number-shaped finds must pass real checks: Luhn for cards, SSN, IBAN and IP validity.</span></li>
+              <li><b>Explain</b><span>Every redaction carries its reason, so it can be audited.</span></li>
+              <li><b>Redact</b><span>As labels, black bars, fake values or reversible tokens.</span></li>
+            </ol>
+            <a class="pipe-link" href="https://chadtollison.github.io/pii-benchmark/">Benchmarks: datasets, setup and scoring <span>→</span></a>
           </figure>
         </article>
         <article class="card tcard reactive" data-glow data-tilt style="grid-column:auto">
