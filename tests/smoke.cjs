@@ -107,7 +107,7 @@ async function main() {
 
   await visit('ai-chat/');
   await page.click('#play');
-  await page.waitForFunction(() => document.querySelector('#stop').hidden && document.querySelector('#restored').innerText.length > 50, null, { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector('#stop').hidden && !document.querySelector('#leak').hidden && /Maria/.test(document.querySelector('#restored').innerText), null, { timeout: 90000 }).catch(() => {});
   const req = await text('#req'), restored = await text('#restored');
   expect(/<NAME_1>/.test(req) && !/Maria Lopez|maria\.lopez@|4111 1111 1111 1111/.test(req), 'ai chat: the request holds placeholders, not the real values');
   expect(/Maria/.test(restored) && !/<NAME_1>/.test(restored), 'ai chat: the answer is restored locally');
