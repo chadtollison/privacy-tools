@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may talk to. Your text and files never leave the tab: the only other hosts are the model's code, page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Live demo: paste any text and watch Michael Chad Tollison's fine-tuned DistilBERT model find and redact personal data, right in your browser.">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">

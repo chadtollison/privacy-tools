@@ -42,6 +42,8 @@ async function main() {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // A blocked request means the page's Content-Security-Policy and its code disagree.
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
   const text = (sel) => page.$eval(sel, (e) => e.innerText);
   const noErrors = (what) => expect(!errors.length, `${what}: no page errors ${errors.join(' | ')}`);
   const visit = async (p, ready = true) => {
@@ -90,6 +92,11 @@ async function main() {
   await page.waitForTimeout(500);
   expect(!/Maria Lopez|maria@lopez\.co|123-45-6789/.test(await text('#data-out')), 'fake data: real values replaced');
   noErrors('fake data');
+
+  await visit('pii/');
+  await page.fill('#input', 'Call Maria Lopez at 312-555-0147.').catch(() => {});
+  await page.waitForTimeout(1500);
+  noErrors('redact me');
 
   await visit('paste-guard/', false);
   await page.click('#simulate');

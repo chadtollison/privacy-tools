@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may talk to. Your text and files never leave the tab: the only other hosts are the model's code, page-view counting, and GitHub when you scan a repo. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com https://api.github.com https://raw.githubusercontent.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Scan a folder, repo or S3 and GCS bucket for personal data and get a shareable report that never contains the values. Runs on your device.">
   <meta name="theme-color" content="#090d12">
@@ -129,6 +131,7 @@ open("report.html", "w").write(report_html(rep))</code></pre></div>
     </section>
   </main>
 
+  <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the hosts of the AI model's and PDF reader's code (cdn.jsdelivr.net, cdnjs.cloudflare.com), an anonymous page-view counter, and GitHub only when you scan a repo. What you type, paste or drop has nowhere to go. Check it yourself: View source, top of the page.</p>
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
   <script src="../site.js?v=pt2" defer></script>
   <script type="module" src="app.js?v=pt2"></script>
