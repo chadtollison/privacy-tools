@@ -25,6 +25,7 @@ Plain static files served free by GitHub Pages from the `main` branch root. No b
 - `benchmarks/` benchmark results on public datasets (strict coverage scores, with Presidio and spaCy run on the same texts)
 - `scrubpii/` the package's docs page
 - `python/` the scrubpii Python package (`pip install scrubpii`), and `python/alias/chad-pii` (the old name, kept as an alias)
+- `space/` the Hugging Face Space demo
 - `training/` how the model was trained, quantized and benchmarked (`compare.py` writes `benchmarks/`)
 - `models/pii-distilbert-v5/` the 8-bit model the browser tools and the package tests use
 
@@ -42,4 +43,5 @@ Both run on every push in `.github/workflows/test.yml`. `python/tests` (includin
 | `alias-package.yml` | manual with "publish" | the `chad-pii` alias on PyPI |
 | `benchmark.yml` | manual | scrubpii vs Microsoft Presidio vs spaCy on ten public test sets; commits `benchmarks/compare.*` |
 | `speed.yml` | manual | install size, start-up time and speed; commits `benchmarks/speed.*` |
+| `deploy-space.yml` | manual | pushes `space/` to the Hugging Face Space (needs `HF_TOKEN`) |
 | `train-v5.yml`, `ship-v5.yml` | manual | retrain the model; ship it to `models/` and (with `HF_TOKEN`) to Hugging Face |
