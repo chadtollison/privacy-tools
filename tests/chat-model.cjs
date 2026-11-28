@@ -73,6 +73,14 @@ const server = http.createServer((req, res) => {
       const raw = await page.innerText('#raw'), restored = await page.innerText('#restored'), leak = await page.innerText('#leak');
       console.log(`--- case ${i} (${((Date.now() - t1) / 1000).toFixed(0)} s)\nLEAK: ${leak}\nRAW: ${raw}\nRESTORED: ${restored}\nMETA: ${await page.innerText('#m4')}`);
       if (!raw.trim() || !/✓/.test(leak)) failed = true;
+      const problems = [];
+      if (/\[(customer|your)? ?name\]/i.test(raw)) problems.push('wrote a bracket placeholder of its own');
+      if (/unable to assist|privacy concerns|can't help|cannot help/i.test(raw)) problems.push('refused');
+      if (/<[A-Z_]+_\d+>/.test(restored)) problems.push('used a placeholder nobody gave it');
+      if (!/<NAME_1>/.test(raw)) problems.push('did not address the customer by <NAME_1>');
+      const opening = (await page.innerText('#orig')).split(/[.!?]/)[1]?.trim();
+      if (opening && opening.length > 20 && restored.includes(opening)) problems.push('echoed the message');
+      if (problems.length) { console.log('QUALITY:', problems.join('; ')); failed = true; }
       // Follow-up turn: the conversation keeps its placeholders.
       if (i === 0) {
         await page.fill('#msg', 'Thanks! Can you also send the receipt to my work email maria@northwind-design.com?');

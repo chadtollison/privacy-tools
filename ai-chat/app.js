@@ -2,7 +2,7 @@
 // browser, the AI answers in placeholders, and the real values come back on the device.
 import { detect, apply, typeInfo, esc } from '../engine.js?v=pt2';
 import { $, loadModel, typeInto } from '../ui.js?v=pt2';
-import { SCENARIOS, systemPrompt } from './scenarios.js?v=c1';
+import { SCENARIOS, systemPrompt, localPrompt, LOCAL_EXAMPLE } from './scenarios.js?v=c2';
 import { pieces, settled, leaks } from './restore.js?v=c1';
 import * as brains from './brains.js?v=c2';
 
@@ -210,8 +210,8 @@ async function send() {
   for (const [t, v] of work) if (!reserved.has(t)) key.set(t, v);
   renderKey(); renderOriginal(turn);
 
-  const system = systemPrompt(scenario.company);
-  const messages = [...history, { role: 'user', content: masked }];
+  const system = brain === 'local' ? localPrompt(scenario.company) : systemPrompt(scenario.company);
+  const messages = [...(brain === 'local' ? LOCAL_EXAMPLE : []), ...history, { role: 'user', content: masked }];
   const model = brain === 'claude' ? $('claude-model').value : brain === 'local' ? brains.LOCAL_MODEL : 'claude-opus-5-5';
   const body = JSON.stringify(brains.messagesBody({ model, system, messages }));
   turn.req = brain === 'claude' ? { network: true, url: 'https://api.anthropic.com/v1/messages', headers: {}, body } : {

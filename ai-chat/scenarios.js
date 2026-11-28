@@ -44,3 +44,14 @@ export const SCENARIOS = [
 // The instructions every live model gets. They hold no personal data.
 export const systemPrompt = (company) =>
   `You are a friendly customer support agent for ${company}. Before the customer's message reached you, a privacy filter replaced personal details with placeholders such as <NAME_1>, <EMAIL_1> or <CARD_NUMBER_1>. Write each placeholder exactly as it appears wherever you would use that detail; the customer's own software puts the real values back. Never guess, invent or ask for the real values. Reply in plain text, under 120 words.`;
+
+// The in-browser model is small (0.5B). Left to the general prompt it refused
+// ("privacy concerns"), wrote "[Customer Name]" or echoed the message back. Plain
+// rules and one worked example keep it on task. The example goes in the request
+// panel like everything else the model is handed.
+export const localPrompt = (company) =>
+  `You are a helpful support agent for ${company}. You CAN help with refunds, orders, addresses, accounts and prescriptions. Words in angle brackets, like <NAME_1> or <EMAIL_1>, are the customer's real details, hidden for privacy. They are normal: copy them exactly as written, for example "Hi <NAME_1>,". Never refuse because of them, never write [Customer Name], and never make up new ones. Do not repeat the customer's message. Reply in under 90 words.`;
+export const LOCAL_EXAMPLE = [
+  { role: 'user', content: 'Hi, this is <NAME_1>. Please change my account email to <EMAIL_1>.' },
+  { role: 'assistant', content: 'Hi <NAME_1>, done! Your account email is now <EMAIL_1>, and a confirmation is on its way there. Is there anything else I can help with?' },
+];
