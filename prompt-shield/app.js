@@ -203,6 +203,23 @@ $('try').addEventListener('click', async () => {
   renderAnswer();
 });
 
-prompt.value = SAMPLES[0];
-update();
+// Keep the conversation (and its key) through a reload or a trip to the AI's tab.
+// sessionStorage lives only in this tab on this device and is gone when the tab closes.
+const SAVE = 'prompt-shield-convo';
+function save() {
+  try { sessionStorage.setItem(SAVE, JSON.stringify({ prompt: prompt.value, answer: answer.value, style, convo: [...convo], types: [...types], keep: [...keep], force: [...force] })); } catch { /* storage off */ }
+}
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem(SAVE) || 'null'); } catch { /* storage off */ }
+if (saved && saved.prompt) {
+  prompt.value = saved.prompt; answer.value = saved.answer || '';
+  style = saved.style === 'fake' ? 'fake' : 'token';
+  pressGroup('data-style', document.querySelector(`[data-style="${style}"]`));
+  convo = new Map(saved.convo); saved.types.forEach(([a, b]) => types.set(a, b));
+  saved.keep.forEach((v) => keep.add(v)); saved.force.forEach(([a, b]) => force.set(a, b));
+} else prompt.value = SAMPLES[0];
+$('new-chat').addEventListener('click', () => { try { sessionStorage.removeItem(SAVE); } catch { /* storage off */ } });
+update().then(() => { if (answer.value) renderAnswer(); });
 loadModel($('status'), { onReady: () => { ready = true; update(); } });
