@@ -4,7 +4,7 @@ import { detect, apply, typeInfo, esc } from '../engine.js?v=pt2';
 import { $, loadModel, typeInto } from '../ui.js?v=pt2';
 import { SCENARIOS, systemPrompt } from './scenarios.js?v=c1';
 import { pieces, settled, leaks } from './restore.js?v=c1';
-import * as brains from './brains.js?v=c1';
+import * as brains from './brains.js?v=c2';
 
 const msg = $('msg'), sendBtn = $('send'), stopBtn = $('stop');
 let scenario = SCENARIOS[0], brain = 'replay', busy = false, controller = null, apiKey = '';

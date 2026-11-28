@@ -5,7 +5,6 @@
 //   local   a small open model running in this tab (transformers.js), nothing is sent anywhere
 //   claude  Anthropic's API with the visitor's own key; the request really crosses the network
 
-const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/+esm';
 export const LOCAL_MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct';
 export const CLAUDE_MODELS = [
@@ -41,7 +40,8 @@ export async function replay({ text, onText, signal, fast = false }) {
 }
 
 // ---------- local model ----------
-let localGen, localLoading, localDevice;
+// The model runs in local-worker.js: on the main thread its maths would freeze the page.
+let worker, localLoading, localDevice, localOk = false, current = null;
 async function webgpuOk() {
   try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; }
 }
@@ -50,43 +50,50 @@ export async function localPlan() {
   const gpu = await webgpuOk();
   return { device: gpu ? 'webgpu' : 'wasm', dtype: gpu ? 'q4f16' : 'q4', mb: gpu ? 480 : 790 };
 }
-export const localReady = () => !!localGen;
+export const localReady = () => localOk;
 export function loadLocal(onProgress = () => {}) {
   if (localLoading) return localLoading;
   localLoading = (async () => {
     const plan = await localPlan();
-    const tf = await import(TF_URL);
-    // The detector loads its model from this site only. The chat model comes from
-    // Hugging Face, so let this one load call out, without touching the local path.
-    tf.env.allowRemoteModels = true;
-    tf.env.allowLocalModels = false;
+    worker = new Worker(new URL('./local-worker.js?v=c2', import.meta.url), { type: 'module' });
     const files = {};
-    const progress_callback = (p) => {
-      if (p.status === 'progress' && p.total) {
-        files[p.file] = [p.loaded, p.total];
-        const [l, t] = Object.values(files).reduce((s, [x, y]) => [s[0] + x, s[1] + y], [0, 0]);
-        onProgress(l / t, l / 1e6, t / 1e6);
-      }
-    };
-    localGen = { tf, pipe: await tf.pipeline('text-generation', LOCAL_MODEL, { dtype: plan.dtype, device: plan.device, progress_callback }) };
+    await new Promise((resolve, reject) => {
+      worker.onerror = (e) => reject(new Error(e.message || 'The model worker failed to start.'));
+      worker.onmessage = ({ data: m }) => {
+        if (m.type === 'progress') {
+          files[m.file] = [m.loaded, m.total];
+          const [l, t] = Object.values(files).reduce((s, [x, y]) => [s[0] + x, s[1] + y], [0, 0]);
+          onProgress(l / t, l / 1e6, t / 1e6);
+        } else if (m.type === 'ready') resolve();
+        else if (m.type === 'error') reject(new Error(m.message));
+      };
+      worker.postMessage({ type: 'load', device: plan.device, dtype: plan.dtype });
+    });
+    worker.onmessage = ({ data: m }) => current?.(m);
+    worker.onerror = (e) => current?.({ type: 'error', message: e.message || 'The model stopped.' });
     localDevice = plan.device;
+    localOk = true;
     return plan;
-  })().catch((e) => { localLoading = null; throw e; });
+  })().catch((e) => { worker?.terminate(); worker = null; localLoading = null; throw e; });
   return localLoading;
 }
 export const localDeviceName = () => (localDevice === 'webgpu' ? 'your graphics card (WebGPU)' : 'your processor (WebAssembly)');
 
 export async function local({ system, messages, onText, signal }) {
-  if (!localGen) throw new Error('The in-browser model is not loaded yet.');
-  const { tf, pipe } = localGen;
+  if (!localOk) throw new Error('The in-browser model is not loaded yet.');
   const body = messagesBody({ model: LOCAL_MODEL, system, messages, maxTokens: 300 });
-  const stopper = new tf.InterruptableStoppingCriteria();
-  const onAbort = () => stopper.interrupt();
+  const onAbort = () => worker.postMessage({ type: 'stop' });
   signal?.addEventListener('abort', onAbort, { once: true });
-  const streamer = new tf.TextStreamer(pipe.tokenizer, { skip_prompt: true, skip_special_tokens: true, callback_function: (t) => { if (!signal?.aborted) onText(t); } });
   try {
-    await pipe([{ role: 'system', content: system }, ...messages], { max_new_tokens: 300, do_sample: false, repetition_penalty: 1.05, streamer, stopping_criteria: stopper });
-  } finally { signal?.removeEventListener('abort', onAbort); }
+    await new Promise((resolve, reject) => {
+      current = (m) => {
+        if (m.type === 'text') { if (!signal?.aborted) onText(m.t); }
+        else if (m.type === 'done') resolve();
+        else if (m.type === 'error') reject(new Error(m.message));
+      };
+      worker.postMessage({ type: 'gen', system, messages });
+    });
+  } finally { current = null; signal?.removeEventListener('abort', onAbort); }
   if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
   return { network: false, body: JSON.stringify(body, null, 2) };
 }
