@@ -162,7 +162,7 @@ function runModel(feeds) {
   return next;
 }
 
-async function classify(text) {
+async function classify(text, onProgress) {
   const ws = words(text);
   const cls = tokenizer.cls_token_id ?? 101, sep = tokenizer.sep_token_id ?? 102;
   // Pack words into windows of at most MAX_TOKENS pieces.
@@ -179,7 +179,9 @@ async function classify(text) {
   if (cur.length) windows.push(cur);
 
   const labeled = [];
-  for (const win of windows) {
+  for (const [wi, win] of windows.entries()) {
+    // Let the page breathe (and show progress) on long inputs.
+    if (onProgress && wi % 4 === 0) { onProgress(wi / windows.length); await new Promise((r) => setTimeout(r)); }
     const ids = [cls]; const firstIdx = [];
     for (const w of win) { firstIdx.push(ids.length); ids.push(...w.ids); }
     ids.push(sep);
@@ -507,9 +509,9 @@ export function setRules(lines) {
 // Find personal data. With the model loaded (and fast !== true) the model reads
 // the text and the rules check it; otherwise only the rules run, which is
 // instant and still catches emails, phones, SSNs, cards, IBANs, IPs and keys.
-export async function detect(text, { fast = false, threshold = 0.5 } = {}) {
+export async function detect(text, { fast = false, threshold = 0.5, onProgress } = {}) {
   if (!text.trim()) return [];
-  const spans = (!fast && model) ? await classify(text) : mergeSpans(text, []);
+  const spans = (!fast && model) ? await classify(text, onProgress) : mergeSpans(text, []);
   return spans.filter((s) => (s.sure || s.score >= threshold) && !(s.check && !s.check.ok));
 }
 

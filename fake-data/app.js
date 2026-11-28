@@ -48,9 +48,19 @@ function parseCsv(src) {
 const csvCell = (v) => /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 
 // Swap the free-text values in one batch: join with newlines, detect once, split back.
+let numericOnly = false;
 async function swapTexts(values) {
-  const joined = values.join('\n'), out = [];
-  const spans = await detect(joined, { fast: engine === 'fast' || !ready });
+  // Each distinct value is checked once: exports repeat a lot.
+  const uniq = [...new Set(values)];
+  if (uniq.length < values.length) { const done = new Map((await swapTexts(uniq)).map((r, i) => [uniq[i], r])); return values.map((v) => done.get(v)); }
+  // Values with no letters (IDs, amounts, numbers) only need the rules, which are instant.
+  if (!numericOnly && values.some((v) => !/\p{L}/u.test(v)) && values.some((v) => /\p{L}/u.test(v))) {
+    const words = values.filter((v) => /\p{L}/u.test(v)), nums = values.filter((v) => !/\p{L}/u.test(v));
+    const a = await swapTexts(words); numericOnly = true; let b; try { b = await swapTexts(nums); } finally { numericOnly = false; }
+    let i = 0, j = 0; return values.map((v) => (/\p{L}/u.test(v) ? a[i++] : b[j++]));
+  }
+  const joined = values.join('\n'), out = [], id = runId;
+  const spans = await detect(joined, { fast: numericOnly || engine === 'fast' || !ready, onProgress: (f) => { if (id === runId) $('timing').textContent = `Swapping… ${Math.round(f * 100)}%`; } });
   let start = 0, si = 0;
   for (const v of values) {
     const end = start + v.length; let s = '', pos = start;
