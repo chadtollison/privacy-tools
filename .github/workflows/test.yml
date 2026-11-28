@@ -1,0 +1,39 @@
+# Tests for the browser tools: the rules engine against the fixtures the
+# Python package also runs, the Paste Guard bundle being up to date, and a
+# real-browser pass over every tool with the AI model loaded.
+name: tests
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Paste Guard bundle matches engine.js
+        run: |
+          python extension/build.py
+          git diff --exit-code -- extension/detector.js || { echo "::error::Run python extension/build.py and commit extension/detector.js"; exit 1; }
+      - name: Rules engine and Paste Guard
+        run: node --test tests/*.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install Chromium
+        run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Use every tool in a real browser
+        run: node tests/smoke.cjs

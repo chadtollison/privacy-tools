@@ -20,12 +20,15 @@ inputs:
   exclude:
     description: "Skip files matching these globs, space separated (e.g. 'tests/fixtures/*')"
     default: ""
+  allow-skipped:
+    description: "true = don't fail because some files were too big or unreadable (they are still listed in the report)"
+    default: "false"
   report:
     description: "Where to write the HTML report (uploaded as an artifact if you add actions/upload-artifact)"
     default: "pii-report.html"
   version:
     description: "scrubpii version to install"
-    default: ">=0.7.0"
+    default: ">=0.7.1"
 outputs:
   total:
     description: "Number of items found"
@@ -49,11 +52,13 @@ runs:
         INCLUDE: ${{ inputs.include }}
         EXCLUDE: ${{ inputs.exclude }}
         REPORT: ${{ inputs.report }}
+        ALLOW_SKIPPED: ${{ inputs.allow-skipped }}
       run: |
         args=()
         [ "$FAST" = "true" ] && args+=(--fast)
         for g in $INCLUDE; do args+=(--include "$g"); done
         for g in $EXCLUDE; do args+=(--exclude "$g"); done
+        [ "$ALLOW_SKIPPED" = "true" ] && args+=(--allow-skipped)
         if [ -n "$FAIL_ON" ]; then args+=(--fail-on "$FAIL_ON"); else args+=(--fail); fi
         set +e
         scrubpii scan $PATHS "${args[@]}" --report "$REPORT" --format md > pii-summary.md
@@ -61,5 +66,7 @@ runs:
         set -e
         cat pii-summary.md >> "$GITHUB_STEP_SUMMARY"
         echo "total=$(grep -oE '\*\*[0-9]+ item' pii-summary.md | grep -oE '[0-9]+' | head -1)" >> "$GITHUB_OUTPUT"
-        if [ $code -ne 0 ]; then echo "::error::Personal data or secrets found. See the job summary and $REPORT."; fi
+        # 1 = personal data found; 2 = something could not be checked (missing path, file too big, nothing scanned).
+        if [ $code -eq 1 ]; then echo "::error::Personal data or secrets found. See the job summary and $REPORT."; fi
+        if [ $code -eq 2 ]; then echo "::error::The scan could not check everything (missing path, files over the size limit, or no text files). See the job summary."; fi
         exit $code

@@ -29,14 +29,18 @@
   }
 
   let open = null;
-  function ask(el, text, spans) {
+  // spans === null means the paste could not be checked (too long, or an error):
+  // say so plainly instead of letting it through as if it were clean.
+  function ask(el, text, spans, why = '') {
     open?.remove();
+    const unchecked = spans === null;
+    spans = spans || [];
     const counts = {};
     for (const s of spans) { const n = PasteGuard.typeInfo(s.type).name; counts[n] = (counts[n] || 0) + 1; }
     const host = document.createElement('paste-guard-dialog');
     host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;left:50%;bottom:28px;transform:translateX(-50%)';
     const root = host.attachShadow({ mode: 'closed' });
-    const safe = PasteGuard.apply(text, spans, settings.mode === 'mask' ? 'mask' : 'label').text;
+    const safe = unchecked ? '' : PasteGuard.apply(text, spans, settings.mode === 'mask' ? 'mask' : 'label').text;
     const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     root.innerHTML = `<style>
       .box{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#eef4f8;background:#101820;border:1px solid #2f4152;border-radius:14px;
@@ -51,11 +55,14 @@
       button.go{background:#5cdbb6;border-color:#5cdbb6;color:#07110e;font-weight:800}button:hover{filter:brightness(1.1)}
       small{display:block;margin-top:10px;color:#6f8294;font-size:11px}</style>
       <div class="box" role="alertdialog" aria-label="Paste Guard">
+        ${unchecked ? `<div class="t"><i>?</i>Paste Guard couldn't check this paste</div>
+        <p>${esc(why)} It may contain personal data${demo ? '' : ` and would go to ${esc(location.hostname)}`}.</p>
+        <div class="row"><button data-a="raw">Paste it unchecked</button><button class="go" data-a="no">Cancel</button></div>` : `
         <div class="t"><i>!</i>This paste has personal data</div>
         <p>Paste Guard found ${spans.length} item${spans.length === 1 ? '' : 's'}${demo ? '' : ` before it reached ${esc(location.hostname)}`}.</p>
         <div class="chips">${Object.entries(counts).map(([n, c]) => `<span>${esc(n)} <b>${c}</b></span>`).join('')}</div>
         <pre>${esc(safe.slice(0, 600))}</pre>
-        <div class="row"><button class="go" data-a="safe">Paste without it</button><button data-a="raw">Paste anyway</button><button data-a="no">Cancel</button></div>
+        <div class="row"><button class="go" data-a="safe">Paste without it</button><button data-a="raw">Paste anyway</button><button data-a="no">Cancel</button></div>`}
         <small>Checked on your device by Paste Guard. Nothing was sent anywhere.</small>
       </div>`;
     const done = (a) => {
@@ -71,16 +78,43 @@
     root.querySelector('.go').focus();
   }
 
+  // Rules run in about a millisecond per 10,000 characters, so up to 2 million is fine.
+  const MAX_CHECK = 2000000;
+  function check(text) {
+    if (text.length > MAX_CHECK) return { spans: null, why: `It's ${text.length.toLocaleString()} characters, more than the ${MAX_CHECK.toLocaleString()} it checks.` };
+    try {
+      const spans = PasteGuard.detectRules(text);
+      return spans.length ? { spans } : { clean: true };
+    } catch (err) {
+      return { spans: null, why: `The check failed (${err?.message || err}).` };
+    }
+  }
+  globalThis.__pasteGuardCheck = demo ? check : undefined;   // for the demo page and tests
+
   window.addEventListener('paste', (e) => {
     if (!active()) return;
     const el = e.target?.closest?.('[contenteditable=""],[contenteditable="true"],textarea,input') || e.target;
     if (!editable(el) || (demo && !el.closest('[data-paste-guard]'))) return;
     const text = e.clipboardData?.getData('text/plain');
-    if (!text || text.length > 200000) return;
-    const spans = PasteGuard.detectRules(text);
-    if (!spans.length) return;
+    if (!text) return;
+    const verdict = check(text);
+    if (verdict.clean) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    ask(el, text, spans);
+    ask(el, text, verdict.spans, verdict.why);
+  }, true);
+
+  // Text dragged into a box gets the same check as a paste.
+  window.addEventListener('drop', (e) => {
+    if (!active()) return;
+    const el = e.target?.closest?.('[contenteditable=""],[contenteditable="true"],textarea,input') || e.target;
+    if (!editable(el) || (demo && !el.closest('[data-paste-guard]'))) return;
+    const text = e.dataTransfer?.getData('text/plain');
+    if (!text || e.dataTransfer.files?.length) return;
+    const verdict = check(text);
+    if (verdict.clean) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    ask(el, text, verdict.spans, verdict.why);
   }, true);
 })();

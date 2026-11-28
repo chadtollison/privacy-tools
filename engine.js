@@ -59,11 +59,33 @@ const PEM_RE = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\s\S]+?-----END (?:[A-Z]
 const USER_KV_RE = /\b(?:user(?:_?name)?|login|uid|owner|assignee|author|handle)["']?\s*[:=]\s*["']?(?<v>[A-Za-z][A-Za-z0-9._-]{2,31})(?![A-Za-z0-9._-]*@)(?=["'\s,;&)}\]]|$)/g;
 const NAME_KV_RE = /\b(?:(?:(?:full|first|last|given|family|display|customer|contact|patient|employee)_?name)["']?\s*[:=]\s*["']?(?<v>\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){0,3})|name["']?\s*[:=]\s*["']?(?<v2>\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){1,3}))(?=["'\s,;&)}\]]|$)/gu;
 const PROFILE_RE = /(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com\/in|facebook\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com\/@|threads\.net\/@)\/?[A-Za-z0-9_.-]{1,60}[A-Za-z0-9_-]/gi;
-const IPV6_RE = /(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?=[0-9a-f:]*\d)(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?)(?![\w:])/gi;
+const IPV6_RE = /(?<![\w:])(?=[0-9A-Fa-f:]*:[0-9A-Fa-f]*:)[0-9A-Fa-f:]{2,39}(?![\w:])/g;
 const MAC_RE = /\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b/g;
 const CARD_RE = /\b[2-6]\d{3}(?:[ -]?\d){9,15}\b/g;
-const SSN_RE = /\b\d{3}([- ])\d{2}\1\d{4}\b/g;
-const ssnOk = (v) => { const m = /^(\d{3})[- ]?(\d{2})[- ]?(\d{4})$/.exec(v.trim()); return !!m && m[1] !== '000' && m[1] !== '666' && m[1][0] !== '9' && m[2] !== '00' && m[3] !== '0000'; };
+const SSN_RE = /(?<![\w.])\d{3}([-. ])\d{2}\1\d{4}(?!\w|\.\d)/g;
+const SSN_BARE_RE = /(?:ssn|social security(?: number| no\.?)?)\W{0,12}(?<v>\d{9})\b/gi;
+// Phone numbers with a made-up area code still count when the text says they're
+// phone numbers ("call 1-800-123-4567") or they're written only the way phones are.
+const PHONE_WORDS_RE = /(?:phone|tel\b|tel\.|telephone|call|contact|mobile|cell|fax|text me|whatsapp|reach (?:me|us)|hotline|helpline|toll[- ]free|teléfono|telefono|móvil|movil|llam|téléphone|telefon|handy)/i;
+const PHONE_RE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
+const FORMATTED_PHONE_RE = /(?<![\w+-])(?:\+?1[ .-])?\(\d{3}\) ?\d{3}[ .-]\d{4}\b|(?<![\w+-])\+?1-\d{3}-\d{3}-\d{4}\b/g;
+const INTL_PHONE_RE = /(?<![\w+])(?:\[\+\d{1,3}\]|\+\d{1,3})(?:[ .-]?\(?\d{1,5}\)?){1,5}(?![\w-])/g;
+// US health identifiers, each checked the way the issuer checks it.
+const NPI_RE = /\bNPI(?:\s*(?:number|no\.?|#))?\W{0,6}(?<v>\d{10})\b/gi;
+const MBI_RE = /(?<![A-Z0-9])[1-9][AC-HJKMNP-RT-Y][AC-HJKMNP-RT-Y0-9]\d-?[AC-HJKMNP-RT-Y][AC-HJKMNP-RT-Y0-9]\d-?[AC-HJKMNP-RT-Y]{2}\d{2}(?![A-Z0-9])/gi;
+const DEA_RE = /(?<![A-Za-z0-9])[ABCDEFGHJKLMPRSTUX][A-Z9]\d{7}(?![A-Za-z0-9])/g;
+const npiOk = (v) => v.length === 10 && luhn('80840' + v);
+const deaOk = (v) => { const d = [...v.slice(2)].map(Number); return d.length === 7 && (d[0] + d[2] + d[4] + 2 * (d[1] + d[3] + d[5])) % 10 === d[6]; };
+const intlPhoneOk = (v) => { const n = v.replace(/\D/g, '').length; return n >= 8 && n <= 15; };
+function ipv6Ok(v) {
+  const halves = v.split('::');
+  if (halves.length > 2) return false;
+  const groups = halves.map((h) => (h ? h.split(':') : []));
+  if (groups.flat().some((g) => !/^[0-9a-f]{1,4}$/i.test(g))) return false;
+  const n = groups.flat().length;
+  return halves.length === 2 ? n <= 7 : n === 8;
+}
+const ssnOk = (v) => { const m = /^(\d{3})[-. ]?(\d{2})[-. ]?(\d{4})$/.exec(v.trim()); return !!m && m[1] !== '000' && m[1] !== '666' && m[1][0] !== '9' && m[2] !== '00' && m[3] !== '0000'; };
 const DOB_RE = /\b(?:born(?: on)?|d\.?o\.?b\.?|date of birth|birth ?date|birthday|fecha de nacimiento|nacid[oa] el)\W{0,4}(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,? \d{4}|\d{1,2} de [a-záéíóú]+ de \d{4})/gi;
 const IBAN_RE = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g;
 // Area codes in use in the US and Canada (from Google's libphonenumber data).
@@ -238,7 +260,14 @@ function mergeSpans(text, labeled) {
     ['CREDIT_CARD', CARD_RE, cardOk, 'passes the Luhn checksum'], ['SSN', SSN_RE, ssnOk, 'valid SSN format'],
     ['EMAIL', /(?<!:\/\/[^\s@\/]*)[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, () => true, 'email address format'],
     ['IP_ADDRESS', /(?<!\b(?:v|ver|version)\.?\s?)\b(?:\d{1,3}\.){3}\d{1,3}\b(?!\.\d)/gi, ipOk, 'valid IP address'],
-    ['IP_ADDRESS', IPV6_RE, (v) => v.length >= 6, 'IPv6 address format'],
+    ['IP_ADDRESS', IPV6_RE, ipv6Ok, 'valid IPv6 address'],
+    ['PHONE', FORMATTED_PHONE_RE, () => true, 'written like a phone number'],
+    ['PHONE', INTL_PHONE_RE, intlPhoneOk, 'international phone number (+country code)'],
+    ['PHONE', PHONE_RE, 'context', "phone-shaped number after 'phone', 'call' or 'contact'"],
+    ['SSN', SSN_BARE_RE, ssnOk, "9 digits right after 'SSN'"],
+    ['ID_NUMBER', NPI_RE, npiOk, 'NPI (provider number) with a valid check digit'],
+    ['ID_NUMBER', MBI_RE, () => true, 'Medicare Beneficiary Identifier format'],
+    ['ID_NUMBER', DEA_RE, deaOk, 'DEA registration number with a valid check digit'],
     ['MAC_ADDRESS', MAC_RE, () => true, 'MAC address format'],
     ['PROFILE_URL', PROFILE_RE, (v) => !/\/(?:home|login|share|intent|search|explore|hashtag)\/?$/i.test(v), 'a social media profile link'],
     ['DATE_OF_BIRTH', DOB_RE, () => true, "a date right after 'born' or 'DOB'"],
@@ -247,14 +276,14 @@ function mergeSpans(text, labeled) {
     for (const m of text.matchAll(re)) {
       const v = m.groups?.v ?? m.groups?.v2 ?? (re === DOB_RE ? m[1] : m[0]);
       const a = m.index + m[0].lastIndexOf(v), b = a + v.length;
-      if (!ok(v)) continue;
+      if (ok === 'context' ? !PHONE_WORDS_RE.test(text.slice(Math.max(0, a - 40), a)) : !ok(v)) continue;
       const hits = spans.filter((s) => s.start < b && s.end > a);
       if (!hits.length) { spans.push({ type, start: a, end: b, scores: [1], rule: 'found', why }); continue; }
       if (soft) continue;   // a key hint never overrides what the model or a stronger rule found
       for (const s of hits) {
         if (s.rule) continue;   // an earlier, more specific rule already settled this one
         // A card, SSN, email or IP rule only relabels a find whose own label fails its check.
-        if (['CREDIT_CARD', 'SSN', 'EMAIL', 'IP_ADDRESS'].includes(type) && s.type !== type && validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok !== false) continue;
+        if (['PHONE', 'CREDIT_CARD', 'SSN', 'EMAIL', 'IP_ADDRESS'].includes(type) && s.type !== type && validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok !== false) continue;
         s.type = type; s.rule = 'confirmed'; s.why = why; s.scores = [1];
         if (exact) { s.start = a; s.end = b; } else { s.start = Math.min(s.start, a); s.end = Math.max(s.end, b); }
       }

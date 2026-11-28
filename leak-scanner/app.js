@@ -5,7 +5,7 @@ import { $, loadModel, legend, download } from '../ui.js?v=pt2';
 
 const SKIP = /\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|bz2|xz|7z|onnx|bin|pt|safetensors|parquet|so|dll|exe|woff2?|ttf|mp3|mp4|mov|pyc|class|jar|db|sqlite|DS_Store)$/i;
 const SKIP_DIR = /(^|\/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)\//;
-const HIGH = new Set(['SSN', 'CREDIT_CARD', 'IBAN', 'API_KEY', 'PASSWORD', 'PASSPORT', 'DRIVER_LICENSE', 'ID_NUMBER']);
+const HIGH = new Set(['SSN', 'CREDIT_CARD', 'IBAN', 'API_KEY', 'PASSWORD', 'PRIVATE_KEY', 'PASSPORT', 'DRIVER_LICENSE', 'ID_NUMBER']);
 const MAX = 10 * 1024 * 1024;
 let engine = 'fast', ready = false, report = null, runId = 0;
 
