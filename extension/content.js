@@ -1,0 +1,86 @@
+// Paste Guard: check what's being pasted and warn before personal data lands
+// in a chatbot or form. Everything happens in this page; nothing is sent anywhere.
+(() => {
+  if (window.__pasteGuard) return;
+  window.__pasteGuard = true;
+  const AI_HOSTS = /(^|\.)(chatgpt\.com|chat\.openai\.com|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|perplexity\.ai|poe\.com|chat\.deepseek\.com|chat\.mistral\.ai|meta\.ai|grok\.com|huggingface\.co)$/;
+  const store = globalThis.chrome?.storage?.sync;
+  const demo = !!window.PASTE_GUARD_DEMO;      // the extension's web page runs this same file on a demo box
+  let settings = { enabled: true, scope: 'all', mode: 'label', off: [] };
+  store?.get(settings, (s) => { settings = { ...settings, ...s }; });
+  globalThis.chrome?.storage?.onChanged?.addListener((ch) => { for (const k in ch) settings[k] = ch[k].newValue; });
+
+  const active = () => {
+    if (demo) return true;
+    if (!settings.enabled || settings.off.includes(location.hostname)) return false;
+    return settings.scope === 'all' || AI_HOSTS.test(location.hostname);
+  };
+  const editable = (el) => el && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
+    (el.tagName === 'INPUT' && /^(text|search|email|tel|url|password|)$/i.test(el.type || '')));
+
+  function insert(el, text) {
+    el.focus();
+    // insertText keeps undo history and works in rich editors (ProseMirror, Lexical, Quill).
+    if (document.execCommand && document.execCommand('insertText', false, text)) return;
+    if ('setRangeText' in el) {
+      el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  let open = null;
+  function ask(el, text, spans) {
+    open?.remove();
+    const counts = {};
+    for (const s of spans) { const n = PasteGuard.typeInfo(s.type).name; counts[n] = (counts[n] || 0) + 1; }
+    const host = document.createElement('paste-guard-dialog');
+    host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;left:50%;bottom:28px;transform:translateX(-50%)';
+    const root = host.attachShadow({ mode: 'closed' });
+    const safe = PasteGuard.apply(text, spans, settings.mode === 'mask' ? 'mask' : 'label').text;
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    root.innerHTML = `<style>
+      .box{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#eef4f8;background:#101820;border:1px solid #2f4152;border-radius:14px;
+        box-shadow:0 20px 60px rgba(0,0,0,.45);padding:16px 18px;width:min(440px,calc(100vw - 32px));animation:in .18s ease-out}
+      @keyframes in{from{opacity:0;transform:translateY(8px)}}
+      .t{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
+      .t i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,143,177,.15);color:#ff8fb1;font-style:normal}
+      p{margin:8px 0 10px;color:#a9b8c6}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+      .chips span{border:1px solid #2f4152;border-radius:99px;padding:2px 10px;font-size:12px}.chips b{color:#ff8fb1}
+      pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:90px;overflow:auto;background:#0b1118;border:1px solid #22303c;border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#cbd7e1;margin:0 0 12px}
+      .row{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;font-size:13px;border-radius:9px;padding:8px 13px;cursor:pointer;border:1px solid #2f4152;background:transparent;color:#eef4f8}
+      button.go{background:#5cdbb6;border-color:#5cdbb6;color:#07110e;font-weight:800}button:hover{filter:brightness(1.1)}
+      small{display:block;margin-top:10px;color:#6f8294;font-size:11px}</style>
+      <div class="box" role="alertdialog" aria-label="Paste Guard">
+        <div class="t"><i>!</i>This paste has personal data</div>
+        <p>Paste Guard found ${spans.length} item${spans.length === 1 ? '' : 's'}${demo ? '' : ` before it reached ${esc(location.hostname)}`}.</p>
+        <div class="chips">${Object.entries(counts).map(([n, c]) => `<span>${esc(n)} <b>${c}</b></span>`).join('')}</div>
+        <pre>${esc(safe.slice(0, 600))}</pre>
+        <div class="row"><button class="go" data-a="safe">Paste without it</button><button data-a="raw">Paste anyway</button><button data-a="no">Cancel</button></div>
+        <small>Checked on your device by Paste Guard. Nothing was sent anywhere.</small>
+      </div>`;
+    const done = (a) => {
+      host.remove(); open = null; document.removeEventListener('keydown', key, true);
+      if (a === 'safe') insert(el, safe); else if (a === 'raw') insert(el, text);
+      if (a !== 'no' && store) store.get({ caught: 0 }, (s) => store.set({ caught: s.caught + spans.length }));
+    };
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); done('no'); } };
+    root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => done(b.dataset.a)));
+    document.addEventListener('keydown', key, true);
+    (document.body || document.documentElement).appendChild(host);
+    open = host;
+    root.querySelector('.go').focus();
+  }
+
+  window.addEventListener('paste', (e) => {
+    if (!active()) return;
+    const el = e.target?.closest?.('[contenteditable=""],[contenteditable="true"],textarea,input') || e.target;
+    if (!editable(el) || (demo && !el.closest('[data-paste-guard]'))) return;
+    const text = e.clipboardData?.getData('text/plain');
+    if (!text || text.length > 200000) return;
+    const spans = PasteGuard.detectRules(text);
+    if (!spans.length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    ask(el, text, spans);
+  }, true);
+})();

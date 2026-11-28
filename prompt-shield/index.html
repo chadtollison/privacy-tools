@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Swap names, emails and numbers for placeholders before a prompt reaches ChatGPT, Claude or Gemini, then put the real values back in the answer. Runs in your browser.">
+  <meta name="theme-color" content="#090d12">
+  <title>Prompt Shield | Hide personal data from AI chatbots</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/prompt-shield/">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Prompt Shield | Hide personal data from AI chatbots">
+  <meta property="og:description" content="Swap names, emails and numbers for placeholders before a prompt reaches ChatGPT, Claude or Gemini, then put the real values back in the answer. Runs in your browser.">
+  <link rel="stylesheet" href="../styles.css?v=pt1">
+  <link rel="stylesheet" href="../redact.css?v=pt1">
+  <link rel="stylesheet" href="../tools.css?v=pt1">
+</head>
+<body data-tone="violet">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../prompt-shield/" aria-current="page">Prompt Shield</a><a class="t" href="../log-scrubber/">Log Scrubber</a><a class="t" href="../leak-scanner/">Leak Scanner</a><a class="t" href="../fake-data/">Fake Data</a><a class="t" href="../paste-guard/">Paste Guard</a><a href="../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">TOOL 01 · AI PROMPT PRIVACY</p>
+        <h1>Ask AI anything<em>.</em><br>Keep the names to yourself<em>.</em></h1>
+        <p class="lead">Prompt Shield swaps names, emails, card and account numbers for placeholders before your prompt reaches ChatGPT, Claude or Gemini. Paste the answer back and the real values return. The swap happens in your browser, and the AI only ever sees placeholders.</p>
+        <div class="hero-actions">
+          <button type="button" id="try" class="try-btn">▶ Watch it work</button>
+          <a class="ghost-btn" href="#code">Use it from code ↓</a>
+        </div>
+        <ul class="promise"><li>Works with any chatbot</li><li>The key never leaves this page</li><li>Free, no sign-up</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="bar3"><i></i><i></i><i></i></div>
+        <div class="chat">
+          <div class="bubble me"><small>YOU</small>Write a refund note to <span class="sw" data-to="PERSON_1">Maria Lopez</span> at <span class="sw" data-to="EMAIL_1" style="--d:.3s">maria@lopez.co</span>. Card <span class="sw" data-to="CARD_1" style="--d:.6s">4111 1111 1111 1111</span>.</div>
+          <div class="shield-line"><i>✓</i>PROMPT SHIELD · ON YOUR DEVICE</div>
+          <div class="bubble ai"><small>AI SEES PLACEHOLDERS, YOU GET</small>Hi <span class="sw soft" data-to="Maria" style="--d:1.2s"><span class="tok">&lt;PERSON_1&gt;</span></span>, your refund to the card <span class="sw soft" data-to="…1111" style="--d:1.5s"><span class="tok">&lt;CARD_1&gt;</span></span> is complete.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bench-area" id="shield">
+      <ol class="flow-steps">
+        <li><b>Write your prompt</b>with the real details in it</li>
+        <li><b>Copy the safe version</b>and paste it into any AI chat</li>
+        <li><b>Paste the AI's answer</b>back here</li>
+        <li><b>Get the real answer</b>with every value put back</li>
+      </ol>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+      <div class="engine"><span>Find with</span>
+        <div class="toggle" role="group" aria-label="Detection">
+          <button type="button" data-engine="model" aria-pressed="true">AI model + rules</button>
+          <button type="button" data-engine="fast" aria-pressed="false">Rules only</button>
+        </div>
+        <span id="engine-note" class="small-note">The model catches names and addresses; rules catch emails, phones, cards, SSNs, IBANs and keys.</span>
+      </div>
+
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-head"><label for="prompt"><span class="step-n">1</span>Your prompt</label>
+            <div class="samples"><button type="button" data-sample="0">Refund email</button><button type="button" data-sample="1">HR question</button><button type="button" data-sample="2">Code question</button></div>
+          </div>
+          <textarea id="prompt" spellcheck="false" placeholder="Type or paste a prompt with real names, emails, numbers..."></textarea>
+          <div class="pane-foot"><span id="found-line">Nothing hidden yet</span><button type="button" id="new-chat" class="link-btn">New conversation</button></div>
+        </div>
+        <div class="pane">
+          <div class="pane-head"><span class="pane-label"><span class="step-n">2</span>Safe prompt to send</span>
+            <div class="open-in"><button type="button" id="copy-safe">Copy</button><button type="button" data-open="https://chatgpt.com/">Copy + open ChatGPT</button><button type="button" data-open="https://claude.ai/new">Claude</button><button type="button" data-open="https://gemini.google.com/app">Gemini</button></div>
+          </div>
+          <div id="safe" class="out-box" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="panes" style="margin-top:18px">
+        <div class="pane">
+          <div class="pane-head"><label for="answer"><span class="step-n">3</span>Paste the AI's answer</label></div>
+          <textarea id="answer" spellcheck="false" placeholder="Paste what the AI wrote back. Placeholders like <PERSON_1> are swapped for the real values."></textarea>
+        </div>
+        <div class="pane">
+          <div class="pane-head"><span class="pane-label"><span class="step-n">4</span>The answer, with real values</span>
+            <div class="open-in"><button type="button" id="copy-real">Copy</button></div>
+          </div>
+          <div id="real" class="out-box" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <details class="keybox" id="keybox">
+        <summary>What's hidden, and the key to put it back (<span id="key-count">0</span>)</summary>
+        <p class="small-note">The key stays in this tab. Close it, or press New conversation, and it's gone.</p>
+        <table class="key-table"><thead><tr><th>Placeholder</th><th>Real value</th><th>Type</th></tr></thead><tbody id="key-rows"></tbody></table>
+      </details>
+    </section>
+
+    <section id="code">
+      <div class="section-title"><b>02</b><h2>Use it from code</h2></div>
+      <p class="sub">The same idea in Python with <a href="../scrubpii/" style="color:var(--tone)">scrubpii</a>. Everything runs on your machine; only placeholders reach the AI provider.</p>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>ZERO CODE CHANGES</small>
+          <h3>Run the local proxy</h3>
+          <p>Point any OpenAI or Anthropic SDK, LangChain app or agent at it. Prompts are scrubbed on the way out and answers restored on the way back, streaming included.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install scrubpii
+scrubpii proxy --upstream https://api.openai.com
+export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
+
+# or for Claude
+scrubpii proxy --upstream https://api.anthropic.com
+export ANTHROPIC_BASE_URL=http://127.0.0.1:8787</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>PYTHON</small>
+          <h3>Wrap one call</h3>
+          <p>A Guard keeps the same placeholders for a whole conversation and puts the values back in the reply.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii import Guard
+
+guard = Guard()
+safe = guard.scrub("Email Maria Lopez at maria@lopez.co")
+# "Email &lt;PERSON_1&gt; at &lt;EMAIL_1&gt;"
+reply = ask_your_llm(safe)
+print(guard.restore(reply))</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>LANGCHAIN</small>
+          <h3>Drop into a chain</h3>
+          <p>Scrub before the prompt, restore after the parser.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii import Guard
+
+scrub, restore = Guard().langchain()
+chain = scrub | prompt | llm | parser | restore</code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../prompt-shield/" aria-current="page"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
+    </section>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt1" defer></script>
+  <script type="module" src="app.js?v=pt1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

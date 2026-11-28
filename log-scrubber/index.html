@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Strip emails, card numbers, SSNs, phone numbers, IPs and API keys out of log files in your browser. Plus a Python logging filter and a GitHub Action.">
+  <meta name="theme-color" content="#090d12">
+  <title>Log Scrubber | Remove personal data and secrets from logs</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/log-scrubber/">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Log Scrubber | Remove personal data and secrets from logs">
+  <meta property="og:description" content="Strip emails, card numbers, SSNs, phone numbers, IPs and API keys out of log files in your browser. Plus a Python logging filter and a GitHub Action.">
+  <link rel="stylesheet" href="../styles.css?v=pt1">
+  <link rel="stylesheet" href="../redact.css?v=pt1">
+  <link rel="stylesheet" href="../tools.css?v=pt1">
+</head>
+<body data-tone="amber">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../prompt-shield/">Prompt Shield</a><a class="t" href="../log-scrubber/" aria-current="page">Log Scrubber</a><a class="t" href="../leak-scanner/">Leak Scanner</a><a class="t" href="../fake-data/">Fake Data</a><a class="t" href="../paste-guard/">Paste Guard</a><a href="../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">TOOL 02 · LOGS</p>
+        <h1>Logs that keep the story<em>.</em><br>Not the secrets<em>.</em></h1>
+        <p class="lead">Log Scrubber strips emails, card numbers, SSNs, phone numbers, IPs and API keys out of log files before you share them in a ticket, a Slack thread or with a vendor. In your code, one line keeps them out of your logs in the first place, and a GitHub Action fails the build when they slip through.</p>
+        <div class="hero-actions">
+          <a class="try-btn" href="#scrub">Scrub a log file</a>
+          <a class="ghost-btn" href="#code">Python &amp; GitHub Action ↓</a>
+        </div>
+        <ul class="promise"><li>Thousands of lines a second</li><li>Files never leave your device</li><li>Card numbers checked with Luhn</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="bar3"><i></i><i></i><i></i></div>
+        <div class="term"><div class="roll"><p><span class="t">09:41:02</span> <span class="lv">INFO </span> auth: login ok user=<span class="sw" data-to="PERSON" style="--d:0.0s">j.alvarez</span> ip=<span class="sw" data-to="IP" style="--d:0.0s">73.12.8.201</span></p><p><span class="t">09:41:03</span> <span class="lv">INFO </span> billing: charge card=<span class="sw" data-to="CARD" style="--d:0.4s">4111 1111 1111 1111</span> amount=49.00</p><p><span class="t">09:41:05</span> <span class="lv">WARN </span> mail: bounce to=<span class="sw" data-to="EMAIL" style="--d:0.8s">tina.cho@gmail.com</span></p><p><span class="t">09:41:07</span> <span class="lv e">ERROR</span> api: 401 key=<span class="sw" data-to="API_KEY" style="--d:1.2s">sk_live_9fQ2xLm81Za0</span></p><p><span class="t">09:41:09</span> <span class="lv">INFO </span> kyc: verified ssn=<span class="sw" data-to="SSN" style="--d:0.0s">123-45-6789</span></p><p><span class="t">09:41:12</span> <span class="lv">INFO </span> sms: sent to=<span class="sw" data-to="PHONE" style="--d:0.4s">(415) 555-0198</span></p><p><span class="t">09:41:14</span> <span class="lv">INFO </span> auth: logout user=<span class="sw" data-to="PERSON" style="--d:0.8s">j.alvarez</span></p><p><span class="t">09:41:15</span> <span class="lv">INFO </span> health: ok 12ms</p><p><span class="t">09:41:02</span> <span class="lv">INFO </span> auth: login ok user=<span class="sw" data-to="PERSON" style="--d:0.0s">j.alvarez</span> ip=<span class="sw" data-to="IP" style="--d:0.0s">73.12.8.201</span></p><p><span class="t">09:41:03</span> <span class="lv">INFO </span> billing: charge card=<span class="sw" data-to="CARD" style="--d:0.4s">4111 1111 1111 1111</span> amount=49.00</p><p><span class="t">09:41:05</span> <span class="lv">WARN </span> mail: bounce to=<span class="sw" data-to="EMAIL" style="--d:0.8s">tina.cho@gmail.com</span></p><p><span class="t">09:41:07</span> <span class="lv e">ERROR</span> api: 401 key=<span class="sw" data-to="API_KEY" style="--d:1.2s">sk_live_9fQ2xLm81Za0</span></p><p><span class="t">09:41:09</span> <span class="lv">INFO </span> kyc: verified ssn=<span class="sw" data-to="SSN" style="--d:0.0s">123-45-6789</span></p><p><span class="t">09:41:12</span> <span class="lv">INFO </span> sms: sent to=<span class="sw" data-to="PHONE" style="--d:0.4s">(415) 555-0198</span></p><p><span class="t">09:41:14</span> <span class="lv">INFO </span> auth: logout user=<span class="sw" data-to="PERSON" style="--d:0.8s">j.alvarez</span></p><p><span class="t">09:41:15</span> <span class="lv">INFO </span> health: ok 12ms</p></div></div>
+        <span class="cap">tail -f app.log | scrubpii --fast</span>
+      </div>
+    </section>
+
+    <section class="bench-area" id="scrub">
+      <div class="section-title"><b>01</b><h2>Scrub a log</h2></div>
+      <p class="sub">Paste lines or drop a .log, .txt, .json or .csv file. Rules run instantly; switch on the AI model to also catch names and addresses (slower on big files).</p>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+      <div class="engine"><span>Find with</span>
+        <div class="toggle" role="group" aria-label="Detection">
+          <button type="button" data-engine="fast" aria-pressed="true">Rules only (instant)</button>
+          <button type="button" data-engine="model" aria-pressed="false">AI model + rules</button>
+        </div>
+        <div class="modes-row" role="group" aria-label="Replace with"><span>Replace with</span>
+          <div class="toggle">
+            <button type="button" data-mode="label" aria-pressed="true">[EMAIL]</button>
+            <button type="button" data-mode="mask" aria-pressed="false">████</button>
+            <button type="button" data-mode="fake" aria-pressed="false">Fake values</button>
+          </div>
+        </div>
+      </div>
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-head"><label for="log-in">Your log</label>
+            <div class="samples"><button type="button" data-sample="0">Web server</button><button type="button" data-sample="1">JSON logs</button>
+              <label class="upload" for="file-in">Open a file</label><input id="file-in" type="file" accept=".log,.txt,.json,.jsonl,.csv,.out,.err,text/plain" hidden></div>
+          </div>
+          <textarea id="log-in" class="log-in" spellcheck="false" wrap="off" placeholder="Paste log lines here, or drop a file on this box"></textarea>
+          <div class="pane-foot"><span id="in-count">0 lines</span><button type="button" id="clear" class="link-btn">Clear</button></div>
+        </div>
+        <div class="pane">
+          <div class="pane-head"><span class="pane-label">Scrubbed</span>
+            <div class="open-in"><button type="button" id="copy-out">Copy</button><button type="button" id="download">Download</button></div>
+          </div>
+          <div id="log-out" class="log-out" aria-live="polite"></div>
+          <div class="pane-foot"><span id="timing">&nbsp;</span><span id="preview-note"></span></div>
+        </div>
+      </div>
+      <div class="statline">
+        <div><strong id="s-lines">0</strong><span>lines</span></div>
+        <div><strong id="s-items">0</strong><span>items hidden</span></div>
+        <div><strong id="s-affected">0</strong><span>lines touched</span></div>
+      </div>
+      <div id="legend" class="legend" style="margin-top:14px"></div>
+    </section>
+
+    <section id="code">
+      <div class="section-title"><b>02</b><h2>Stop it at the source</h2></div>
+      <p class="sub">The same rules ship in <a href="../scrubpii/" style="color:var(--tone)">scrubpii</a>, so your app and your CI can do this automatically.</p>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>PYTHON LOGGING</small>
+          <h3>One line in your app</h3>
+          <p>Every handler gets a filter that scrubs the message, its arguments and any traceback before it's written. Rules only by default, so it costs microseconds a line.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>import logging, scrubpii
+
+logging.basicConfig(level=logging.INFO)
+scrubpii.scrub_logs()
+
+logging.info("charge %s for %s", "4111 1111 1111 1111", "jo@acme.com")
+# INFO:root:charge [CREDIT_CARD] for [EMAIL]</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>GITHUB ACTION</small>
+          <h3>Fail the build on a leak</h3>
+          <p>Scan logs, test output, fixtures or exports on every push. The job summary lists each file and line, never the values.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>- uses: chadtollison/privacy-tools/pii-check@main
+  with:
+    paths: logs/ test-output/
+    fail-on: SSN,CREDIT_CARD,API_KEY,EMAIL</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>COMMAND LINE</small>
+          <h3>Scrub a file or a live tail</h3>
+          <p>Works in pipes, so you can clean a log on its way to a ticket.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>scrubpii --fast --file app.log -o app.clean.log
+tail -f app.log | scrubpii --fast</code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/" aria-current="page"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
+    </section>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt1" defer></script>
+  <script type="module" src="app.js?v=pt1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
