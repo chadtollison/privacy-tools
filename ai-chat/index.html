@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- What this page may talk to: the code for the detector and the optional chat model (cdn.jsdelivr.net), the optional chat model's files (Hugging Face), Anthropic's API only when you paste your own key, and an anonymous page-view counter. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://api.anthropic.com https://chadtollison.goatcounter.com">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Watch a customer-support chat with an AI where names, cards and account details are swapped for placeholders before they leave the browser, then put back in the streamed answer. See the exact request that crossed the network.">
+  <meta name="theme-color" content="#090d12">
+  <title>Private AI Chat | See exactly what the AI sees</title>
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-ai-chat.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/ai-chat/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/ai-chat/">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Private AI Chat | See exactly what the AI sees">
+  <meta property="og:description" content="A live AI support chat where personal details never leave your browser. Inspect the exact masked request, watch the answer stream, and see the real values restored on your device.">
+  <link rel="stylesheet" href="../styles.css?v=pt2">
+  <link rel="stylesheet" href="../redact.css?v=pt2">
+  <link rel="stylesheet" href="../tools.css?v=pt2">
+  <link rel="stylesheet" href="chat.css?v=c1">
+</head>
+<body data-tone="violet">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../ai-chat/" aria-current="page">Private AI Chat</a><a class="t" href="../prompt-shield/">Prompt Shield</a><a class="t" href="../fake-data/">Fake Data</a><a class="t" href="../image-redact/">Image Redactor</a><a href="../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">LIVE DEMO · PRIVATE AI CHAT</p>
+        <h1>Useful AI answers<em>.</em><br>Zero personal data sent<em>.</em></h1>
+        <p class="lead">Pick a support case and send it. Names, cards, emails and account details are swapped for placeholders in your browser, the AI answers with the placeholders, and the real values are put back on your device. Every byte that crosses the network is shown, so you can check for yourself.</p>
+        <div class="hero-actions">
+          <button type="button" id="play" class="try-btn">▶ Play a 60-second replay</button>
+          <a class="ghost-btn" href="#how">How it works ↓</a>
+        </div>
+        <ul class="promise"><li>Inspect the exact request</li><li>Streams like a real chat</li><li>Free, no sign-up</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="wire">
+          <div class="wire-row"><span class="wire-tag">YOUR DEVICE</span><p>Refund <span class="sw" data-to="&lt;PERSON_1&gt;">Maria Lopez</span>, card <span class="sw" data-to="&lt;CARD_1&gt;" style="--d:.4s">4111 1111 1111 1111</span></p></div>
+          <div class="wire-net"><i></i><b>NETWORK</b><i></i></div>
+          <div class="wire-row ai"><span class="wire-tag">THE AI SEES</span><p>Refund <span class="tok">&lt;PERSON_1&gt;</span>, card <span class="tok">&lt;CARD_1&gt;</span></p></div>
+          <div class="wire-net back"><i></i><b>STREAMED BACK</b><i></i></div>
+          <div class="wire-row"><span class="wire-tag">YOU READ</span><p>Hi <span class="sw soft" data-to="Maria Lopez" style="--d:1.2s"><span class="tok">&lt;PERSON_1&gt;</span></span>, your refund is done.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bench-area" id="chat">
+      <div class="section-title"><b>01</b><h2>Send a support message</h2></div>
+      <p class="sub">Every case is fictional. Edit the message, or write your own, and the same protection applies.</p>
+
+      <div class="scenarios" role="group" aria-label="Support cases" id="scenarios"></div>
+
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the privacy detector…</span><span class="bar"><span></span></span>
+      </div>
+
+      <div class="brain-row">
+        <span class="brain-label">Answer with</span>
+        <div class="toggle brains" role="group" aria-label="Which AI answers">
+          <button type="button" data-brain="replay" aria-pressed="true">Instant replay</button>
+          <button type="button" data-brain="local" aria-pressed="false">Free AI in your browser</button>
+          <button type="button" data-brain="claude" aria-pressed="false">Claude, your API key</button>
+        </div>
+      </div>
+      <div class="brain-note" id="brain-note"></div>
+      <div class="brain-setup" id="setup-local" hidden>
+        <p>A small open model (<a href="https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct" target="_blank" rel="noreferrer">Qwen2.5 0.5B Instruct</a>) runs inside this tab. It downloads once, <b id="local-size">about 500 MB</b>, and is then cached by your browser. It's small, so its answers are simpler than a cloud model's, but it gets exactly the masked request a cloud model would.</p>
+        <div class="setup-actions"><button type="button" id="load-local" class="try-btn small">Download and start the model</button><span id="local-status" class="small-note"></span></div>
+        <span class="bar local-bar" hidden><span></span></span>
+      </div>
+      <div class="brain-setup" id="setup-claude" hidden>
+        <p>Paste an Anthropic API key and the masked request goes straight from this tab to <code>api.anthropic.com</code>. The key is kept only in this page's memory: it isn't saved, and reloading the page forgets it. Requests are billed to your key.</p>
+        <div class="key-row">
+          <label for="api-key" class="sr">Anthropic API key</label>
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+          <label for="claude-model" class="sr">Model</label>
+          <select id="claude-model"></select>
+          <button type="button" id="forget-key" class="link-btn">Forget key</button>
+        </div>
+      </div>
+
+      <div class="composer">
+        <label for="msg" class="sr">Customer message</label>
+        <textarea id="msg" spellcheck="false" rows="3" placeholder="Write a support message with names, emails, card numbers…"></textarea>
+        <div class="composer-foot">
+          <span id="composer-hint" class="small-note"></span>
+          <div class="composer-btns"><button type="button" id="new-chat" class="link-btn">New conversation</button><button type="button" id="stop" class="ghost-btn" hidden>Stop</button><button type="button" id="send" class="try-btn small">Send privately</button></div>
+        </div>
+      </div>
+
+      <div class="pipeline" id="pipeline" aria-live="polite">
+        <div class="lane-head device"><span>ON YOUR DEVICE</span></div>
+        <div class="lane-head net"><span>WHAT CROSSES THE NETWORK</span></div>
+
+        <article class="stage s1">
+          <div class="stage-head"><span class="step-n">1</span><h3>Your message</h3><span class="stage-meta" id="m1"></span></div>
+          <div class="stage-body" id="orig"><span class="empty">Pick a case and press Send.</span></div>
+          <div class="why-list" id="why-list"></div>
+        </article>
+        <div class="hop h12" aria-hidden="true"><i></i><b>masked here</b></div>
+        <article class="stage s2">
+          <div class="stage-head"><span class="step-n">2</span><h3>The exact request</h3><span class="stage-meta" id="m2"></span></div>
+          <div class="leak" id="leak" hidden></div>
+          <pre class="stage-body req" id="req"><span class="empty">Nothing sent yet.</span></pre>
+        </article>
+
+        <article class="stage s4">
+          <div class="stage-head"><span class="step-n">4</span><h3>The answer you read</h3><span class="stage-meta" id="m4"></span></div>
+          <div class="stage-body answer" id="restored"><span class="empty">The answer, with the real details put back here on your device.</span></div>
+        </article>
+        <div class="hop h34" aria-hidden="true"><i></i><b>restored here</b></div>
+        <article class="stage s3">
+          <div class="stage-head"><span class="step-n">3</span><h3>What the AI streams back</h3><span class="stage-meta" id="m3"></span></div>
+          <div class="stage-body answer raw" id="raw"><span class="empty">The AI's reply, still in placeholders, appears here as it streams.</span></div>
+        </article>
+      </div>
+
+      <div class="transcript-wrap" id="transcript-wrap" hidden>
+        <h3 class="mini-title">Conversation so far <span class="small-note">(click a turn to inspect it)</span></h3>
+        <ol class="transcript" id="transcript"></ol>
+      </div>
+
+      <details class="keybox" id="keybox">
+        <summary>The key for this conversation (<span id="key-count">0</span>)</summary>
+        <p class="small-note">Placeholder → real value. It lives in this tab only and never goes in a request. The same person keeps the same placeholder for the whole conversation.</p>
+        <table class="key-table"><thead><tr><th>Placeholder</th><th>Real value</th><th>Type</th></tr></thead><tbody id="key-rows"></tbody></table>
+      </details>
+    </section>
+
+    <section id="how">
+      <div class="section-title"><b>02</b><h2>How it works</h2></div>
+      <div class="how-grid">
+        <ol class="how-steps">
+          <li><b>Detect.</b> A fine-tuned DistilBERT model (<a href="../scrubpii/">scrubpii</a>'s v5 model, 8-bit, 63 MB) reads the message in your browser. Checksum and format rules double-check it: a card must pass Luhn, an SSN must be a valid shape.</li>
+          <li><b>Mask.</b> Each value becomes a typed placeholder like <span class="tok">&lt;PERSON_1&gt;</span>. The key stays in the tab, and the same value gets the same placeholder in every turn, so the AI can still keep track of who is who.</li>
+          <li><b>Check.</b> Before showing the request, the page searches the exact body for every real value it hid. The badge on step 2 is that check, not a promise.</li>
+          <li><b>Restore while streaming.</b> The reply streams in placeholders. A placeholder split across two chunks (<code>&lt;PERS</code> + <code>ON_1&gt;</code>) is held back until it's complete, and copes with models that write <code>[person_1]</code> or drop the brackets.</li>
+        </ol>
+        <div class="arch reactive" data-glow>
+          <small>WHICH AI, AND WHY</small>
+          <p><b>Instant replay</b> plays an answer recorded from a real model for the original case. Nothing is sent, and it's labeled as a replay.</p>
+          <p><b>Free AI in your browser</b> keeps the demo free for everyone: no server, no API bill. The model is small, so it stands in for a cloud model rather than matching one.</p>
+          <p><b>Claude with your key</b> is the real thing: the masked request goes from your browser to Anthropic, and step 2 shows the bytes the SDK actually sent.</p>
+          <p class="small-note">In your own apps, <code>scrubpii proxy</code> does the same in front of any OpenAI or Anthropic SDK, streaming included.</p>
+        </div>
+      </div>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>ZERO CODE CHANGES</small>
+          <h3>Run the local proxy</h3>
+          <p>Prompts are masked on the way out and answers restored on the way back.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install scrubpii
+scrubpii proxy --upstream https://api.anthropic.com
+export ANTHROPIC_BASE_URL=http://127.0.0.1:8787</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>PYTHON</small>
+          <h3>Wrap one call</h3>
+          <p>A Guard keeps one key for a whole conversation.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii import Guard
+
+guard = Guard()
+safe = guard.scrub("Refund Maria Lopez, card 4111 1111 1111 1111")
+reply = ask_your_llm(safe)
+print(guard.restore(reply))</code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../prompt-shield/"><small>AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../fake-data/related/"><small>TEST DATA</small><strong>Related-files workspace</strong></a><a href="../image-redact/"><small>SCREENSHOTS &amp; SCANS</small><strong>Image Redactor</strong></a><a href="../log-scrubber/"><small>LOGS</small><strong>Log Scrubber</strong></a><a href="../"><small>EVERYTHING</small><strong>All tools</strong></a></div>
+    </section>
+    <p class="csp-note"><b>Locked down.</b> This page's security policy only lets it reach the host of the models' code (cdn.jsdelivr.net), Hugging Face for the optional in-browser chat model, Anthropic's API when you paste your own key, and an anonymous page-view counter. Check it yourself: View source, top of the page.</p>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt2" defer></script>
+  <script type="module" src="app.js?v=c4"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

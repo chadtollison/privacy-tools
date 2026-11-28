@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- What this page may talk to. Your images and PDFs never leave the tab: the only other hosts serve the code for the text reader (OCR), the PDF reader and the AI model, plus page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Redact names, emails, card numbers and other personal data from screenshots and scanned PDFs. Text is read with OCR in your browser, you review and adjust every box, and the download is a flat image with nothing hidden underneath.">
+  <meta name="theme-color" content="#090d12">
+  <title>Image Redactor | Redact screenshots and scans</title>
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-image-redact.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/image-redact/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/image-redact/">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Image Redactor | Redact screenshots and scans">
+  <meta property="og:description" content="Drop a screenshot or scanned PDF. OCR and an AI model find the personal data in your browser, you adjust the boxes, and download a flat, safe copy.">
+  <link rel="stylesheet" href="../styles.css?v=pt2">
+  <link rel="stylesheet" href="../redact.css?v=pt2">
+  <link rel="stylesheet" href="../tools.css?v=pt2">
+  <link rel="stylesheet" href="redact-image.css?v=i2">
+</head>
+<body data-tone="rose">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../ai-chat/">Private AI Chat</a><a class="t" href="../fake-data/related/">Fake Data</a><a class="t" href="../image-redact/" aria-current="page">Image Redactor</a><a class="t" href="../prompt-shield/">Prompt Shield</a><a href="../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">IMAGE REDACTOR · SCREENSHOTS &amp; SCANS</p>
+        <h1>Black out the details<em>.</em><br>Keep the screenshot<em>.</em></h1>
+        <p class="lead">Drop a screenshot or a scanned PDF. The text is read with OCR, the AI model and checksum rules find names, emails, phones, card numbers and IDs, and you get a box over each one. Move, resize, add or remove boxes, compare before and after, then download a flat copy with nothing hidden underneath.</p>
+        <div class="hero-actions">
+          <button type="button" id="try" class="try-btn">▶ Try the sample screenshot</button>
+          <button type="button" id="try-pdf" class="ghost-btn">Try a scanned letter (PDF)</button>
+        </div>
+        <ul class="promise"><li>OCR runs in your browser</li><li>You approve every box</li><li>Flat output, no hidden text</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="shot">
+          <div class="shot-bar"><i></i><i></i><i></i></div>
+          <div class="shot-body">
+            <p><b class="bx" style="--d:.2s">Maria Lopez</b> &lt;<span class="bx" style="--d:.5s">maria.lopez@lopezdesign.co</span>&gt;</p>
+            <p>Charged twice on my card <span class="bx" style="--d:.8s">4111 1111 1111 1111</span>.</p>
+            <p>Call me at <span class="bx" style="--d:1.1s">312-555-0147</span> after 5pm.</p>
+          </div>
+          <div class="scan-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bench-area" id="redactor">
+      <div class="section-title"><b>01</b><h2>Redact an image or PDF</h2></div>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+
+      <label class="drop-zone" id="drop" for="file-in">
+        <input id="file-in" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,application/pdf,.pdf" hidden>
+        <b>Drop a screenshot, photo of a document, or PDF</b>
+        <span>PNG, JPEG, WebP or PDF, up to 25 MB. You can also paste a screenshot (Ctrl/⌘+V). Read here, never uploaded.</span>
+      </label>
+      <p id="msg" class="small-note" role="alert"></p>
+
+      <div class="work" id="work" hidden>
+        <div class="toolbar">
+          <div class="toggle" role="group" aria-label="View"><button type="button" data-view="edit" aria-pressed="true">Edit boxes</button><button type="button" data-view="compare" aria-pressed="false">Before / after</button></div>
+          <label class="opt-check"><input type="checkbox" id="labels" checked> Label the bars</label>
+          <span class="tb-hint small-note" id="hint">Drag on the image to add a box. Drag a box to move it, its corner to resize. Click a box, then Delete, to remove it.</span>
+        </div>
+        <div class="work-grid">
+          <div class="pages" id="pages"></div>
+          <aside class="side">
+            <div class="side-head"><h3>Found <span id="found-count">0</span></h3><span id="ocr-meta" class="small-note"></span></div>
+            <ul class="finds" id="finds"></ul>
+            <details class="ocr-text"><summary>The text that was read</summary><pre id="ocr-text"></pre></details>
+            <div class="side-actions">
+              <button type="button" class="ghost-btn small" id="reset">Reset boxes</button>
+              <button type="button" class="try-btn small" id="download">Download redacted</button>
+            </div>
+            <p class="small-note">The download is rebuilt from pixels: bars are burned in, a PDF comes back as images only, and photo metadata (EXIF, GPS) is dropped. Nothing can be copied out from under a bar.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="section-title"><b>02</b><h2>How it works</h2></div>
+      <div class="ways">
+        <article class="way reactive" data-glow><small>READ</small><h3>OCR, or the PDF's own text</h3><p><a href="https://github.com/naptha/tesseract.js" target="_blank" rel="noreferrer">Tesseract.js</a> reads screenshots and scans in a WebAssembly worker, word by word with positions. Dark screenshots are inverted and small ones enlarged first. A PDF page that already has text skips OCR and uses its exact positions.</p></article>
+        <article class="way reactive" data-glow><small>FIND</small><h3>Model plus rules</h3><p>The words become text for the same detector every tool here uses: a fine-tuned DistilBERT model, with Luhn, SSN and format rules double-checking. A find that wraps onto a second line gets a box on each line.</p></article>
+        <article class="way reactive" data-glow><small>REVIEW &amp; FLATTEN</small><h3>You decide, then it's burned in</h3><p>Every box is yours to adjust: OCR misreads happen, so the review is the point. Blurring is avoided on purpose, since blurred text can sometimes be recovered; bars are solid.</p></article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../ai-chat/"><small>LIVE DEMO</small><strong>Private AI Chat</strong></a><a href="../fake-data/related/"><small>TEST DATA</small><strong>Related-files workspace</strong></a><a href="../pii/"><small>TEXT, PDF, CSV</small><strong>Redact me</strong></a><a href="../leak-scanner/"><small>FILES &amp; BUCKETS</small><strong>Leak Scanner</strong></a><a href="../"><small>EVERYTHING</small><strong>All tools</strong></a></div>
+    </section>
+    <p class="csp-note"><b>Locked down.</b> This page's security policy only lets it load code for the text reader, the PDF reader and the AI model (cdn.jsdelivr.net, cdnjs.cloudflare.com) and count anonymous page views. Your images have nowhere to go. Check it yourself: View source, top of the page.</p>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt2" defer></script>
+  <script type="module" src="app.js?v=i1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

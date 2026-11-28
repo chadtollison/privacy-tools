@@ -44,6 +44,8 @@ async function main() {
   page.on('pageerror', (e) => errors.push(e.message));
   // A blocked request means the page's Content-Security-Policy and its code disagree.
   page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  // page.waitForFunction evaluates a string inside the page, which a strict CSP refuses.
+  const until = async (fn, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await page.evaluate(fn).catch(() => false)) return true; await page.waitForTimeout(250); } return false; };
   const text = (sel) => page.$eval(sel, (e) => e.innerText);
   const noErrors = (what) => expect(!errors.length, `${what}: no page errors ${errors.join(' | ')}`);
   const visit = async (p, ready = true) => {
@@ -56,6 +58,7 @@ async function main() {
 
   await visit('', false);
   expect((await page.$$('a[href*="prompt-shield"]')).length > 0, 'home: links to the tools');
+  for (const t of ['ai-chat/', 'fake-data/related/', 'image-redact/']) expect((await page.$$(`a[href$="${t}"]`)).length > 0, `home: links to ${t}`);
   noErrors('home');
 
   await visit('prompt-shield/');
@@ -103,6 +106,33 @@ async function main() {
   await page.waitForSelector('paste-guard-dialog', { timeout: 5000 }).catch(() => {});
   expect(await page.$('paste-guard-dialog'), 'paste guard: dialog on a paste with personal data');
   noErrors('paste guard');
+
+  await visit('ai-chat/');
+  await page.click('#play');
+  await until(() => document.querySelector('#stop').hidden && !document.querySelector('#leak').hidden && /Maria/.test(document.querySelector('#restored').innerText), 90000);
+  const req = await text('#req'), restored = await text('#restored');
+  expect(/<NAME_1>/.test(req) && !/Maria Lopez|maria\.lopez@|4111 1111 1111 1111/.test(req), 'ai chat: the request holds placeholders, not the real values');
+  expect(/Maria/.test(restored) && !/<NAME_1>/.test(restored), 'ai chat: the answer is restored locally');
+  expect(await page.$('#leak.pass'), 'ai chat: leak check passes');
+  noErrors('ai chat');
+
+  await visit('fake-data/related/');
+  await until(() => /replaced across/.test(document.querySelector('#timing').textContent), 60000);
+  await page.click('[data-ids="rekey"]');
+  await page.click('[data-shift="entity"]');
+  await page.waitForTimeout(1500);
+  expect((await page.$$('#checks li.ok')).length >= 3 && !(await page.$('#checks li.bad')), 'related files: every join and leak check passes');
+  noErrors('related files');
+
+  await visit('image-redact/');
+  await page.click('#try');
+  await until(() => document.body.classList.contains('working'), 10000);
+  await until(() => !document.body.classList.contains('working') && !document.querySelector('#work').hidden, 180000);
+  const finds = await text('#finds');
+  expect(/Maria Lopez/.test(finds) && /4111 1111 1111 1111/.test(finds) && /312-555-0147/.test(finds), 'image redactor: OCR finds the name, card and phone');
+  const [png] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+  expect(fs.readFileSync(await png.path()).subarray(0, 4).toString('hex') === '89504e47', 'image redactor: downloads a PNG');
+  noErrors('image redactor');
 
   // With the model's CDN blocked, the rules must still run and say so.
   const off = await browser.newContext();

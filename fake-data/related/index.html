@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- What this page may talk to. Your files never leave the tab: the only other hosts are the model's code and page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Turn several related CSV files (customers, orders, support tickets) into realistic test data. The same person gets the same fake everywhere, so IDs and joins still work. Runs in your browser.">
+  <meta name="theme-color" content="#090d12">
+  <title>Related Test Data | Fake data that still joins</title>
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-related-data.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/fake-data/related/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/fake-data/related/">
+  <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Related Test Data | Fake data that still joins">
+  <meta property="og:description" content="Customers, orders and tickets, faked together: consistent stand-ins across files, keys and joins preserved, dates shifted with their gaps intact, and every join checked.">
+  <link rel="stylesheet" href="../../styles.css?v=pt2">
+  <link rel="stylesheet" href="../../redact.css?v=pt2">
+  <link rel="stylesheet" href="../../tools.css?v=pt2">
+  <link rel="stylesheet" href="related.css?v=r1">
+</head>
+<body data-tone="sky">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../../ai-chat/">Private AI Chat</a><a class="t" href="../" aria-current="page">Fake Data</a><a class="t" href="../../image-redact/">Image Redactor</a><a class="t" href="../../prompt-shield/">Prompt Shield</a><a href="../../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">FAKE DATA · RELATED FILES WORKSPACE</p>
+        <h1>Fake data<em>.</em><br>Real joins<em>.</em></h1>
+        <p class="lead">Load customers, orders and support tickets together. Every real name, email, phone, card and address is swapped for a realistic stand-in, and the same value gets the same stand-in in every file, so IDs, foreign keys and joins still work. Then every relationship is checked, row by row.</p>
+        <div class="hero-actions">
+          <a class="try-btn" href="#workspace">Open the workspace ↓</a>
+          <a class="ghost-btn" href="../">One file? Use Fake Data</a>
+        </div>
+        <ul class="promise"><li>Joins checked row for row</li><li>Dates shift, gaps stay</li><li>Nothing leaves your browser</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <svg class="mini-schema" viewBox="0 0 360 230" role="img">
+          <defs><linearGradient id="lk" x1="0" x2="1"><stop offset="0" stop-color="#6fd3ff"/><stop offset="1" stop-color="#5cdbb6"/></linearGradient></defs>
+          <g class="tbl"><rect x="10" y="20" width="120" height="104" rx="10"/><text x="22" y="42" class="tn">customers</text><text x="22" y="66">customer_id</text><text x="22" y="86">full_name</text><text x="22" y="106">email</text></g>
+          <g class="tbl"><rect x="230" y="10" width="120" height="84" rx="10"/><text x="242" y="32" class="tn">orders</text><text x="242" y="56">order_id</text><text x="242" y="76">customer_id</text></g>
+          <g class="tbl"><rect x="230" y="122" width="120" height="98" rx="10"/><text x="242" y="144" class="tn">tickets</text><text x="242" y="168">order_id</text><text x="242" y="188">customer_email</text><text x="242" y="208" class="mut">body</text></g>
+          <path class="lnk" d="M130 62 C 180 62, 180 72, 230 72"/><path class="lnk" d="M130 102 C 190 102, 170 184, 230 184" style="animation-delay:.6s"/><path class="lnk" d="M350 52 C 380 52, 380 164, 350 164" style="animation-delay:1.2s"/>
+        </svg>
+        <p class="mini-caption"><b>Maria Lopez</b> → <b class="fk">Tatum Underwood</b> in all three files</p>
+      </div>
+    </section>
+
+    <section class="bench-area" id="workspace">
+      <div class="section-title"><b>01</b><h2>Your files</h2></div>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+      <div class="files-bar" id="drop">
+        <div id="file-chips" class="file-chips"></div>
+        <div class="files-actions">
+          <label class="upload ghost-btn small" for="file-in">Open CSV files</label><input id="file-in" type="file" accept=".csv,.tsv,.txt,text/csv" multiple hidden>
+          <button type="button" class="link-btn" id="load-sample">Load the sample (customers, orders, tickets)</button>
+        </div>
+        <p class="small-note drop-note">Drop several CSV files here. They're read in this tab and never uploaded.</p>
+      </div>
+      <p id="file-msg" class="small-note" role="alert"></p>
+
+      <div class="section-title"><b>02</b><h2>How they connect</h2></div>
+      <p class="sub">Each column's type decides what happens to it. Lines are relationships: values on both ends get the same stand-in, and the joins are checked afterwards. Found automatically from matching values; add or remove them below.</p>
+      <div class="schema-wrap"><div class="schema" id="schema"></div><svg class="links" id="links" aria-hidden="true"></svg></div>
+      <div class="rel-box">
+        <ul class="rel-list" id="rel-list"></ul>
+        <div class="rel-add"><span>Add a link</span><select id="rel-from" aria-label="Column that points"></select><span class="arr">→</span><select id="rel-to" aria-label="Column it points to"></select><button type="button" class="ghost-btn small" id="rel-add">Add</button></div>
+      </div>
+
+      <div class="section-title"><b>03</b><h2>Make the test data</h2></div>
+      <div class="opts">
+        <div class="opt"><span class="opt-label">Find inside text with</span>
+          <div class="toggle" role="group" aria-label="Detection"><button type="button" data-engine="model" aria-pressed="true">AI model + rules</button><button type="button" data-engine="fast" aria-pressed="false">Rules only</button></div></div>
+        <div class="opt"><span class="opt-label">IDs</span>
+          <div class="toggle" role="group" aria-label="IDs"><button type="button" data-ids="keep" aria-pressed="true">Keep</button><button type="button" data-ids="rekey" aria-pressed="false">Re-key consistently</button></div></div>
+        <div class="opt"><span class="opt-label">Dates</span>
+          <div class="toggle" role="group" aria-label="Date shifting"><button type="button" data-shift="off" aria-pressed="true">Keep</button><button type="button" data-shift="global" aria-pressed="false">Shift all together</button><button type="button" data-shift="entity" aria-pressed="false">Shift per <span id="root-word">customer</span></button></div>
+          <label class="root-pick" id="root-pick" hidden>following <select id="root" aria-label="Whose dates move together"></select></label></div>
+        <div class="opt"><label class="seed" for="seed">Seed <input id="seed" type="text" autocomplete="off" spellcheck="false" value="demo" size="8"></label><button type="button" class="link-btn" id="shuffle">Shuffle</button></div>
+      </div>
+      <p class="small-note" id="shift-note"></p>
+
+      <div class="checks-wrap">
+        <div class="checks-head"><h3>Checks</h3><span id="timing" class="small-note"></span></div>
+        <ul class="checks" id="checks"><li class="pending">Load files to see the checks.</li></ul>
+      </div>
+
+      <div class="trace" id="trace-box" hidden>
+        <div class="trace-head"><h3>Follow one <span id="trace-word">customer</span> through every file</h3><select id="trace-pick" aria-label="Pick a record to follow"></select></div>
+        <div class="trace-grid" id="trace"></div>
+      </div>
+
+      <div class="preview">
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="table-box" id="preview" tabindex="0" role="region" aria-label="New file preview"></div>
+        <div class="pane-foot"><label class="show-orig"><input type="checkbox" id="show-orig"> Show the original values</label><span class="dl"><button type="button" class="ghost-btn small" id="dl-one">Download this file</button><button type="button" class="try-btn small" id="dl-all">Download all (.zip)</button></span></div>
+      </div>
+
+      <details class="keybox" id="mapbox">
+        <summary>Every swap, real → fake (<span id="map-count">0</span>)</summary>
+        <p class="small-note">Shown only to you, in this tab. The downloads have the fakes only.</p>
+        <ul id="mapping" class="mapping"></ul>
+      </details>
+    </section>
+
+    <section id="code">
+      <div class="section-title"><b>04</b><h2>Why it's built this way</h2></div>
+      <div class="ways">
+        <article class="way reactive" data-glow><small>ONE MAP, EVERY FILE</small><h3>Consistent by design</h3><p>Every replacement goes through one shared map keyed by the kind of value and its normalized form, so <code>Maria.Lopez@…</code> and <code>maria.lopez@…</code> get the same stand-in (with the capitals kept), and <code>(415) 555-0198</code> matches <code>415-555-0198</code>.</p></article>
+        <article class="way reactive" data-glow><small>CHECKED, NOT ASSUMED</small><h3>Joins verified row by row</h3><p>For each relationship the page records which parent row every child row joined to, before and after. The check passes only if every row lands on the same row, and orphans stay orphans.</p></article>
+        <article class="way reactive" data-glow><small>DATES</small><h3>Shifted, gaps intact</h3><p>Shift every date by one random offset, or give each customer their own, found by following the relationships from each order and ticket back to its customer. Time between a customer's order, shipping and ticket stays exact.</p></article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../../ai-chat/"><small>LIVE DEMO</small><strong>Private AI Chat</strong></a><a href="../"><small>ONE FILE</small><strong>Fake Data</strong></a><a href="../../image-redact/"><small>SCREENSHOTS &amp; SCANS</small><strong>Image Redactor</strong></a><a href="../../leak-scanner/"><small>FILES &amp; BUCKETS</small><strong>Leak Scanner</strong></a><a href="../../"><small>EVERYTHING</small><strong>All tools</strong></a></div>
+    </section>
+    <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the host of the AI model's code (cdn.jsdelivr.net) and an anonymous page-view counter. Your files have nowhere to go. Check it yourself: View source, top of the page.</p>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../../site.js?v=pt2" defer></script>
+  <script type="module" src="app.js?v=r1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

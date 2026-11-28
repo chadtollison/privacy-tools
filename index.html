@@ -39,7 +39,7 @@
   <header>
     <a class="logo name-logo" href="./" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
     <div class="pt-nav" aria-label="Tools">
-      <a class="t" href="prompt-shield/">Prompt Shield</a><a class="t" href="log-scrubber/">Log Scrubber</a><a class="t" href="leak-scanner/">Leak Scanner</a><a class="t" href="fake-data/">Fake Data</a><a class="t" href="paste-guard/">Paste Guard</a><a href="https://chadtollison.github.io/">Portfolio ↗</a>
+      <a class="t" href="prompt-shield/">Prompt Shield</a><a class="t" href="log-scrubber/">Log Scrubber</a><a class="t" href="leak-scanner/">Leak Scanner</a><a class="t" href="fake-data/">Fake Data</a><a class="t" href="paste-guard/">Paste Guard</a><a class="t" href="ai-chat/">AI Chat</a><a class="t" href="image-redact/">Image Redactor</a><a href="https://chadtollison.github.io/">Portfolio ↗</a>
     </div>
   </header>
 
@@ -105,8 +105,36 @@
       </div>
     </section>
 
+    <section id="demos" data-reveal>
+      <div class="title"><b>02</b><h2>Live demos</h2></div>
+      <p class="intro">Bigger workflows, still entirely in your browser. Each one opens with a fictional sample, so you can see it work in seconds.</p>
+      <div class="bento">
+        <article class="card tcard reactive" data-glow data-tilt data-tone="violet">
+          <small>AI CHAT</small>
+          <h3>Private AI Chat</h3>
+          <p>Chat with an AI while personal data stays on your device. See your message, the exact masked request, the streamed reply and the answer restored locally.</p>
+          <div class="mini">My card <span class="sw" data-to="CARD_NUMBER_1">4111 1111 1111 1111</span> was charged twice. I'm <span class="sw" data-to="NAME_1" style="--d:.4s">Maria Lopez</span>.</div>
+          <div class="links"><a class="projectlink" href="ai-chat/">Open Private AI Chat <span>→</span></a></div>
+        </article>
+        <article class="card tcard reactive" data-glow data-tilt data-tone="sky">
+          <small>TEST DATA · SEVERAL FILES</small>
+          <h3>Related files</h3>
+          <p>Anonymize customers, orders and tickets together. The same person gets the same fake values in every file, so IDs and joins still work.</p>
+          <div class="mini mono">customers.csv <span class="arrow">↔</span> orders.csv<br>C-1001 <span class="arrow">→</span> C-4827 in both</div>
+          <div class="links"><a class="projectlink" href="fake-data/related/">Open the workspace <span>→</span></a></div>
+        </article>
+        <article class="card tcard last reactive" data-glow data-tilt data-tone="rose">
+          <small>SCREENSHOTS &amp; SCANS</small>
+          <h3>Image Redactor</h3>
+          <p>Drop a screenshot or scanned PDF. OCR reads it in your browser, you adjust the boxes, and the download is a flat image with nothing underneath.</p>
+          <div class="mini">Call me at <span class="sw" data-to="PHONE">312-555-0147</span>, email <span class="sw" data-to="EMAIL" style="--d:.4s">maria@lopez.co</span>.</div>
+          <div class="links"><a class="projectlink" href="image-redact/">Open Image Redactor <span>→</span></a></div>
+        </article>
+      </div>
+    </section>
+
     <section id="engine" data-reveal>
-      <div class="title"><b>02</b><h2>The engine underneath</h2></div>
+      <div class="title"><b>03</b><h2>The engine underneath</h2></div>
       <div class="core">
         <article class="card flagship reactive" data-glow>
           <div>
@@ -142,7 +170,7 @@
     </section>
 
     <section id="how" data-reveal>
-      <div class="title"><b>03</b><h2>How they treat your data</h2></div>
+      <div class="title"><b>04</b><h2>How they treat your data</h2></div>
       <div class="principles">
         <div><b>01 · LOCAL</b><strong>Nothing leaves your device</strong><span>The model downloads once and runs in your browser or on your machine. There is no server to send your text to.</span></div>
         <div><b>02 · CHECKED</b><strong>A model plus rules</strong><span>A fine-tuned DistilBERT finds names and addresses; card numbers must pass Luhn and IBANs their checksum.</span></div>
