@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Swap real names, emails, phones, cards and IDs in a CSV, JSON or text file for realistic, consistent fake values. Runs in your browser.">
+  <meta name="theme-color" content="#090d12">
+  <title>Fake Data | Turn real records into safe test data</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/fake-data/">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Fake Data | Turn real records into safe test data">
+  <meta property="og:description" content="Swap real names, emails, phones, cards and IDs in a CSV, JSON or text file for realistic, consistent fake values. Runs in your browser.">
+  <link rel="stylesheet" href="../styles.css?v=pt1">
+  <link rel="stylesheet" href="../redact.css?v=pt1">
+  <link rel="stylesheet" href="../tools.css?v=pt1">
+</head>
+<body data-tone="sky">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../prompt-shield/">Prompt Shield</a><a class="t" href="../log-scrubber/">Log Scrubber</a><a class="t" href="../leak-scanner/">Leak Scanner</a><a class="t" href="../fake-data/" aria-current="page">Fake Data</a><a class="t" href="../paste-guard/">Paste Guard</a><a href="../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">TOOL 04 · TEST DATA</p>
+        <h1>Real-looking data<em>.</em><br>Nobody's real data<em>.</em></h1>
+        <p class="lead">Fake Data turns a production CSV, JSON export or text dump into safe test data. Every name, email, phone, card and ID becomes a realistic stand-in that keeps its shape, and the same real value always gets the same fake, so joins and duplicates still line up.</p>
+        <div class="hero-actions">
+          <a class="try-btn" href="#swap">Swap a file</a>
+          <a class="ghost-btn" href="#code">From Python ↓</a>
+        </div>
+        <ul class="promise"><li>Cards still pass Luhn</li><li>Consistent across rows and files</li><li>Phones in the 555-01xx fiction range</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="idcards">
+          <div class="idcard"><span class="face"></span><dl>
+            <dt>NAME</dt><dd><span class="sw soft" data-to="Jordan Brooks">Maria Lopez</span></dd>
+            <dt>EMAIL</dt><dd><span class="sw soft" data-to="jordan.brooks@example.com" style="--d:.25s">maria@lopez.co</span></dd>
+            <dt>PHONE</dt><dd><span class="sw soft" data-to="(202) 555-0147" style="--d:.5s">(312) 555-8841</span></dd>
+            <dt>CARD</dt><dd><span class="sw soft" data-to="5500 0000 0000 0004" style="--d:.75s">4929 1837 4402 1188</span></dd>
+            <dt>SSN</dt><dd><span class="sw soft" data-to="942-31-5508" style="--d:1s">387-22-1940</span></dd>
+          </dl></div>
+          <div class="arrow-down">SAME SHAPE · SAME JOINS · NOT A REAL PERSON</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bench-area" id="swap">
+      <div class="section-title"><b>01</b><h2>Swap a file</h2></div>
+      <p class="sub">Open or paste a CSV, JSON or plain text. CSV columns with names like <em>name</em>, <em>email</em> or <em>phone</em> are swapped whole, even when a value looks unusual.</p>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+      <div class="engine"><span>Find with</span>
+        <div class="toggle" role="group" aria-label="Detection">
+          <button type="button" data-engine="model" aria-pressed="true">AI model + rules</button>
+          <button type="button" data-engine="fast" aria-pressed="false">Rules only</button>
+        </div>
+      </div>
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-head"><label for="data-in">Real data</label>
+            <div class="samples"><button type="button" data-sample="0">Customers CSV</button><button type="button" data-sample="1">Orders JSON</button><button type="button" data-sample="2">Support notes</button>
+              <label class="upload" for="file-in">Open a file</label><input id="file-in" type="file" accept=".csv,.json,.jsonl,.txt,.md,.tsv,text/plain,text/csv,application/json" hidden></div>
+          </div>
+          <textarea id="data-in" class="log-in" spellcheck="false" wrap="off"></textarea>
+          <div class="pane-foot"><span id="kind">CSV</span><span id="in-count"></span></div>
+        </div>
+        <div class="pane">
+          <div class="pane-head"><span class="pane-label">Safe test data</span>
+            <div class="open-in"><button type="button" id="copy-out">Copy</button><button type="button" id="download">Download</button></div>
+          </div>
+          <div id="data-out" class="table-box"></div>
+          <div class="pane-foot"><span id="timing">&nbsp;</span></div>
+        </div>
+      </div>
+      <details class="keybox" id="mapbox">
+        <summary>Every swap, real → fake (<span id="map-count">0</span>)</summary>
+        <p class="small-note">Shown only to you, in this tab. The downloaded file has the fakes only.</p>
+        <ul id="mapping" class="mapping"></ul>
+      </details>
+    </section>
+
+    <section id="code">
+      <div class="section-title"><b>02</b><h2>From Python</h2></div>
+      <p class="sub"><a href="../scrubpii/" style="color:var(--tone)">scrubpii</a> makes the same stand-ins, batched for big files and DataFrames.</p>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>COMMAND LINE</small>
+          <h3>A whole file</h3>
+          <p>CSV, JSON, JSONL or text, picked by the file's extension. Limit it to some columns with <code>--columns</code>.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install scrubpii
+scrubpii --file customers.csv --mode fake -o customers-test.csv</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>PANDAS</small>
+          <h3>A DataFrame</h3>
+          <p>Swap in place before you write a fixture or share a notebook.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>import pandas as pd
+from scrubpii import redact_dataframe
+
+df = pd.read_csv("customers.csv")
+safe = redact_dataframe(df, mode="fake")
+safe.to_csv("fixtures/customers.csv", index=False)</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>JSON</small>
+          <h3>API payloads</h3>
+          <p>Every string in a nested object, or only the fields you name.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii import redact_json
+
+payload = {"user": {"name": "Maria Lopez", "email": "maria@lopez.co"}}
+redact_json(payload, mode="fake")</code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/" aria-current="page"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
+    </section>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt1" defer></script>
+  <script type="module" src="app.js?v=pt1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

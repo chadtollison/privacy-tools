@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A free browser extension that warns before you paste emails, card numbers, SSNs or API keys into ChatGPT, Claude, Gemini or any web form. Runs on your device.">
+  <meta name="theme-color" content="#090d12">
+  <title>Paste Guard | Browser extension that stops PII pastes</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/paste-guard/">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Paste Guard | Browser extension that stops PII pastes">
+  <meta property="og:description" content="A free browser extension that warns before you paste emails, card numbers, SSNs or API keys into ChatGPT, Claude, Gemini or any web form. Runs on your device.">
+  <link rel="stylesheet" href="../styles.css?v=pt1">
+  <link rel="stylesheet" href="../redact.css?v=pt1">
+  <link rel="stylesheet" href="../tools.css?v=pt1">
+</head>
+<body data-tone="mint">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../prompt-shield/">Prompt Shield</a><a class="t" href="../log-scrubber/">Log Scrubber</a><a class="t" href="../leak-scanner/">Leak Scanner</a><a class="t" href="../fake-data/">Fake Data</a><a class="t" href="../paste-guard/" aria-current="page">Paste Guard</a><a href="../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">TOOL 05 · BROWSER EXTENSION</p>
+        <h1>Think before<br>you paste<em>.</em></h1>
+        <p class="lead">Paste Guard is a small browser extension that checks what you're pasting into ChatGPT, Claude, Gemini or any web form. If it holds an email, card number, SSN, IBAN or API key, you get a choice before it lands: paste it without the personal data, paste anyway, or cancel.</p>
+        <div class="hero-actions">
+          <a class="try-btn" href="paste-guard.zip" download>⬇ Download for Chrome &amp; Edge</a>
+          <a class="ghost-btn" href="#demo">Try it on this page ↓</a>
+        </div>
+        <ul class="promise"><li>Checks on your device</li><li>No network access at all</li><li>About 30 KB, open source</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="browser">
+          <div class="url"><span class="pg"></span><i>chat.example.ai</i></div>
+          <div class="page">
+            <div class="msg m"></div><div class="msg s"></div><div class="msg m"></div>
+            <div class="toast"><b>This paste has personal data</b><span>Email 1</span><span>Card number 1</span><span>SSN 1</span><br><em>Paste without it</em></div>
+            <div class="composer"><span class="typed">Summarize: jo@acme.com paid with 4111 1111 1111 1111, SSN 123-45-6789</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bench-area" id="demo">
+      <div class="section-title"><b>01</b><h2>Try it here</h2></div>
+      <p class="sub">This box runs the extension's own code. Copy the sample (or anything with an email or card number in it) and paste it below, or press Simulate a paste.</p>
+      <div class="demo-chat">
+        <div class="btn-row">
+          <button type="button" class="try-btn small tone" id="simulate">▶ Simulate a paste</button>
+          <button type="button" class="ghost-btn" id="copy-sample">Copy the sample</button>
+          <span class="small-note" id="sample-text">Summarize this ticket: Tina Cho (tina.cho@gmail.com, 415-555-0198) was charged twice on 4111 1111 1111 1111.</span>
+        </div>
+        <textarea data-paste-guard aria-label="Pretend chatbot message box" placeholder="Message a pretend chatbot… paste here"></textarea>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="section-title"><b>02</b><h2>Install it</h2></div>
+      <p class="sub">Paste Guard is free and isn't in the browser stores yet, so you add it yourself. It takes a minute, and you can read every line of the code first.</p>
+      <div class="install">
+        <article class="way reactive" data-glow>
+          <small>CHROME, EDGE, BRAVE, ARC</small>
+          <h3>Load the extension</h3>
+          <ol>
+            <li><a href="paste-guard.zip" download style="color:var(--tone)">Download paste-guard.zip</a> and unzip it.</li>
+            <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>).</li>
+            <li>Turn on <strong>Developer mode</strong> in the corner.</li>
+            <li>Click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
+            <li>Pin it from the puzzle icon to reach its settings.</li>
+          </ol>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>FIREFOX</small>
+          <h3>Try it in Firefox</h3>
+          <ol>
+            <li>Download and unzip the same file.</li>
+            <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+            <li>Click <strong>Load Temporary Add-on</strong> and pick <code>manifest.json</code>.</li>
+            <li>It stays until Firefox restarts.</li>
+          </ol>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>SETTINGS &amp; PRIVACY</small>
+          <h3>What it can see</h3>
+          <p>It reads only what you paste, only at the moment you paste, and only on the page you're on. It has no network permission, so it can't send anything anywhere. From its menu you can limit it to AI chat sites, pause it on a site, or switch labels to black bars.</p>
+          <a class="projectlink" href="https://github.com/chadtollison/privacy-tools/tree/main/extension" target="_blank" rel="noreferrer" style="color:var(--tone)">Read the code <span>↗</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/" aria-current="page"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
+    </section>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt1" defer></script>
+  <script>window.PASTE_GUARD_DEMO = true;</script>
+  <script src="../extension/detector.js?v=pt1" defer></script>
+  <script src="../extension/content.js?v=pt1" defer></script>
+  <script type="module" src="app.js?v=pt1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

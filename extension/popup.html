@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body{font:13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1118;color:#eef4f8;margin:0;width:290px}
+main{padding:16px}h1{font-size:16px;margin:0 0 2px}h1 span{color:#5cdbb6}p{color:#99a9b9;margin:0 0 14px}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #1e2a35}
+select{background:#111821;color:#eef4f8;border:1px solid #263341;border-radius:6px;padding:3px 6px}
+.stat{margin-top:12px;background:#111821;border:1px solid #263341;border-radius:10px;padding:10px 12px}.stat b{font-size:20px;color:#5cdbb6;display:block}
+a{color:#5cdbb6}footer{font-size:11px;color:#6f8294;margin-top:12px}
+</style></head><body><main>
+<h1>Paste Guard<span>.</span></h1>
+<p>Warns before personal data is pasted into a chatbot or form.</p>
+<label>On <input type="checkbox" id="enabled"></label>
+<label>Check pastes on <select id="scope"><option value="all">every site</option><option value="ai">AI chat sites only</option></select></label>
+<label>Replace with <select id="mode"><option value="label">labels like [EMAIL]</option><option value="mask">black bars ████</option></select></label>
+<label>Pause on this site <input type="checkbox" id="site"></label>
+<div class="stat"><b id="caught">0</b>items kept out of pastes</div>
+<footer>Runs on your device. <a href="https://chadtollison.github.io/privacy-tools/paste-guard/" target="_blank">About</a></footer>
+</main><script src="popup.js"></script></body></html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Scan a folder, repo or S3 and GCS bucket for personal data and get a shareable report that never contains the values. Runs on your device.">
+  <meta name="theme-color" content="#090d12">
+  <title>Leak Scanner | Find personal data in folders and buckets</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/leak-scanner/">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Leak Scanner | Find personal data in folders and buckets">
+  <meta property="og:description" content="Scan a folder, repo or S3 and GCS bucket for personal data and get a shareable report that never contains the values. Runs on your device.">
+  <link rel="stylesheet" href="../styles.css?v=pt1">
+  <link rel="stylesheet" href="../redact.css?v=pt1">
+  <link rel="stylesheet" href="../tools.css?v=pt1">
+</head>
+<body data-tone="rose">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a class="t" href="../prompt-shield/">Prompt Shield</a><a class="t" href="../log-scrubber/">Log Scrubber</a><a class="t" href="../leak-scanner/" aria-current="page">Leak Scanner</a><a class="t" href="../fake-data/">Fake Data</a><a class="t" href="../paste-guard/">Paste Guard</a><a href="../">All tools</a></div>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">TOOL 03 · FILES &amp; BUCKETS</p>
+        <h1>Find the personal data<em>.</em><br>Before someone else does<em>.</em></h1>
+        <p class="lead">Leak Scanner looks through a folder, a repo or a cloud bucket and shows exactly which files hold personal data, what kind and on which lines. The report never contains the values themselves, so it's safe to share with your team or attach to a ticket.</p>
+        <div class="hero-actions">
+          <button type="button" id="demo" class="try-btn">▶ Scan a sample project</button>
+          <a class="ghost-btn" href="#code">Scan S3 &amp; GCS ↓</a>
+        </div>
+        <ul class="promise"><li>Reads files on your device</li><li>Shareable HTML report</li><li>Values never in the report</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="radar"><span class="ring" style="width:80px;height:80px"></span><span class="ring" style="width:160px;height:160px"></span><span class="ring" style="width:236px;height:236px"></span><span class="sweep"></span><span class="f hit" style="left:18%;top:14%;--d:0.3s"><i></i>exports/users.csv <b>PII</b></span><span class="f hit" style="left:64%;top:10%;--d:1.4s"><i></i>logs/app.log <b>PII</b></span><span class="f" style="left:8%;top:52%;--d:0s"><i></i>README.md</span><span class="f hit" style="left:70%;top:46%;--d:2.6s"><i></i>src/config.py <b>PII</b></span><span class="f hit" style="left:22%;top:80%;--d:3.2s"><i></i>tests/fixtures.json <b>PII</b></span><span class="f" style="left:58%;top:84%;--d:0s"><i></i>docs/guide.md</span><span class="f" style="left:40%;top:30%;--d:0s"><i></i>src/main.py</span><span class="f hit" style="left:44%;top:64%;--d:2.0s"><i></i>backup.sql <b>PII</b></span></div>
+        <span class="cap">scrubpii scan ./ s3://bucket gs://bucket</span>
+      </div>
+    </section>
+
+    <section class="bench-area" id="scan">
+      <div class="section-title"><b>01</b><h2>Scan a folder</h2></div>
+      <p class="sub">Pick a folder or drop files. Text files of any kind are read in this tab (code, logs, CSV, JSON, SQL dumps, config); images, archives and anything over 10 MB are skipped.</p>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+      <div class="engine"><span>Find with</span>
+        <div class="toggle" role="group" aria-label="Detection">
+          <button type="button" data-engine="fast" aria-pressed="true">Rules only (fast)</button>
+          <button type="button" data-engine="model" aria-pressed="false">AI model + rules</button>
+        </div>
+        <span class="small-note">Rules find emails, phones, SSNs, cards, IBANs, IPs and API keys. The model adds names and addresses.</span>
+      </div>
+      <label class="drop" id="drop" for="folder-in">
+        <strong>Choose a folder to scan</strong>
+        or drop files here · <button type="button" class="link-btn" id="pick-files">pick single files</button>
+        <input id="folder-in" type="file" webkitdirectory multiple hidden>
+        <input id="files-in" type="file" multiple hidden>
+      </label>
+
+      <div id="results" hidden>
+        <div class="statline">
+          <div><strong id="s-files">0</strong><span>files scanned</span></div>
+          <div><strong id="s-hit">0</strong><span>with personal data</span></div>
+          <div><strong id="s-items">0</strong><span>items found</span></div>
+          <div><strong id="s-high">0</strong><span>high risk files</span></div>
+        </div>
+        <div id="map" class="files-map" aria-label="Each square is a file, colored by risk"></div>
+        <div class="map-key"><span style="--k:#ff6b7f">High: IDs, cards, keys</span><span style="--k:#f0b75a">Medium: 5+ items</span><span style="--k:#3f8f74">Low</span><span style="--k:#22303c">Clean</span></div>
+        <div id="legend" class="legend" style="margin-top:16px"></div>
+        <div class="btn-row" style="margin-top:6px">
+          <button type="button" class="try-btn small tone" id="dl-html">Download report (HTML)</button>
+          <button type="button" class="ghost-btn" id="dl-csv">CSV</button>
+          <button type="button" class="ghost-btn" id="dl-json">JSON</button>
+          <span id="scan-status" class="small-note" role="status"></span>
+        </div>
+        <div class="wrap-x"><table class="results"><thead><tr><th>Risk</th><th>File</th><th>Items</th><th>Types</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="code">
+      <div class="section-title"><b>02</b><h2>Scan servers, repos and buckets</h2></div>
+      <p class="sub">For big trees and cloud storage, <a href="../scrubpii/" style="color:var(--tone)">scrubpii</a> does the same scan from the command line, using your normal AWS or Google Cloud credentials.</p>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>COMMAND LINE</small>
+          <h3>Folders, S3 and GCS</h3>
+          <p>One command, many places. The report is HTML, Markdown or JSON by its file name.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install scrubpii boto3 google-cloud-storage
+scrubpii scan ./exports s3://acme-logs/2026/ gs://acme-backups \
+  --fast --report pii-report.html</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>CI</small>
+          <h3>Block leaks in pull requests</h3>
+          <p>The GitHub Action runs the scan and fails the check if it finds what you name.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>- uses: chadtollison/privacy-tools/pii-check@main
+  with:
+    paths: .
+    exclude: "tests/fixtures/*"
+    fail-on: SSN,CREDIT_CARD,API_KEY</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>PYTHON</small>
+          <h3>Build it into a job</h3>
+          <p>Get the report as a dict, then alert, ticket or dashboard it.</p>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii.scan import scan, report_html
+
+rep = scan(["s3://acme-logs/"], fast=True)
+print(rep["total"], "items in", rep["files_with_pii"], "files")
+open("report.html", "w").write(report_html(rep))</code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="more-tools">
+      <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
+      <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/" aria-current="page"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
+    </section>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt1" defer></script>
+  <script type="module" src="app.js?v=pt1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

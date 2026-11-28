@@ -1,0 +1,65 @@
+name: "PII check (scrubpii)"
+description: "Fail the build when personal data or secrets show up in logs, fixtures, exports or any other files. Runs on the runner; nothing is uploaded."
+author: "Michael Chad Tollison"
+branding:
+  icon: "shield"
+  color: "green"
+inputs:
+  paths:
+    description: "Files or folders to scan, space separated (s3:// and gs:// work too with credentials)"
+    default: "."
+  fail-on:
+    description: "Only fail for these types, comma separated (e.g. SSN,CREDIT_CARD,API_KEY). Empty = fail on anything."
+    default: ""
+  fast:
+    description: "true = rules only (seconds, no names); false = AI model + rules (finds names and addresses too)"
+    default: "true"
+  include:
+    description: "Only scan files matching these globs, space separated (e.g. '*.log *.csv')"
+    default: ""
+  exclude:
+    description: "Skip files matching these globs, space separated (e.g. 'tests/fixtures/*')"
+    default: ""
+  report:
+    description: "Where to write the HTML report (uploaded as an artifact if you add actions/upload-artifact)"
+    default: "pii-report.html"
+  version:
+    description: "scrubpii version to install"
+    default: ">=0.7.0"
+outputs:
+  total:
+    description: "Number of items found"
+    value: ${{ steps.scan.outputs.total }}
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: Install scrubpii
+      shell: bash
+      run: pip install --quiet "scrubpii${{ inputs.version }}"
+    - name: Scan for personal data
+      id: scan
+      shell: bash
+      env:
+        PATHS: ${{ inputs.paths }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        FAST: ${{ inputs.fast }}
+        INCLUDE: ${{ inputs.include }}
+        EXCLUDE: ${{ inputs.exclude }}
+        REPORT: ${{ inputs.report }}
+      run: |
+        args=()
+        [ "$FAST" = "true" ] && args+=(--fast)
+        for g in $INCLUDE; do args+=(--include "$g"); done
+        for g in $EXCLUDE; do args+=(--exclude "$g"); done
+        if [ -n "$FAIL_ON" ]; then args+=(--fail-on "$FAIL_ON"); else args+=(--fail); fi
+        set +e
+        scrubpii scan $PATHS "${args[@]}" --report "$REPORT" --format md > pii-summary.md
+        code=$?
+        set -e
+        cat pii-summary.md >> "$GITHUB_STEP_SUMMARY"
+        echo "total=$(grep -oE '\*\*[0-9]+ item' pii-summary.md | grep -oE '[0-9]+' | head -1)" >> "$GITHUB_OUTPUT"
+        if [ $code -ne 0 ]; then echo "::error::Personal data or secrets found. See the job summary and $REPORT."; fi
+        exit $code
