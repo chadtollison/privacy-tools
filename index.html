@@ -7,13 +7,19 @@
   <meta name="theme-color" content="#090d12">
   <title>Privacy tools | Find and hide personal data, on your device</title>
   <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/">
-  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Privacy tools by Michael Chad Tollison">
   <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/">
   <meta property="og:title" content="Privacy tools | Find and hide personal data, on your device">
-  <meta property="og:description" content="Five free tools built on scrubpii, the PII redactor that beats Microsoft Presidio on all 7 benchmark sets.">
+  <meta property="og:description" content="Free, open-source tools that find and hide personal data: an AI prompt shield, log scrubber, leak scanner, fake data swapper and a paste guard extension. Everything runs on your device.">
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-home.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=pt1">
   <link rel="stylesheet" href="tools.css?v=pt1">
+  <style>.bench .brow b{right:-44px}.bench .bench-rows{padding-right:46px}.bench-note a{color:var(--accent);font-weight:700}</style>
 </head>
 <body>
   <div id="scroll-progress"></div>
@@ -94,7 +100,7 @@
           <div>
             <small>PYTHON PACKAGE · PYPI · MIT</small>
             <h3>scrubpii</h3>
-            <p class="headline">Finds and redacts personal data with one line of Python, and beats Microsoft Presidio on all 7 benchmark sets.</p>
+            <p class="headline">Finds and redacts personal data with one line of Python, and beats Microsoft Presidio on all 10 benchmark sets.</p>
             <div class="code-line"><span>$</span> pip install scrubpii</div>
             <div class="links">
               <a class="projectlink live" href="scrubpii/">Read the docs <span>→</span></a>
@@ -103,13 +109,16 @@
             </div>
           </div>
           <figure class="bench" data-chart aria-labelledby="bench-cap">
-            <figcaption id="bench-cap"><small>F1 SCORE · HIGHER IS BETTER</small><span><i class="k-me"></i>scrubpii <i class="k-them"></i>Microsoft Presidio</span></figcaption>
+            <figcaption id="bench-cap"><small>PERSONAL DATA FULLY HIDDEN · HIGHER IS BETTER</small><span><i class="k-me"></i>scrubpii <i class="k-them"></i>Microsoft Presidio</span></figcaption>
             <div class="bench-rows">
-              <div class="brow" style="--a:99%;--b:81%"><span>ai4privacy, English</span><div><i class="me"><b>.99</b></i><i class="them"><b>.81</b></i></div></div>
-              <div class="brow" style="--a:99%;--b:63%"><span>ai4privacy, Spanish</span><div><i class="me"><b>.99</b></i><i class="them"><b>.63</b></i></div></div>
-              <div class="brow" style="--a:91%;--b:82%"><span>Medical records <em>never trained on</em></span><div><i class="me"><b>.91</b></i><i class="them"><b>.82</b></i></div></div>
-              <div class="brow" style="--a:80%;--b:52%"><span>Finance documents <em>never trained on</em></span><div><i class="me"><b>.80</b></i><i class="them"><b>.52</b></i></div></div>
+              <!-- chart:pt-home -->
+              <div class="brow" style="--a:99.5%;--b:66.8%"><span>ai4privacy, English</span><div><i class="me"><b>99.5%</b></i><i class="them"><b>67%</b></i></div></div>
+              <div class="brow" style="--a:97.2%;--b:65.2%"><span>ai4privacy, German <em>Presidio in English mode</em></span><div><i class="me"><b>97%</b></i><i class="them"><b>65%</b></i></div></div>
+              <div class="brow" style="--a:98.2%;--b:78.1%"><span>Medical records</span><div><i class="me"><b>98%</b></i><i class="them"><b>78%</b></i></div></div>
+              <div class="brow" style="--a:77.6%;--b:56.4%"><span>Finance documents <em>source never seen in training</em></span><div><i class="me"><b>78%</b></i><i class="them"><b>56%</b></i></div></div>
+              <!-- /chart:pt-home -->
             </div>
+            <p class="bench-note">Personal data at least 90% redacted. 4 of 10 test sets shown. <a href="https://chadtollison.github.io/how-i-beat-presidio/">How I beat Presidio →</a></p>
           </figure>
         </article>
         <article class="card tcard reactive" data-glow data-tilt style="grid-column:auto">
