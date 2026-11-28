@@ -61,7 +61,7 @@ const USER_KV_RE = /\b(?:user(?:_?name)?|login|uid|owner|assignee|author|handle)
 const NAME_KV_RE = /\b(?:(?:(?:full|first|last|given|family|display|customer|contact|patient|employee)_?name)["']?\s*[:=]\s*["']?(?<v>\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){0,3})|name["']?\s*[:=]\s*["']?(?<v2>\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){1,3}))(?=["'\s,;&)}\]]|$)/gu;
 const PROFILE_RE = /(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com\/in|facebook\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com\/@|threads\.net\/@)\/?[A-Za-z0-9_.-]{1,60}[A-Za-z0-9_-]/gi;
 const IPV6_RE = /(?<![\w:])(?=[0-9A-Fa-f:]*:[0-9A-Fa-f]*:)[0-9A-Fa-f:]{2,39}(?![\w:])/g;
-const MAC_RE = /\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b/g;
+const MAC_RE = /(?<![\w:-])[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}(?![\w]|[:-][0-9A-Fa-f])/g;   // exactly six pairs, not part of a longer chain
 const CARD_RE = /\b[2-6]\d{3}(?:[ -]?\d){9,15}\b/g;
 const SSN_RE = /(?<![\w.])\d{3}([-. ])\d{2}\1\d{4}(?!\w|\.\d)/g;
 const SSN_BARE_RE = /(?:ssn|social security(?: number| no\.?)?)\W{0,12}(?<v>\d{9})\b/gi;
@@ -70,7 +70,7 @@ const SSN_BARE_RE = /(?:ssn|social security(?: number| no\.?)?)\W{0,12}(?<v>\d{9
 const PHONE_WORDS_RE = /(?:phone|tel\b|tel\.|telephone|call|contact|mobile|cell|fax|text me|whatsapp|reach (?:me|us)|hotline|helpline|toll[- ]free|teléfono|telefono|móvil|movil|llam|téléphone|telefon|handy)/i;
 const PHONE_RE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
 const FORMATTED_PHONE_RE = /(?<![\w+-])(?:\+?1[ .-])?\(\d{3}\) ?\d{3}[ .-]\d{4}\b|(?<![\w+-])\+?1-\d{3}-\d{3}-\d{4}\b/g;
-const INTL_PHONE_RE = /(?<![\w+])(?:\[\+\d{1,3}\]|\+\d{1,3})(?:[ .-]?\(?\d{1,5}\)?){1,5}(?![\w-])/g;
+const INTL_PHONE_RE = /(?<![\w+])(?:\[\+\d{1,3}\]|\+\d{1,3})(?:[ .-]?(?:\(\d{1,5}\)|\d{1,5})){1,5}(?![\w-])/g;
 // US health identifiers, each checked the way the issuer checks it.
 const NPI_RE = /\bNPI(?:\s*(?:number|no\.?|#))?\W{0,6}(?<v>\d{10})\b/gi;
 const MBI_RE = /(?<![A-Z0-9])[1-9][AC-HJKMNP-RT-Y][AC-HJKMNP-RT-Y0-9]\d-?[AC-HJKMNP-RT-Y][AC-HJKMNP-RT-Y0-9]\d-?[AC-HJKMNP-RT-Y]{2}\d{2}(?![A-Z0-9])/gi;
@@ -94,7 +94,7 @@ const AREA_CODES = new Set('201 202 203 204 205 206 207 208 209 210 212 213 214 
 const isUsPhone = (d) => d.length === 10 && d !== '2147483647' && d !== '4294967295' && AREA_CODES.has(d.slice(0, 3)) && /^[2-9]/.test(d[3]);
 // Shapes used to grow a partly-found entity to its full extent.
 const SHAPES = [
-  [/EMAIL/i, /(?<!:\/\/[^\s@\/]*)[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu],
+  [/EMAIL/i, /(?<![\p{L}\p{N}._%+-])(?<!:\/\/[^\s@\/]{0,256})[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu],
   [/PHONE/i, /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g],
   [/SSN/i, /\b\d{3}-\d{2}-\d{4}\b/g],
   [/CARD|CREDIT/i, /\b\d{4}(?:[ -]?\d{4}){2}[ -]?\d{1,7}\b/g],
@@ -235,6 +235,17 @@ function mergeSpans(text, labeled) {
       else if (digits.length >= 10 && digits.length <= 11 && phoneType) s.type = phoneType;
     }
   }
+  // Overlap lookups through buckets, so long texts with thousands of finds stay
+  // linear. A span is (re)added after it grows; stale entries are filtered out.
+  const B = 256, buckets = new Map();
+  const index = (s) => { for (let k = Math.floor(s.start / B); k <= Math.floor((s.end - 1) / B); k++) { let l = buckets.get(k); if (!l) buckets.set(k, l = []); l.push(s); } };
+  const overlapping = (a, b) => {
+    const out = new Set();
+    for (let k = Math.floor(a / B); k <= Math.floor((b - 1) / B); k++) for (const s of buckets.get(k) || []) if (s.start < b && s.end > a) out.add(s);
+    return [...out];
+  };
+  const add = (s) => { spans.push(s); index(s); };
+  spans.forEach(index);
   // Safety net: a 10-digit number whose first three digits are a real US or
   // Canadian area code (e.g. 662 in "6626341142") is a phone number. It is
   // redacted even if the model missed it, called it something else, or was unsure.
@@ -243,12 +254,12 @@ function mergeSpans(text, labeled) {
     for (const [a, b] of shapes.find(([t]) => t.test(phoneType))[1]) {
       const d = text.slice(a, b).replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
       if (!isUsPhone(d)) continue;
-      const hits = spans.filter((s) => s.start < b && s.end > a);
-      if (!hits.length) { spans.push({ type: phoneType, start: a, end: b, scores: [1], rule: 'found', area: d.slice(0, 3) }); continue; }
+      const hits = overlapping(a, b);
+      if (!hits.length) { add({ type: phoneType, start: a, end: b, scores: [1], rule: 'found', area: d.slice(0, 3) }); continue; }
       for (const s of hits) {
         if (isPhone(s.type) || validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok === false) {
           s.type = phoneType; s.rule = 'confirmed'; s.area = d.slice(0, 3);
-          s.start = Math.min(s.start, a); s.end = Math.max(s.end, b);
+          s.start = Math.min(s.start, a); s.end = Math.max(s.end, b); index(s);
         }
       }
     }
@@ -263,7 +274,7 @@ function mergeSpans(text, labeled) {
     ['API_KEY', BEARER_RE, (v) => /\d/.test(v) && /[A-Za-z]/.test(v), 'a bearer token'],
     ['PASSWORD', URL_PASS_RE, () => true, 'a password inside a link', false, true],
     ['CREDIT_CARD', CARD_RE, cardOk, 'passes the Luhn checksum'], ['SSN', SSN_RE, ssnOk, 'valid SSN format'],
-    ['EMAIL', /(?<!:\/\/[^\s@\/]*)[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, () => true, 'email address format'],
+    ['EMAIL', /(?<![\p{L}\p{N}._%+-])(?<!:\/\/[^\s@\/]{0,256})[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, () => true, 'email address format'],
     ['IP_ADDRESS', /(?<!\b(?:v|ver|version)\.?\s?)\b(?:\d{1,3}\.){3}\d{1,3}\b(?!\.\d)/gi, ipOk, 'valid IP address'],
     ['IP_ADDRESS', IPV6_RE, ipv6Ok, 'valid IPv6 address'],
     ['PHONE', FORMATTED_PHONE_RE, () => true, 'written like a phone number'],
@@ -282,8 +293,8 @@ function mergeSpans(text, labeled) {
       const v = m.groups?.v ?? m.groups?.v2 ?? (re === DOB_RE ? m[1] : m[0]);
       const a = m.index + m[0].lastIndexOf(v), b = a + v.length;
       if (ok === 'context' ? !PHONE_WORDS_RE.test(text.slice(Math.max(0, a - 40), a)) : !ok(v)) continue;
-      const hits = spans.filter((s) => s.start < b && s.end > a);
-      if (!hits.length) { spans.push({ type, start: a, end: b, scores: [1], rule: 'found', why }); continue; }
+      const hits = overlapping(a, b);
+      if (!hits.length) { add({ type, start: a, end: b, scores: [1], rule: 'found', why }); continue; }
       if (soft) continue;   // a key hint never overrides what the model or a stronger rule found
       for (const s of hits) {
         if (s.rule) continue;   // an earlier, more specific rule already settled this one
@@ -291,25 +302,40 @@ function mergeSpans(text, labeled) {
         if (['PHONE', 'CREDIT_CARD', 'SSN', 'EMAIL', 'IP_ADDRESS'].includes(type) && s.type !== type && validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok !== false) continue;
         s.type = type; s.rule = 'confirmed'; s.why = why; s.scores = [1];
         if (exact) { s.start = a; s.end = b; } else { s.start = Math.min(s.start, a); s.end = Math.max(s.end, b); }
+        index(s);
       }
     }
   }
   // Names the model missed but the text gives away: "Sarah Johnson" next to
   // sarah.johnson@..., and every other mention of a name already found.
-  const addName = (a, b, why) => { if (!spans.some((x) => x.start < b && x.end > a)) spans.push({ type: personType(), start: a, end: b, scores: [1], rule: 'found', why }); };
+  const addName = (a, b, why) => { if (!overlapping(a, b).length) add({ type: personType(), start: a, end: b, scores: [1], rule: 'found', why }); };
   const reEsc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const wanted = new Map(), odd = new Set();   // "sarah johnson" -> why; names that aren't plain capitalized words
+  const plainName = /^\p{Lu}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*){0,3}$/u;
   for (const e of spans.filter((x) => /EMAIL/i.test(x.type))) {
     const parts = text.slice(e.start, e.end).split('@')[0].split(/[._-]+/).filter((p) => /^\p{L}{2,}$/u.test(p));
-    if (parts.length < 2 || parts.length > 3) continue;
-    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}])${parts.map(reEsc).join('\\s+')}(?![\\p{L}])`, 'giu'))) {
-      if (/^\p{Lu}/u.test(m[0]) && m[0].split(/\s+/).every((w) => /^\p{Lu}/u.test(w))) addName(m.index, m.index + m[0].length, 'the same name as in an email address');
-    }
+    if (parts.length >= 2 && parts.length <= 3) { const k = parts.join(' ').toLowerCase(); if (!wanted.has(k)) wanted.set(k, 'the same name as in an email address'); }
   }
   for (const e of spans.filter((x) => /PERSON|NAME/i.test(x.type) && !x.rule && avg(x.scores) >= 0.5)) {
     const name = text.slice(e.start, e.end);
     if (name.length < 3 || !/^\p{Lu}/u.test(name)) continue;
-    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(name)}(?![\\p{L}\\p{N}])`, 'gu'))) addName(m.index, m.index + name.length, 'the same name found elsewhere in the text');
+    if (plainName.test(name)) { const k = name.split(/\s+/).join(' ').toLowerCase(); if (!wanted.has(k)) wanted.set(k, 'the same name found elsewhere in the text'); }
+    else if (odd.size < 50) odd.add(name);
   }
+  if (wanted.size) {
+    // Every run of capitalized words, checked against the wanted names in one pass.
+    for (const run of text.matchAll(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*)*/gu)) {
+      // "Johnson's" and "Johnson-" match "Johnson".
+      const words = [...run[0].matchAll(/\S+/g)].map((w) => { const t = w[0].replace(/(?:['’]s)?['’-]*$/u, ''); return [run.index + w.index, run.index + w.index + t.length, t.toLowerCase()]; });
+      for (let x = 0; x < words.length; x++) {
+        for (let n = Math.min(4, words.length - x); n >= 1; n--) {
+          const why = wanted.get(words.slice(x, x + n).map((w) => w[2]).join(' '));
+          if (why) { addName(words[x][0], words[x + n - 1][1], why); x += n - 1; break; }
+        }
+      }
+    }
+  }
+  for (const name of odd) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(name)}(?![\\p{L}\\p{N}])`, 'gu'))) addName(m.index, m.index + name.length, 'the same name found elsewhere in the text');
   // Your own rules win where they overlap what the model or the rules found.
   for (const c of ruleSpans(text, userRules)) {
     const hits = spans.filter((s) => s.start < c.end && s.end > c.start);

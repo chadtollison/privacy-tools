@@ -75,3 +75,10 @@ export async function typeInto(el, text, onStep) {
   }
   onStep?.();
 }
+
+// A text file's contents, UTF-8 or UTF-16 (Windows exports carry a byte-order mark).
+export async function readText(file) {
+  const b = new Uint8Array(await file.arrayBuffer());
+  const enc = b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8';
+  return new TextDecoder(enc).decode(b);
+}
