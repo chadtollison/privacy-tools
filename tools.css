@@ -325,3 +325,5 @@ tr.detail td{background:#0b1118}
 }
 .csp-note{max-width:760px;margin:8px auto 28px;padding:0 20px;text-align:center;font-size:.82rem;line-height:1.55;color:var(--muted)}
 .csp-note b{color:var(--text)}
+.samples .file-btn{border:1px dashed var(--line);color:var(--muted);border-radius:30px;padding:4px 11px;font-size:.75rem;cursor:pointer;transition:color .2s ease,border-color .2s ease}
+.samples .file-btn:hover,.samples .file-btn:focus-within{color:var(--text);border-color:var(--tone,#3d5264)}

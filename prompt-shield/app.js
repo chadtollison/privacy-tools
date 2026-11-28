@@ -3,6 +3,7 @@
 // which read naturally to the AI and still map back to the real values.
 import { detect, fakeFor, emailLike, tokName, typeInfo, esc } from '../engine.js?v=pt2';
 import { $, loadModel, copy, typeInto, legend } from '../ui.js?v=pt2';
+import { DOC_RE, docText } from '../leak-scanner/office.js?v=pt2';
 
 const SAMPLES = [
   'Write a short, friendly email to Maria Lopez (maria.lopez@lopezdesign.co, 312-555-0147) saying her refund of $240 to the card 4111 1111 1111 1111 went through and her order is cancelled.',
@@ -202,6 +203,20 @@ $('try').addEventListener('click', async () => {
   await typeInto(answer, reply, renderAnswer);
   renderAnswer();
 });
+
+// Add a document to the prompt: its text is read here and hidden like anything typed.
+async function addFile(f) {
+  const line = $('found-line');
+  try {
+    if (f.size > 20 * 1024 * 1024) throw new Error('over 20 MB');
+    const text = DOC_RE.test(f.name) ? await docText(f.name, new Uint8Array(await f.arrayBuffer())) : await f.text();
+    prompt.value = (prompt.value.trim() ? prompt.value.replace(/\s*$/, '\n\n') : '') + `--- ${f.name} ---\n${text.trim()}\n`;
+    update();
+  } catch (e) { line.textContent = `Couldn't read ${f.name}: ${e.message || e}`; }
+}
+$('attach').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) addFile(f); });
+prompt.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+prompt.addEventListener('drop', (e) => { const f = e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); addFile(f); });
 
 // Keep the conversation (and its key) through a reload or a trip to the AI's tab.
 // sessionStorage lives only in this tab on this device and is gone when the tab closes.

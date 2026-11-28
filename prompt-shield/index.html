@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- What this page may talk to. Your text and files never leave the tab: the only other hosts are the model's code, page-view counting. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Swap names, emails and numbers for placeholders before a prompt reaches ChatGPT, Claude or Gemini, then put the real values back in the answer. Runs in your browser.">
   <meta name="theme-color" content="#090d12">
@@ -72,9 +72,9 @@
       <div class="panes">
         <div class="pane">
           <div class="pane-head"><label for="prompt"><span class="step-n">1</span>Your prompt</label>
-            <div class="samples"><button type="button" data-sample="0">Refund email</button><button type="button" data-sample="1">HR question</button><button type="button" data-sample="2">Code question</button></div>
+            <div class="samples"><button type="button" data-sample="0">Refund email</button><button type="button" data-sample="1">HR question</button><button type="button" data-sample="2">Code question</button><label class="file-btn" title="A text, Word, Excel, PowerPoint or PDF file. It's read in this tab, never uploaded.">Add a file<input type="file" id="attach" accept=".txt,.md,.csv,.json,.log,.docx,.xlsx,.pptx,.odt,.ods,.odp,.pdf" hidden></label></div>
           </div>
-          <textarea id="prompt" spellcheck="false" placeholder="Type or paste a prompt with real names, emails, numbers..."></textarea>
+          <textarea id="prompt" spellcheck="false" placeholder="Type or paste a prompt with real names, emails, numbers... or drop a document here"></textarea>
           <button type="button" id="hide-sel" class="hide-sel" hidden>Hide selection</button>
           <div class="pane-foot"><span id="found-line">Nothing hidden yet</span><button type="button" id="new-chat" title="Clears the prompt, the answer and the key. Until then they stay in this tab only, and go when you close it." class="link-btn">New conversation</button></div>
         </div>
@@ -155,7 +155,7 @@ chain = scrub | prompt | llm | parser | restore</code></pre></div>
     </section>
   </main>
 
-  <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the host of the AI model's code (cdn.jsdelivr.net) and an anonymous page-view counter. What you type, paste or drop has nowhere to go. Check it yourself: View source, top of the page.</p>
+  <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the hosts of the AI model's and PDF reader's code (cdn.jsdelivr.net, cdnjs.cloudflare.com) and an anonymous page-view counter. What you type, paste or drop has nowhere to go. Check it yourself: View source, top of the page.</p>
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
   <script src="../site.js?v=pt2" defer></script>
   <script type="module" src="app.js?v=pt2"></script>
