@@ -94,7 +94,7 @@ NAME_KV_RE = re.compile(
     r"|\bname[\"']?\s*[:=]\s*[\"']?(?P<v2>" + _WORD + r"(?: " + _WORD + r"){1,3})(?=[\"'\s,;&)}\]]|$)")
 PROFILE_RE = re.compile(r"(?i)(?:https?://)?(?:www\.)?(?:linkedin\.com/in|facebook\.com|instagram\.com|twitter\.com|x\.com"
                         r"|tiktok\.com/@|threads\.net/@)/?[A-Za-z0-9_.-]{1,60}[A-Za-z0-9_-]")
-MAC_RE = re.compile(r"\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b")
+MAC_RE = re.compile(r"(?<![\w:-])[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}(?!\w|[:-][0-9A-Fa-f])")   # exactly six pairs, not part of a longer chain
 CARD_RE = re.compile(r"\b[2-6]\d{3}(?:[ -]?\d){9,15}\b")
 SSN_RE = re.compile(r"(?<![\w.])\d{3}([-. ])\d{2}\1\d{4}(?!\w|\.\d)")
 SSN_BARE_RE = re.compile(r"(?i)(?:ssn|social security(?: number| no\.?)?)\W{0,12}(\d{9})\b")
@@ -142,7 +142,7 @@ def ip_ok(s: str) -> bool:
 
 SHAPES = {
     "PASSWORD": re.compile(r"[^\s,;]+(?<![.!?])"),   # the whole password, symbols included
-    "EMAIL": re.compile(r"[\w.%+-]+@[\w.-]+\.[^\W\d_]{2,}"),
+    "EMAIL": re.compile(r"(?<![\w.%+-])[\w.%+-]+@[\w.-]+\.[^\W\d_]{2,}"),   # starts at a word edge: linear on long tokens
     "PHONE": PHONE_RE,
     "SSN": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
     "CREDIT_CARD": re.compile(r"\b\d{4}(?:[ -]?\d{4}){2}[ -]?\d{1,7}\b"),
@@ -185,7 +185,7 @@ PHONE_WORDS_RE = re.compile(r"(?i)(?:phone|tel\b|tel\.|telephone|call|contact|mo
                             r"téléphone|telefon|handy)")
 FORMATTED_PHONE_RE = re.compile(r"(?<![\w+-])(?:\+?1[ .-])?\(\d{3}\) ?\d{3}[ .-]\d{4}\b"
                                 r"|(?<![\w+-])\+?1-\d{3}-\d{3}-\d{4}\b")
-INTL_PHONE_RE = re.compile(r"(?<![\w+])(?:\[\+\d{1,3}\]|\+\d{1,3})(?:[ .-]?\(?\d{1,5}\)?){1,5}(?![\w-])")
+INTL_PHONE_RE = re.compile(r"(?<![\w+])(?:\[\+\d{1,3}\]|\+\d{1,3})(?:[ .-]?(?:\(\d{1,5}\)|\d{1,5})){1,5}(?![\w-])")
 
 
 def phone_context(text: str, start: int, window: int = 40) -> bool:
@@ -520,6 +520,29 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
               ("PERSON", NAME_KV_RE, lambda s: s not in ("Null", "None", "Unknown", "Test", "Default"), "a value after 'name='")]
     soft = (USER_KV_RE, NAME_KV_RE)          # key hints never override what the model or a stronger rule found
     exact = (URL_PASS_RE,)                   # only the password, not the whole link the model may have marked
+    # Overlap lookups through buckets, so long texts with thousands of finds stay linear.
+    # An entity is (re)indexed after it grows; stale bucket entries are filtered out.
+    buckets: Dict[int, List[Entity]] = {}
+    B = 256
+
+    def index(e: Entity) -> None:
+        for k in range(e.start // B, (max(e.end, e.start + 1) - 1) // B + 1):
+            buckets.setdefault(k, []).append(e)
+
+    def overlapping(a: int, b: int) -> List[Entity]:
+        seen: Dict[int, Entity] = {}
+        for k in range(a // B, (max(b, a + 1) - 1) // B + 1):
+            for e in buckets.get(k, ()):
+                if e.start < b and e.end > a:
+                    seen[id(e)] = e
+        return list(seen.values())
+
+    def add(e: Entity) -> None:
+        ents.append(e)
+        index(e)
+
+    for e in ents:
+        index(e)
     for typ, rx, ok, why in checks:
         for m in rx.finditer(text):
             g = 1 if rx in (SSN_BARE_RE, DOB_RE, NPI_RE) else 0
@@ -538,9 +561,9 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
                     continue
             elif not ok(m.group(g)):
                 continue
-            hits = [e for e in ents if e.start < me and e.end > ms]
+            hits = overlapping(ms, me)
             if not hits:
-                ents.append(Entity(typ, m.group(g), ms, me, 1.0, why, "rule"))
+                add(Entity(typ, m.group(g), ms, me, 1.0, why, "rule"))
                 continue
             if rx in soft:
                 continue
@@ -560,22 +583,54 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
                 else:
                     e.start, e.end = min(e.start, ms), max(e.end, me)
                 e.text = text[e.start:e.end]
+                index(e)
     # Names the model missed but the text gives away: "Sarah Johnson" next to
     # sarah.johnson@..., and every other mention of a name already found.
     def add_name(a: int, b: int, why: str) -> None:
-        if not any(e.start < b and e.end > a for e in ents):
-            ents.append(Entity("PERSON", text[a:b], a, b, 1.0, why, "rule"))
+        if not overlapping(a, b):
+            add(Entity("PERSON", text[a:b], a, b, 1.0, why, "rule"))
+    # All wanted names are matched in one pass over runs of capitalized words.
+    wanted: Dict[str, str] = {}
+    odd: List[str] = []                     # names that aren't plain capitalized words
+    plain = re.compile(r"[^\W\d_][\w'’-]*(?:\s+[^\W\d_][\w'’-]*){0,3}")
     for e in [e for e in ents if e.type == "EMAIL"]:
         parts = [p for p in re.split(r"[._-]+", e.text.split("@")[0]) if re.fullmatch(r"[^\W\d_]{2,}", p)]
-        if not 2 <= len(parts) <= 3:
-            continue
-        for m in re.finditer(r"(?<![^\W\d_])" + r"\s+".join(map(re.escape, parts)) + r"(?![^\W\d_])", text, re.I):
-            if all(w[:1].isupper() for w in m.group().split()):
-                add_name(m.start(), m.end(), "the same name as in an email address")
+        if 2 <= len(parts) <= 3:
+            wanted.setdefault(" ".join(parts).lower(), "the same name as in an email address")
     for e in [e for e in ents if e.type == "PERSON" and e.source == "model" and e.score >= 0.5]:
         if len(e.text) < 3 or not e.text[:1].isupper():
             continue
-        for m in re.finditer(r"(?<!\w)" + re.escape(e.text) + r"(?!\w)", text):
+        if plain.fullmatch(e.text) and all(w[:1].isupper() for w in e.text.split()):
+            wanted.setdefault(" ".join(e.text.split()).lower(), "the same name found elsewhere in the text")
+        elif e.text not in odd and len(odd) < 50:
+            odd.append(e.text)
+    if wanted:
+        for run in re.finditer(r"(?<![^\W_])[^\W\d_][\w'’-]*(?:\s+[^\W\d_][\w'’-]*)*", text):
+            words = []
+            for w in re.finditer(r"\S+", run.group()):
+                t = re.sub(r"(?:['’]s)?['’-]*$", "", w.group())
+                if not t[:1].isupper():
+                    words.append(None)       # a lowercase word breaks a name
+                    continue
+                words.append((run.start() + w.start(), run.start() + w.start() + len(t), t.lower()))
+            x = 0
+            while x < len(words):
+                if words[x] is None:
+                    x += 1
+                    continue
+                step = 1
+                for n in range(min(4, len(words) - x), 0, -1):
+                    seg = words[x:x + n]
+                    if None in seg:
+                        continue
+                    why = wanted.get(" ".join(w[2] for w in seg))
+                    if why:
+                        add_name(seg[0][0], seg[-1][1], why)
+                        step = n
+                        break
+                x += step
+    for name in odd:
+        for m in re.finditer(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text):
             add_name(m.start(), m.end(), "the same name found elsewhere in the text")
     ents.sort(key=lambda e: (e.start, -e.end))
     kept: List[Entity] = []

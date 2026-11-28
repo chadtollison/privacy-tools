@@ -32,20 +32,37 @@ let engine = 'model', ready = false, output = '', kind = 'csv', runId = 0;
 const swaps = new Map();   // real -> {fake, type}
 
 // ---- CSV ----
-function parseCsv(src) {
+let delim = ',';   // the export's own separator: comma, tab, semicolon or pipe
+function parseCsv(src, d = delim) {
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (q) { if (c === '"' && src[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
     else if (c === '"') q = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === d) { row.push(cell); cell = ''; }
     else if (c === '\n' || c === '\r') { if (c === '\r' && src[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
     else cell += c;
   }
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows;
 }
-const csvCell = (v) => /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+const csvCell = (v) => (/["\n\r]/.test(v) || v.includes(delim)) ? `"${v.replace(/"/g, '""')}"` : v;
+// A table if, for some separator, the header has 2+ short cells and the next rows
+// (quoted line breaks allowed) have the same number of cells. Most columns wins.
+function sniffTable(src) {
+  const sample = src.slice(0, 20000).replace(/\n+$/, '');
+  let best = null;
+  for (const d of [',', '\t', ';', '|']) {
+    if (!sample.includes(d)) continue;
+    const rows = parseCsv(sample, d);
+    if (src.length > sample.length) rows.pop();          // the last sampled row may be cut short
+    const head = rows[0] || [], next = rows.slice(1, 6);
+    if (head.length < 2 || !next.length || head.some((c) => c.trim().length > 40 || c.trim().split(/\s+/).length > 4 || /[.!?]$/.test(c.trim()))) continue;
+    if (!next.every((r) => r.length === head.length)) continue;
+    if (!best || head.length > best.n) best = { d, n: head.length };
+  }
+  return best && best.d;
+}
 
 // Swap the free-text values in one batch: join with newlines, detect once, split back.
 let numericOnly = false;
@@ -108,12 +125,10 @@ async function run() {
   const id = ++runId, src = input.value, t0 = performance.now();
   swaps.clear(); used.clear();
   const trimmed = src.trim();
-  // CSV: a header of short cells, 2+ columns, and the next few lines with the same number of columns.
-  const cols = (l) => l.replace(/"[^"]*"/g, '""').split(',');
-  const head5 = src.replace(/\n+$/, '').split('\n').slice(0, 5), hc = cols(head5[0] || '');
-  const csvLike = hc.length >= 2 && hc.every((c) => c.trim().length <= 40) && head5.every((l) => cols(l).length === hc.length);
-  kind = /^[[{]/.test(trimmed) ? 'json' : csvLike ? 'csv' : 'text';
-  $('kind').textContent = { csv: 'CSV', json: 'JSON', text: 'Text' }[kind];
+  const sep = /^[[{]/.test(trimmed) ? null : sniffTable(src);
+  if (sep) delim = sep;
+  kind = /^[[{]/.test(trimmed) ? 'json' : sep ? 'csv' : 'text';
+  $('kind').textContent = kind === 'csv' ? { ',': 'CSV', '\t': 'TSV', ';': 'CSV (;)', '|': 'CSV (|)' }[delim] : { json: 'JSON', text: 'Text' }[kind];
   try {
     if (!trimmed) { output = ''; outBox.innerHTML = ''; }
     else if (kind === 'csv') await doCsv(src);
@@ -146,7 +161,7 @@ async function doCsv(src) {
     swaps.set(real, { fake, type: 'EMAIL' });
     r[mailCol] = { text: fake, marks: [[0, fake.length, 'EMAIL']] };
   });
-  output = [head.map(csvCell).join(','), ...cells.map((r) => r.map((c) => csvCell(c.text)).join(','))].join('\n') + '\n';
+  output = [head.map(csvCell).join(delim), ...cells.map((r) => r.map((c) => csvCell(c.text)).join(delim))].join('\n') + '\n';
   outBox.innerHTML = `<table class="ctable"><thead><tr>${head.map((h, j) => `<th>${esc(h)}<select class="col-type" data-col="${esc(h)}" aria-label="What's in ${esc(h)}">${COL_TYPES.map(([v, n]) => `<option value="${v}"${(hints[j] || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${cells.slice(0, 300).map((r) => `<tr>${r.map((c) => `<td>${markHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   $('in-count').textContent = `${body.length} row${body.length === 1 ? '' : 's'}`;
 }
@@ -187,7 +202,7 @@ const seedIn = $('seed');
 const applySeed = () => { setFakeSeed(seedIn.value.trim()); run(); };
 seedIn.addEventListener('change', applySeed);
 $('shuffle').addEventListener('click', () => { seedIn.value = Math.random().toString(36).slice(2, 8); applySeed(); });
-$('download').addEventListener('click', () => download(`${fileName}.${kind === 'text' ? 'txt' : kind}`, output));
+$('download').addEventListener('click', () => download(`${fileName}.${kind === 'text' ? 'txt' : kind === 'csv' && delim === '\t' ? 'tsv' : kind}`, output));
 
 input.value = SAMPLES[0];
 run();

@@ -46,6 +46,10 @@
   {"text": "Nothing personal here: the Q3 plan, room 4B, build 2026.11.28.",
    "expect": []},
   {"text": "Ticket from Sarah Johnson (sarah.johnson@example.com): please call SARAH JOHNSON's manager.",
-   "expect": [["PERSON", "Sarah Johnson"], ["EMAIL", "sarah.johnson@example.com"], ["PERSON", "SARAH JOHNSON"]]}
+   "expect": [["PERSON", "Sarah Johnson"], ["EMAIL", "sarah.johnson@example.com"], ["PERSON", "SARAH JOHNSON"]]},
+  {"text": "Not a MAC: A-1A-1A-1A-1A-1A-1A-1 or 00:11:22:33:44:55:66. A MAC: 00-1A-2B-3C-4D-5E.",
+   "expect": [["MAC_ADDRESS", "00-1A-2B-3C-4D-5E"]]},
+  {"text": "Email from ana.ruiz@acme.io. Ana Ruiz's order shipped; Ana Ruizville is a town.",
+   "expect": [["EMAIL", "ana.ruiz@acme.io"], ["PERSON", "Ana Ruiz"]]}
  ]
 }
