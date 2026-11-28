@@ -1,6 +1,6 @@
 // Fake Data: swap personal data in CSV, JSON or text for consistent stand-ins.
-import { detect, fakeFor, typeInfo, esc } from '../engine.js?v=pt1';
-import { $, loadModel, copy, download } from '../ui.js?v=pt1';
+import { detect, fakeFor, typeInfo, esc } from '../engine.js?v=pt2';
+import { $, loadModel, copy, download } from '../ui.js?v=pt2';
 
 const SAMPLES = [
 `customer_id,full_name,email,phone,card_number,signup_ip,notes

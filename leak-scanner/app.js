@@ -1,7 +1,7 @@
 // Leak Scanner: read files in the browser, report where personal data lives.
 // The report holds types, line numbers and short previews, never the values.
-import { detect, typeInfo, esc } from '../engine.js?v=pt1';
-import { $, loadModel, legend, download } from '../ui.js?v=pt1';
+import { detect, typeInfo, esc } from '../engine.js?v=pt2';
+import { $, loadModel, legend, download } from '../ui.js?v=pt2';
 
 const SKIP = /\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|bz2|xz|7z|onnx|bin|pt|safetensors|parquet|so|dll|exe|woff2?|ttf|mp3|mp4|mov|pyc|class|jar|db|sqlite|DS_Store)$/i;
 const SKIP_DIR = /(^|\/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)\//;

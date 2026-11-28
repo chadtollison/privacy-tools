@@ -1,6 +1,6 @@
 // Prompt Shield: tokenize a prompt in the browser, restore the AI's answer.
-import { detect, apply, restore, typeInfo, esc } from '../engine.js?v=pt1';
-import { $, loadModel, copy, typeInto } from '../ui.js?v=pt1';
+import { detect, apply, restore, typeInfo, esc } from '../engine.js?v=pt2';
+import { $, loadModel, copy, typeInto } from '../ui.js?v=pt2';
 
 const SAMPLES = [
   'Write a short, friendly email to Maria Lopez (maria.lopez@lopezdesign.co, 312-555-0147) saying her refund of $240 to the card 4111 1111 1111 1111 went through and her order is cancelled.',

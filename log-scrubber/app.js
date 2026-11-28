@@ -1,6 +1,6 @@
 // Log Scrubber: clean log text or files in the browser, chunk by chunk.
-import { detect, apply, fakeFor, typeInfo, esc } from '../engine.js?v=pt1';
-import { $, loadModel, legend, copy, download } from '../ui.js?v=pt1';
+import { detect, apply, fakeFor, typeInfo, esc } from '../engine.js?v=pt2';
+import { $, loadModel, legend, copy, download } from '../ui.js?v=pt2';
 
 const SAMPLES = [
 `2026-11-28T09:41:02Z INFO  auth     login ok user=jalvarez email=j.alvarez@northwind.io ip=73.12.8.201
