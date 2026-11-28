@@ -76,7 +76,7 @@
           <div class="pane-head"><span class="pane-label">Scrubbed</span>
             <div class="open-in"><label class="only-changed"><input type="checkbox" id="only-changed"> Only changed lines</label><button type="button" id="copy-out">Copy</button><button type="button" id="download">Download</button><button type="button" id="dl-key" hidden title="The key turns the IDs back into real values. Keep it private.">Key</button></div>
           </div>
-          <div id="log-out" class="log-out" aria-live="polite"></div>
+          <div id="log-out" tabindex="0" role="region" aria-label="Scrubbed log" class="log-out" aria-live="polite"></div>
           <div class="pane-foot"><span id="timing">&nbsp;</span><span id="preview-note"></span></div>
         </div>
       </div>
@@ -128,9 +128,9 @@ tail -f app.log | scrubpii --fast</code></pre></div>
       <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
       <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/" aria-current="page"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
     </section>
-  </main>
-
   <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the host of the AI model's code (cdn.jsdelivr.net) and an anonymous page-view counter. What you type, paste or drop has nowhere to go. Check it yourself: View source, top of the page.</p>
+</main>
+
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
   <script src="../site.js?v=pt2" defer></script>
   <script type="module" src="app.js?v=pt2"></script>
