@@ -83,8 +83,10 @@ async function run(entries, label = '') {
     if (e.size > MAX) { skipped.push({ path: e.name, why: 'over 10 MB' }); continue; }
     let bytes;
     try { bytes = await e.bytes(); } catch (err) { skipped.push({ path: e.name, why: `couldn't read it (${err.message || err})` }); continue; }
-    if (looksBinary(bytes)) { ignored.push(e.name); continue; }
-    files.push(await scanFile(e.name, decoder.decode(bytes)));
+    // UTF-16 text (Windows exports, some logs) has zero bytes but a byte-order mark.
+    const bom16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
+    if (!bom16 && looksBinary(bytes)) { ignored.push(e.name); continue; }
+    files.push(await scanFile(e.name, bom16 ? new TextDecoder(bom16).decode(bytes) : decoder.decode(bytes)));
     if (id !== runId) return;
     if (seen % 10 === 0) { status.textContent = `Scanning… ${files.length} files checked`; render(files, skipped, ignored, false, label); await new Promise((r) => setTimeout(r)); }
   }

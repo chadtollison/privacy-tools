@@ -59,3 +59,17 @@ test('Paste Guard: a paste it cannot check is never treated as clean', () => {
   assert.equal(check('anything').spans, null);
   c.PasteGuard.detectRules = real;
 });
+
+test('long inputs stay fast (no regex backtracking blow-ups)', () => {
+  const D = ctx.PasteGuard;
+  const time = (t) => { const t0 = performance.now(); const r = D.detectRules(t); return [performance.now() - t0, r]; };
+  for (const fill of ['x', '1', 'a=', 'a:', 'A-1', '"']) {
+    const [ms, r] = time(fill.repeat(200_000 / fill.length) + ' jo@acme.io');
+    assert.ok(ms < 3000, `${JSON.stringify(fill)} x200k took ${Math.round(ms)} ms`);
+    assert.equal(r.filter((s) => s.type === 'EMAIL').length, 1);
+  }
+  const rows = Array.from({ length: 10_000 }, (_, i) => `${i},Ann Lee${i},ann.lee${i}@mail.com,312-555-${String(i % 10000).padStart(4, '0')}`).join('\n');
+  const [ms, r] = time(rows);
+  assert.ok(ms < 3000, `10,000-row CSV took ${Math.round(ms)} ms`);
+  assert.ok(r.length >= 20_000);
+});

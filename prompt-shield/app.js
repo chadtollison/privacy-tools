@@ -2,7 +2,7 @@
 // Two ways to hide: placeholders (<NAME_1>) or realistic stand-ins ("Jordan Brooks"),
 // which read naturally to the AI and still map back to the real values.
 import { detect, fakeFor, emailLike, tokName, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, copy, typeInto, legend } from '../ui.js?v=pt2';
+import { $, loadModel, copy, typeInto, legend, readText } from '../ui.js?v=pt2';
 import { DOC_RE, docText } from '../leak-scanner/office.js?v=pt2';
 
 const SAMPLES = [
@@ -209,7 +209,7 @@ async function addFile(f) {
   const line = $('found-line');
   try {
     if (f.size > 20 * 1024 * 1024) throw new Error('over 20 MB');
-    const text = DOC_RE.test(f.name) ? await docText(f.name, new Uint8Array(await f.arrayBuffer())) : await f.text();
+    const text = DOC_RE.test(f.name) ? await docText(f.name, new Uint8Array(await f.arrayBuffer())) : await readText(f);
     prompt.value = (prompt.value.trim() ? prompt.value.replace(/\s*$/, '\n\n') : '') + `--- ${f.name} ---\n${text.trim()}\n`;
     update();
   } catch (e) { line.textContent = `Couldn't read ${f.name}: ${e.message || e}`; }
@@ -238,3 +238,9 @@ if (saved && saved.prompt) {
 $('new-chat').addEventListener('click', () => { try { sessionStorage.removeItem(SAVE); } catch { /* storage off */ } });
 update().then(() => { if (answer.value) renderAnswer(); });
 loadModel($('status'), { onReady: () => { ready = true; update(); } });
+
+// Deep link from the portfolio's "Try a 60-second demo": start the walkthrough right away.
+if (location.hash === '#demo') {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* keep the hash */ }
+  setTimeout(() => $('try').click(), 600);
+}

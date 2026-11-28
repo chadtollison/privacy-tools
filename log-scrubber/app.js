@@ -1,6 +1,6 @@
 // Log Scrubber: clean log text or files in the browser, chunk by chunk.
 import { detect, apply, fakeFor, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, copy, download } from '../ui.js?v=pt2';
+import { $, loadModel, copy, download, readText } from '../ui.js?v=pt2';
 
 const SAMPLES = [
 `2026-11-28T09:41:02Z INFO  auth     login ok user=jalvarez email=j.alvarez@northwind.io ip=73.12.8.201
@@ -125,7 +125,7 @@ $('dl-key').addEventListener('click', () => download(fileName.replace(/(\.[^.]+)
 
 async function openFile(f) {
   if (f.size > 50 * 1024 * 1024) { $('timing').textContent = 'That file is over 50 MB. Use the command line version for big files.'; return; }
-  input.value = await f.text();
+  input.value = await readText(f);
   fileName = f.name.replace(/(\.[^.]+)?$/, '.scrubbed$1');
   scrub();
 }

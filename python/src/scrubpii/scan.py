@@ -264,10 +264,11 @@ def scan(targets: Iterable[str], fast: bool = False, min_score: float = 0.5, mod
             if progress:
                 progress(name)
             continue
-        if _looks_binary(data):
+        utf16 = data[:2] in (b"\xff\xfe", b"\xfe\xff")    # UTF-16 text (Windows exports) has zero bytes but a BOM
+        if not utf16 and _looks_binary(data):
             ignored += 1
             continue
-        text = data.decode("utf-8", errors="replace")
+        text = data.decode("utf-16" if utf16 else "utf-8-sig", errors="replace")
         files.append(_scan_text(name, size, text, fast, min_score, model, max_samples))
         if progress:
             progress(name)

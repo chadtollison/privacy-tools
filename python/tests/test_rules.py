@@ -97,3 +97,18 @@ def test_ssn_with_dots():
     assert ssn_ok("456.78.9012")
     assert not SSN_RE.search("version 1.123.45.6789.2")
     assert not SSN_RE.search("ip 10.123.45.6789")
+
+
+def test_long_inputs_stay_fast():
+    import time
+    import scrubpii
+    for fill in ("x", "1", "a=", "a:", "A-1"):
+        t0 = time.time()
+        found = scrubpii.find(fill * (100_000 // len(fill)) + " jo@acme.io", fast=True)
+        assert time.time() - t0 < 3, fill
+        assert [e.type for e in found] == ["EMAIL"]
+    rows = "\n".join(f"{i},Ann Lee,ann.lee{i}@mail.com,312-555-{i % 10000:04d}" for i in range(5000))
+    t0 = time.time()
+    found = scrubpii.find(rows, fast=True)
+    assert time.time() - t0 < 5
+    assert len(found) >= 10_000

@@ -299,3 +299,10 @@ def test_scan_reads_office_documents(tmp_path):
     assert by["c.xlsx"]["counts"].get("CREDIT_CARD") == 1
     assert "password-protected" in by["locked.docx"]["skipped"]
     assert rep["complete"] is False
+
+
+def test_scan_reads_utf16_text(tmp_path):
+    from scrubpii import scan as sc
+    (tmp_path / "export.csv").write_bytes("name,ssn\nAnn,123-45-6789\n".encode("utf-16"))
+    rep = sc.scan([str(tmp_path)], fast=True)
+    assert rep["files"][0]["counts"].get("SSN") == 1
