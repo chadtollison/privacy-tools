@@ -186,7 +186,7 @@ mark.pii.swapped{background:color-mix(in srgb,var(--c) 16%,transparent);border-b
 .browser{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0c131a}
 .browser .url{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font:600 .7rem/1 monospace;color:var(--muted)}
 .browser .url i{flex:1;background:#121b24;border-radius:6px;padding:6px 10px;font-style:normal}
-.browser .pg{width:16px;height:16px;border-radius:4px;background:url(../images/paste-guard-icon.png) center/cover}
+.browser .pg{width:16px;height:16px;border-radius:4px;background:url(images/paste-guard-icon.png) center/cover}
 .browser .page{padding:16px;display:grid;gap:10px;position:relative;min-height:220px}
 .browser .msg{height:10px;border-radius:5px;background:#1a2631}
 .browser .msg.s{width:60%}.browser .msg.m{width:80%}
