@@ -2,12 +2,13 @@
 // The fine-tuned DistilBERT model (models/pii-distilbert-v5) runs in the
 // visitor's browser with transformers.js, then checksum and format rules
 // double-check it. Nothing is sent to a server.
-import { AutoTokenizer, AutoModelForTokenClassification, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+// transformers.js is loaded only when the model is, so the rules keep working when
+// the CDN is blocked or offline. (extension/build.py drops the TF_ lines.)
+const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+const TF_MODELS = new URL('models/', import.meta.url).href;
+let Tensor;
 import { parseRule, ruleSpans, isAllowed } from './english-rules.js?v=pt2';
 
-env.allowRemoteModels = false;
-env.allowLocalModels = true;
-env.localModelPath = new URL('models/', import.meta.url).href;
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
 // reads them in short windows (see benchmarks/compare.md), so pack about 126 pieces.
@@ -456,6 +457,11 @@ export function load(onProgress = () => {}) {
     }
   };
   loading = (async () => {
+    const { AutoTokenizer, AutoModelForTokenClassification, env, Tensor: T } = await import(TF_URL);
+    Tensor = T;
+    env.allowRemoteModels = false;
+    env.allowLocalModels = true;
+    env.localModelPath = TF_MODELS;
     tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback });
     model = await AutoModelForTokenClassification.from_pretrained(MODEL_ID, { dtype: 'q8', device: 'wasm', progress_callback });
     id2label = model.config.id2label;

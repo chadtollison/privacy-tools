@@ -97,6 +97,20 @@ async function main() {
   expect(await page.$('paste-guard-dialog'), 'paste guard: dialog on a paste with personal data');
   noErrors('paste guard');
 
+  // With the model's CDN blocked, the rules must still run and say so.
+  const off = await browser.newContext();
+  await off.route(/cdn\.jsdelivr\.net|huggingface\.co/, (r) => r.abort());
+  const op = await off.newPage();
+  op.on('pageerror', (e) => errors.push(e.message));
+  errors.length = 0;
+  await op.goto(BASE + 'prompt-shield/');
+  await op.waitForSelector('.status.error', { timeout: 30000 }).catch(() => {});
+  await op.waitForTimeout(300);
+  const offSafe = await op.$eval('#safe', (e) => e.innerText);
+  expect(await op.$('.status.error') && !/maria\.lopez@|4111 1111/.test(offSafe) && /<EMAIL_1>/.test(offSafe), 'offline: rules still hide email and card, status says the model is off');
+  noErrors('offline');
+  await off.close();
+
   await browser.close();
   server.close();
   console.log(failures.length ? `\n${failures.length} check(s) failed` : '\nAll browser checks passed');

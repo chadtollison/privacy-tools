@@ -2,13 +2,12 @@
 // visitor's browser with transformers.js, so no server (and no cost) is needed.
 // The model files live in models/pii-distilbert-v5 (built by the GitHub Action
 // in .github/workflows/build-pii-model.yml).
-import { AutoTokenizer, AutoModelForTokenClassification, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+// transformers.js loads with the model, so the page still works when the CDN is blocked.
+const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+let Tensor;
 
 import { parseRule, ruleSpans, isAllowed } from './english-rules.js?v=2026-11-28a';
 
-env.allowRemoteModels = false;
-env.allowLocalModels = true;
-env.localModelPath = new URL('models/', import.meta.url).href;
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
 // reads them in short windows (see benchmarks/compare.md), so pack about 126 pieces.
@@ -636,6 +635,11 @@ render();
     }
   };
   try {
+    const { AutoTokenizer, AutoModelForTokenClassification, env, Tensor: T } = await import(TF_URL);
+    Tensor = T;
+    env.allowRemoteModels = false;
+    env.allowLocalModels = true;
+    env.localModelPath = new URL('models/', import.meta.url).href;
     tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback });
     model = await AutoModelForTokenClassification.from_pretrained(MODEL_ID, { dtype: 'q8', device: 'wasm', progress_callback });
     id2label = model.config.id2label;
@@ -646,7 +650,7 @@ render();
   } catch (e) {
     console.error(e);
     statusEl.classList.add('error');
-    statusText.textContent = "Sorry, the model couldn't load in this browser. Try a recent Chrome, Edge, Firefox or Safari.";
+    statusText.textContent = "The model couldn't load (offline, blocked, or an older browser), so only the built-in rules are running.";
   }
 })();
 

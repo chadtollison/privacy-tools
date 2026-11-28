@@ -128,6 +128,9 @@ function isAllowed(value, rules) {
 // The fine-tuned DistilBERT model (models/pii-distilbert-v5) runs in the
 // visitor's browser with transformers.js, then checksum and format rules
 // double-check it. Nothing is sent to a server.
+// transformers.js is loaded only when the model is, so the rules keep working when
+// the CDN is blocked or offline. (extension/build.py drops the TF_ lines.)
+let Tensor;
 
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
@@ -576,6 +579,11 @@ function load(onProgress = () => {}) {
     }
   };
   loading = (async () => {
+    const { AutoTokenizer, AutoModelForTokenClassification, env, Tensor: T } = await import(TF_URL);
+    Tensor = T;
+    env.allowRemoteModels = false;
+    env.allowLocalModels = true;
+    env.localModelPath = TF_MODELS;
     tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback });
     model = await AutoModelForTokenClassification.from_pretrained(MODEL_ID, { dtype: 'q8', device: 'wasm', progress_callback });
     id2label = model.config.id2label;
