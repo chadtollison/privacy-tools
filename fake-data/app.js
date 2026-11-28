@@ -1,5 +1,5 @@
 // Fake Data: swap personal data in CSV, JSON or text for consistent stand-ins.
-import { detect, fakeFor, typeInfo, esc } from '../engine.js?v=pt2';
+import { detect, fakeUnique, setFakeSeed, typeInfo, esc } from '../engine.js?v=pt2';
 import { $, loadModel, copy, download } from '../ui.js?v=pt2';
 
 const SAMPLES = [
@@ -21,6 +21,11 @@ const HINTS = [[/^(full_?)?name$|first_?name|last_?name|customer$|contact$|perso
   [/ssn|social/i, 'SSN'], [/card|^cc$|pan$/i, 'CREDIT_CARD'], [/iban/i, 'IBAN'], [/(^|_)ip(_|$)|ip_?addr/i, 'IP_ADDRESS'], [/address|street/i, 'ADDRESS'],
   [/dob|birth/i, 'DATE_OF_BIRTH'], [/user_?name|login/i, 'USERNAME'], [/passw/i, 'PASSWORD'], [/passport/i, 'PASSPORT']];
 const hintFor = (name) => (HINTS.find(([re]) => re.test(name || '')) || [])[1];
+// Column types you can pick in the table header. "Find inside" lets the detector read the cells;
+// "Keep" leaves the column as it is.
+const COL_TYPES = [['', 'Find inside'], ['KEEP', 'Keep as is'], ['PERSON', 'Name'], ['EMAIL', 'Email'], ['PHONE', 'Phone'], ['ADDRESS', 'Address'],
+  ['DATE_OF_BIRTH', 'Date'], ['SSN', 'SSN'], ['CREDIT_CARD', 'Card number'], ['IBAN', 'IBAN'], ['IP_ADDRESS', 'IP address'], ['USERNAME', 'Username'], ['ID_NUMBER', 'ID number']];
+const overrides = new Map();   // column name -> type the user picked
 
 const input = $('data-in'), outBox = $('data-out');
 let engine = 'model', ready = false, output = '', kind = 'csv', runId = 0;
@@ -61,9 +66,31 @@ async function swapTexts(values) {
   }
   return out;
 }
+const used = new Map();   // fake -> real, so two different people never get the same stand-in
 function record(real, type) {
-  const fake = fakeFor({ type, text: real });
-  if (!swaps.has(real)) swaps.set(real, { fake, type });
+  if (swaps.has(real)) return swaps.get(real).fake;      // the same value always gets the same stand-in
+  // "Sarah" after "Sarah Johnson" becomes the first name of Sarah Johnson's stand-in, so the text still reads right.
+  if (/PERSON|NAME/.test(type) && !/\s/.test(real.trim())) {
+    for (const [r, { fake: f, type: t }] of swaps) {
+      if (!/PERSON|NAME/.test(t) || !/\s/.test(r)) continue;
+      const rp = r.split(/\s+/), fp = f.split(/\s+/);
+      if (rp[0] === real.trim()) { swaps.set(real, { fake: fp[0], type }); return fp[0]; }
+      if (rp[rp.length - 1] === real.trim()) { swaps.set(real, { fake: fp[fp.length - 1], type }); return fp[fp.length - 1]; }
+    }
+  }
+  // An email that belongs to a swapped person gets an address made from that person's stand-in.
+  if (/EMAIL/.test(type)) {
+    const local = real.split('@')[0].toLowerCase();
+    for (const [r, { fake: f, type: t }] of swaps) {
+      if (!/PERSON|NAME/.test(t) || !/\s/.test(r)) continue;
+      if (r.toLowerCase().split(/\s+/).filter((p) => p.length > 2).every((p) => local.includes(p))) {
+        const cand = `${f.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/\s+/g, '.')}@example.com`;
+        if (!used.has(cand)) { used.set(cand, real); swaps.set(real, { fake: cand, type }); return cand; }
+      }
+    }
+  }
+  const fake = fakeUnique({ type, text: real }, used);
+  swaps.set(real, { fake, type });
   return fake;
 }
 const wholeCell = (v, type) => { if (!v.trim()) return { text: v, marks: [] }; const f = record(v, type); return { text: f, marks: [[0, f.length, type]] }; };
@@ -71,9 +98,13 @@ const markHtml = ({ text, marks }) => { let h = '', p = 0; for (const [a, b, t] 
 
 async function run() {
   const id = ++runId, src = input.value, t0 = performance.now();
-  swaps.clear();
+  swaps.clear(); used.clear();
   const trimmed = src.trim();
-  kind = /^[[{]/.test(trimmed) ? 'json' : (src.split('\n')[0].split(',').length > 2 ? 'csv' : 'text');
+  // CSV: a header of short cells, 2+ columns, and the next few lines with the same number of columns.
+  const cols = (l) => l.replace(/"[^"]*"/g, '""').split(',');
+  const head5 = src.replace(/\n+$/, '').split('\n').slice(0, 5), hc = cols(head5[0] || '');
+  const csvLike = hc.length >= 2 && hc.every((c) => c.trim().length <= 40) && head5.every((l) => cols(l).length === hc.length);
+  kind = /^[[{]/.test(trimmed) ? 'json' : csvLike ? 'csv' : 'text';
   $('kind').textContent = { csv: 'CSV', json: 'JSON', text: 'Text' }[kind];
   try {
     if (!trimmed) { output = ''; outBox.innerHTML = ''; }
@@ -89,11 +120,12 @@ async function run() {
 
 async function doCsv(src) {
   const rows = parseCsv(src.replace(/\n+$/, '')); const head = rows[0] || [];
-  const hints = head.map(hintFor), body = rows.slice(1);
+  const hints = head.map((h, j) => (overrides.has(h) ? overrides.get(h) : hintFor(h)) || null), body = rows.slice(1);
   const free = []; const where = [];
   body.forEach((r, i) => r.forEach((v, j) => { if (!hints[j] && v.trim()) { free.push(v); where.push([i, j]); } }));
+  const cellFor = (v, j) => hints[j] === 'KEEP' ? { text: v, marks: [] } : wholeCell(v, hints[j]);
   const swapped = await swapTexts(free);
-  const cells = body.map((r) => r.map((v, j) => hints[j] ? wholeCell(v, hints[j]) : { text: v, marks: [] }));
+  const cells = body.map((r) => r.map((v, j) => hints[j] ? cellFor(v, j) : { text: v, marks: [] }));
   where.forEach(([i, j], k) => { cells[i][j] = swapped[k]; });
   // Make a row's fake email match its fake name, so the row reads like one person.
   const nameCol = hints.indexOf('PERSON'), mailCol = hints.indexOf('EMAIL');
@@ -101,11 +133,13 @@ async function doCsv(src) {
     const real = body[i][mailCol], name = r[nameCol].text;
     if (!real?.trim() || !name.trim()) return;
     const fake = `${name.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/\s+/g, '.')}@example.com`;
+    if (used.has(fake) && used.get(fake) !== real) return;   // two people with one email would be wrong; keep the unique one
+    used.set(fake, real);
     swaps.set(real, { fake, type: 'EMAIL' });
     r[mailCol] = { text: fake, marks: [[0, fake.length, 'EMAIL']] };
   });
   output = [head.map(csvCell).join(','), ...cells.map((r) => r.map((c) => csvCell(c.text)).join(','))].join('\n') + '\n';
-  outBox.innerHTML = `<table class="ctable"><thead><tr>${head.map((h, j) => `<th>${esc(h)}${hints[j] ? ` <span style="color:var(--tone)">· ${esc(typeInfo(hints[j]).name)}</span>` : ''}</th>`).join('')}</tr></thead><tbody>${cells.slice(0, 300).map((r) => `<tr>${r.map((c) => `<td>${markHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  outBox.innerHTML = `<table class="ctable"><thead><tr>${head.map((h, j) => `<th>${esc(h)}<select class="col-type" data-col="${esc(h)}" aria-label="What's in ${esc(h)}">${COL_TYPES.map(([v, n]) => `<option value="${v}"${(hints[j] || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${cells.slice(0, 300).map((r) => `<tr>${r.map((c) => `<td>${markHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   $('in-count').textContent = `${body.length} row${body.length === 1 ? '' : 's'}`;
 }
 
@@ -139,6 +173,12 @@ document.querySelectorAll('[data-engine]').forEach((b) => b.addEventListener('cl
 }));
 $('file-in').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; input.value = await f.text(); fileName = f.name.replace(/\.[^.]+$/, '') + '.fake'; run(); });
 $('copy-out').addEventListener('click', (e) => copy(e.target, () => output));
+outBox.addEventListener('change', (e) => { const sel = e.target.closest('.col-type'); if (!sel) return; overrides.set(sel.dataset.col, sel.value); run(); });
+// Same seed, same fakes (good for repeatable test data); Shuffle picks a new set.
+const seedIn = $('seed');
+const applySeed = () => { setFakeSeed(seedIn.value.trim()); run(); };
+seedIn.addEventListener('change', applySeed);
+$('shuffle').addEventListener('click', () => { seedIn.value = Math.random().toString(36).slice(2, 8); applySeed(); });
 $('download').addEventListener('click', () => download(`${fileName}.${kind === 'text' ? 'txt' : kind}`, output));
 
 input.value = SAMPLES[0];

@@ -303,3 +303,8 @@ tr.detail td{background:#0b1118}
 .hit-lines .ln{min-width:4ch;text-align:right;color:var(--muted)}
 .hit-lines code{white-space:pre-wrap}
 .ghost-btn.small{padding:5px 10px;font-size:.78rem}
+
+/* Fake Data: seed and per-column type pickers */
+.seed{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;color:var(--muted)}
+.seed input{background:#0b1118;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 8px;font:inherit;font-size:.82rem;width:9ch}
+.ctable th .col-type{display:block;margin-top:4px;background:#0b1118;color:var(--tone);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:.7rem;padding:2px 4px;max-width:100%}

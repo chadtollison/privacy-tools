@@ -103,6 +103,8 @@ const SHAPES = [
   [/PASSWORD/i, /[^\s,;]+(?<![.!?])/g],   // the whole password, symbols included
 ];
 
+const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const personType = () => Object.keys(id2labelTypes).find((t) => /PERSON|NAME|^PER$/i.test(t)) || 'PERSON';
 let tokenizer, model, id2label, id2labelTypes = { PERSON: 1, EMAIL: 1, PHONE: 1, SSN: 1, CREDIT_CARD: 1, IBAN: 1, IP_ADDRESS: 1, API_KEY: 1 };
 let userRules = [];
 
@@ -289,6 +291,22 @@ function mergeSpans(text, labeled) {
       }
     }
   }
+  // Names the model missed but the text gives away: "Sarah Johnson" next to
+  // sarah.johnson@..., and every other mention of a name already found.
+  const addName = (a, b, why) => { if (!spans.some((x) => x.start < b && x.end > a)) spans.push({ type: personType(), start: a, end: b, scores: [1], rule: 'found', why }); };
+  const reEsc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const e of spans.filter((x) => /EMAIL/i.test(x.type))) {
+    const parts = text.slice(e.start, e.end).split('@')[0].split(/[._-]+/).filter((p) => /^\p{L}{2,}$/u.test(p));
+    if (parts.length < 2 || parts.length > 3) continue;
+    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}])${parts.map(reEsc).join('\\s+')}(?![\\p{L}])`, 'giu'))) {
+      if (/^\p{Lu}/u.test(m[0]) && m[0].split(/\s+/).every((w) => /^\p{Lu}/u.test(w))) addName(m.index, m.index + m[0].length, 'the same name as in an email address');
+    }
+  }
+  for (const e of spans.filter((x) => /PERSON|NAME/i.test(x.type) && !x.rule && avg(x.scores) >= 0.5)) {
+    const name = text.slice(e.start, e.end);
+    if (name.length < 3 || !/^\p{Lu}/u.test(name)) continue;
+    for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(name)}(?![\\p{L}\\p{N}])`, 'gu'))) addName(m.index, m.index + name.length, 'the same name found elsewhere in the text');
+  }
   // Your own rules win where they overlap what the model or the rules found.
   for (const c of ruleSpans(text, userRules)) {
     const hits = spans.filter((s) => s.start < c.end && s.end > c.start);
@@ -329,29 +347,69 @@ function mergeSpans(text, labeled) {
   }).filter((sp) => !isAllowed(sp.text, userRules));
 }
 
-const hash = (str) => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+let fakeSeed = '';
+const hash = (str) => { let h = 2166136261; for (const c of fakeSeed + str) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const pick = (arr, h) => arr[h % arr.length];
-const FAKE_FIRST = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Jamie', 'Avery', 'Quinn', 'Rowan', 'Drew', 'Skyler'];
-const FAKE_LAST = ['Rivera', 'Brooks', 'Hayes', 'Bennett', 'Foster', 'Reed', 'Parker', 'Ellis', 'Morgan', 'Price', 'Shaw', 'Lane'];
-const TEST_CARDS = ['4111 1111 1111 1111', '5500 0000 0000 0004', '3782 822463 10005', '6011 1111 1111 1117'];
+const FAKE_FIRST = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Jamie', 'Avery', 'Quinn', 'Rowan', 'Drew', 'Skyler',
+  'Harper', 'Elliot', 'Reese', 'Parker', 'Sage', 'Logan', 'Emerson', 'Hayden', 'Kendall', 'Blake', 'Cameron', 'Dakota',
+  'Finley', 'Jesse', 'Kai', 'Marlowe', 'Noel', 'Oakley', 'Peyton', 'Remy', 'Sasha', 'Tatum', 'Wren', 'Ari',
+  'Ellis', 'Frankie', 'Greer', 'Indy', 'Jules', 'Lane', 'Micah', 'Nico', 'Phoenix', 'Robin', 'Shay', 'Toby'];
+const FAKE_LAST = ['Rivera', 'Brooks', 'Hayes', 'Bennett', 'Foster', 'Reed', 'Parker', 'Ellis', 'Morgan', 'Price', 'Shaw', 'Lane',
+  'Carter', 'Delgado', 'Fischer', 'Garrison', 'Holloway', 'Ibarra', 'Jensen', 'Kowalski', 'Lindqvist', 'Mercer', 'Navarro', 'Okafor',
+  'Pennington', 'Quintero', 'Rasmussen', 'Sandoval', 'Thornton', 'Underwood', 'Vasquez', 'Whitaker', 'Yamada', 'Zimmerman', 'Abbott', 'Calloway',
+  'Donovan', 'Esposito', 'Fairbanks', 'Gallagher', 'Hendricks', 'Iverson', 'Keller', 'Lowell', 'Montague', 'Nakamura', 'Ostrowski', 'Prescott'];
+const STREETS = ['Maple', 'Cedar', 'Willow', 'Harbor', 'Juniper', 'Lakeview', 'Sycamore', 'Birch', 'Orchard', 'Highland', 'Meadow', 'Ridge', 'Aspen', 'Chestnut', 'Linden', 'Magnolia'];
+const SUFFIX = ['Street', 'Avenue', 'Road', 'Lane', 'Drive', 'Court', 'Way', 'Place'];
+const CITIES = ['Springfield', 'Riverton', 'Fairview', 'Lakewood', 'Georgetown', 'Ashford', 'Brookside', 'Clearwater', 'Kingsport', 'Millbrook'];
+const TEST_CARDS = ['4111 1111 1111 1111', '5500 0000 0000 0004', '3782 822463 10005', '6011 1111 1111 1117', '4012 8888 8888 1881', '5105 1051 0510 5100', '3714 496353 98431', '6011 0009 9013 9424'];
+// Put new digits into the old number's shape, so "(415) 555-0198" stays "(xxx) xxx-xxxx".
+const intoShape = (shape, digits) => { let i = 0; return shape.replace(/\d/g, () => digits[i++] ?? '0'); };
 function fakeFor(s) {
   const t = s.type.toUpperCase(), h = hash(t + '|' + s.text);
   const first = pick(FAKE_FIRST, h), last = pick(FAKE_LAST, h >>> 8);
   if (/USER/.test(t)) return `${first}${last}${h % 100}`.toLowerCase();
   if (/PERSON|NAME|PER$/.test(t)) return s.text.trim().includes(' ') ? `${first} ${last}` : first;
   if (/EMAIL/.test(t)) return `${first}.${last}@example.com`.toLowerCase();
-  if (/PHONE/.test(t)) return `(202) 555-01${String(h % 100).padStart(2, '0')}`;     // 555-0100..0199 are reserved for fiction
-  if (/SSN/.test(t)) return `9${String(h % 100).padStart(2, '0')}-${String((h >>> 7) % 90 + 10)}-${String((h >>> 3) % 9000 + 1000)}`; // SSNs never start with 9
-  if (/CARD|CREDIT/.test(t)) { const c = TEST_CARDS.filter((x) => x.replace(/\D/g, '') !== s.text.replace(/\D/g, '')); return pick(c, h); } // public test card numbers
-  if (/IP/.test(t)) return `203.0.113.${h % 254 + 1}`;                                   // documentation-only range
+  if (/PHONE/.test(t)) {
+    // 555-0100..0199 are reserved for fiction in the US and Canada.
+    const d = s.text.replace(/\D/g, ''), tail = `555${'01' + String(h % 100).padStart(2, '0')}`;
+    const area = String(200 + (h >>> 5) % 700).replace(/^(\d)(\d)/, (m, a, b) => `${a}${b === '1' ? '2' : b}`);
+    if (d.length === 10) return intoShape(s.text, area + tail);
+    if (d.length === 11 && d[0] === '1') return intoShape(s.text, '1' + area + tail);
+    let k = h; return s.text.replace(/\d/g, (c, i) => (i < 3 && s.text.trim().startsWith('+') ? c : String((k = Math.imul(k ^ 7, 16777619) >>> 0) % 10)));
+  }
+  if (/SSN/.test(t)) return intoShape(s.text.replace(/\D/g, '').length === 9 ? s.text : '000-00-0000', `9${String(h % 100).padStart(2, '0')}${String((h >>> 7) % 90 + 10)}${String((h >>> 3) % 9000 + 1000)}`); // SSNs never start with 9
+  if (/CARD|CREDIT/.test(t)) { const c = TEST_CARDS.filter((x) => x.replace(/\D/g, '') !== s.text.replace(/\D/g, '')); const pickd = pick(c, h); return /^\d+$/.test(s.text.trim()) ? pickd.replace(/\D/g, '') : s.text.includes('-') ? pickd.replace(/ /g, '-') : pickd; } // public test card numbers
+  if (/IP/.test(t)) return s.text.includes(':') ? `2001:db8::${(h % 65535).toString(16)}` : `203.0.113.${h % 254 + 1}`;  // documentation-only ranges
+  if (/MAC/.test(t)) return `00:00:5e:00:53:${(h % 256).toString(16).padStart(2, '0')}`.replace(/:/g, s.text.includes('-') ? '-' : ':'); // documentation-only range
   if (/IBAN/.test(t)) return pick(['GB82 WEST 1234 5698 7654 32', 'DE89 3704 0044 0532 0130 00', 'FR14 2004 1010 0505 0001 3M02 606']
     .filter((x) => x.replace(/\s/g, '') !== s.text.replace(/\s/g, '')), h); // published example IBANs
   if (/PASSPORT/.test(t)) return `X${String(h % 1e8).padStart(8, '0')}`;
   if (/DRIVER|LICEN/.test(t)) return `D${String(h % 1e7).padStart(7, '0')}`;
-  if (/DATE|DOB|BIRTH/.test(t)) return `01/01/19${String(h % 50 + 50)}`;
+  if (/DATE|DOB|BIRTH/.test(t)) {
+    // Keep the format: 04/12/1985 -> 09/23/1971, 1985-04-12 -> 1971-09-23, March 3, 1990 -> July 19, 1968.
+    const y = 1950 + h % 50, mo = 1 + (h >>> 4) % 12, dd = 1 + (h >>> 9) % 28, p2 = (n) => String(n).padStart(2, '0');
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    let m;
+    if ((m = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/.exec(s.text))) return `${y}${m[2]}${p2(mo)}${m[2]}${p2(dd)}`;
+    if ((m = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/.exec(s.text))) return `${p2(+m[1] > 12 ? dd : mo)}${m[2]}${p2(+m[1] > 12 ? mo : dd)}${m[2]}${m[4].length === 2 ? String(y).slice(2) : y}`;
+    if (/[A-Za-z]/.test(s.text)) return /^\d/.test(s.text) ? `${dd} ${MONTHS[mo - 1]} ${y}` : `${MONTHS[mo - 1]} ${dd}, ${y}`;
+    return `${p2(mo)}/${p2(dd)}/${y}`;
+  }
   if (/PASSWORD/.test(t)) return '••••••••';
-  if (/ID_NUMBER/.test(t)) return `ID-${String(h % 1e8).padStart(8, '0')}`;
-  if (/ADDRESS|LOC/.test(t)) return `${h % 900 + 100} Example Street`;
+  if (/PRIVATE_KEY/.test(t)) return '-----BEGIN PRIVATE KEY-----\n(removed)\n-----END PRIVATE KEY-----';
+  if (/PROFILE|URL/.test(t)) return `https://example.com/@${first}${last}`.toLowerCase();
+  if (/ID_NUMBER/.test(t)) { let k = h; return s.text.replace(/\d/g, () => String((k = Math.imul(k ^ 9, 16777619) >>> 0) % 10)); }
+  if (/ADDRESS|LOC/.test(t)) {
+    const street = `${h % 9000 + 100} ${pick(STREETS, h >>> 3)} ${pick(SUFFIX, h >>> 7)}`;
+    if (/\d/.test(s.text) || /\b(st|street|ave|avenue|rd|road|lane|ln|dr|drive|way|blvd)\b/i.test(s.text)) {
+      // Keep the extra parts the original had: ", City", ", ST 12345".
+      const parts = s.text.split(/,\s*/);
+      const rest = parts.slice(1).map((p, i) => (/\d{5}/.test(p) ? p.replace(/[A-Z]{2}/, 'ZZ').replace(/\d{5}(-\d{4})?/, String(10000 + h % 89999)) : i === 0 ? pick(CITIES, h >>> 11) : p.replace(/\p{L}+/gu, () => pick(CITIES, h >>> 13))));
+      return [street, ...rest].join(', ');
+    }
+    return pick(CITIES, h >>> 11);   // a place name on its own ("Denver") becomes another place name
+  }
   if (/API/.test(t)) return `sk_example_${(h.toString(16) + (h >>> 5).toString(16)).padEnd(16, '0')}`;
   // Anything else keeps its shape: digits become other digits, letters other letters.
   let k = h;
@@ -363,8 +421,20 @@ function fakeFor(s) {
   });
 }
 
+// A stand-in that no other real value in `used` (fake -> real) already has, so two
+// different people never collapse into one fake person.
+function fakeUnique(s, used) {
+  for (let salt = 0; salt < 60; salt++) {
+    const f = fakeFor(salt ? { type: s.type, text: `${s.text}#${salt}` } : s);
+    const owner = used.get(f);
+    if ((owner === undefined || owner === s.text) && f !== s.text) { used.set(f, s.text); return f; }
+  }
+  return fakeFor(s);
+}
+const setFakeSeed = (seed) => { fakeSeed = seed ? `${seed}|` : ''; };
+
 // ---------- public API ----------
-export { typeInfo, tokName, fakeFor, luhn, ibanOk, ssnOk, parseRule };
+export { typeInfo, tokName, fakeFor, fakeUnique, setFakeSeed, luhn, ibanOk, ssnOk, parseRule };
 export const isReady = () => !!model;
 
 // Rules only, synchronous: for places that must decide right away (a paste handler).
