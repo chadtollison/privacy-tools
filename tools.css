@@ -279,3 +279,27 @@ label.drop{display:block}
 .only-changed{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-right:4px;cursor:pointer}
 .log-out .ln{display:inline-block;min-width:4ch;margin-right:12px;color:var(--muted);opacity:.6;text-align:right;user-select:none}
 .pane-head .only-changed{font-weight:400}
+
+/* Leak Scanner: GitHub form, grade, what wasn't checked, line details */
+.gh-form{margin:14px 0 0;display:grid;gap:6px}
+.gh-form label{font-weight:700;font-size:.9rem}
+.gh-form div{display:flex;gap:8px;flex-wrap:wrap}
+.gh-form input{flex:1;min-width:220px;background:#0b1118;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;font-size:.9rem}
+.gh-form input:focus{outline:none;border-color:var(--tone)}
+.grade{display:flex;align-items:center;gap:16px;margin:18px 0 4px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.grade b{font-size:2.4rem;line-height:1;width:56px;height:56px;display:grid;place-items:center;border-radius:12px;background:#22303c;color:#fff}
+.grade.g-A b{background:#2f8f6a}.grade.g-B b{background:#5c9a54}.grade.g-C b{background:#c9932f}.grade.g-D b{background:#d06a3a}.grade.g-F b{background:#d8475d}
+.grade span{color:var(--muted);font-size:.9rem}.grade strong{display:block;color:var(--text);font-size:1rem}
+.unchecked{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:.84rem;color:var(--muted)}
+.unchecked li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+.unchecked li.warn{border-color:#8a6a2b;background:rgba(240,183,90,.08);color:var(--text)}
+.file-row{cursor:pointer}.file-row:hover td{background:rgba(255,255,255,.02)}
+.file-row .caret{display:inline-block;margin-right:6px;color:var(--muted);transition:transform .15s ease}
+.file-row.open .caret{transform:rotate(90deg)}
+tr.detail td{background:#0b1118}
+.detail-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px;font-size:.82rem;color:var(--muted)}
+.hit-lines{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.82rem}
+.hit-lines li{display:flex;gap:10px;align-items:baseline;overflow-wrap:anywhere}
+.hit-lines .ln{min-width:4ch;text-align:right;color:var(--muted)}
+.hit-lines code{white-space:pre-wrap}
+.ghost-btn.small{padding:5px 10px;font-size:.78rem}

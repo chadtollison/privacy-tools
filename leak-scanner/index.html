@@ -41,8 +41,8 @@
     </section>
 
     <section class="bench-area" id="scan">
-      <div class="section-title"><b>01</b><h2>Scan a folder</h2></div>
-      <p class="sub">Pick a folder or drop files. Text files of any kind are read in this tab (code, logs, CSV, JSON, SQL dumps, config); images, archives and anything over 10 MB are skipped.</p>
+      <div class="section-title"><b>01</b><h2>Scan a folder, a zip or a GitHub repo</h2></div>
+      <p class="sub">Text files of any kind are read in this tab (code, logs, CSV, JSON, SQL dumps, config), including the ones inside .zip files. Images and other binary files aren't read, and anything over 10 MB is listed as not checked, so "nothing found" never hides what wasn't looked at.</p>
       <div id="status" class="status" role="status" aria-live="polite">
         <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
       </div>
@@ -59,8 +59,14 @@
         <input id="folder-in" type="file" webkitdirectory multiple hidden>
         <input id="files-in" type="file" multiple hidden>
       </label>
+      <form class="gh-form" id="gh-form">
+        <label for="gh-repo">Or scan a public GitHub repo</label>
+        <div><input id="gh-repo" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="owner/repo or https://github.com/owner/repo"><button type="submit" class="try-btn small tone">Scan repo</button></div>
+        <p class="small-note" id="gh-msg">Files come straight from GitHub to this tab. Up to 400 text files.</p>
+      </form>
 
       <div id="results" hidden>
+        <div id="grade" class="grade" hidden></div>
         <div class="statline">
           <div><strong id="s-files">0</strong><span>files scanned</span></div>
           <div><strong id="s-hit">0</strong><span>with personal data</span></div>
@@ -76,6 +82,8 @@
           <button type="button" class="ghost-btn" id="dl-json">JSON</button>
           <span id="scan-status" class="small-note" role="status"></span>
         </div>
+        <ul id="unchecked" class="unchecked" hidden></ul>
+        <p class="small-note">Click a file to see the lines. Values stay hidden unless you choose to show them, and never go into the report.</p>
         <div class="wrap-x"><table class="results"><thead><tr><th>Risk</th><th>File</th><th>Items</th><th>Types</th></tr></thead><tbody id="rows"></tbody></table></div>
       </div>
     </section>
