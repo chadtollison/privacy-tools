@@ -22,7 +22,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Download the model files
         run: |
-          pip install -q "huggingface_hub[cli]"
+          pip install -q "huggingface_hub[cli]<1"
           huggingface-cli download onnx-community/Qwen2.5-0.5B-Instruct --include "*.json" "onnx/model_q4.onnx" --local-dir hf/onnx-community/Qwen2.5-0.5B-Instruct
       - name: Load the model and chat with it
         run: node tests/chat-model.cjs
