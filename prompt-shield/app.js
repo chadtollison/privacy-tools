@@ -238,3 +238,9 @@ if (saved && saved.prompt) {
 $('new-chat').addEventListener('click', () => { try { sessionStorage.removeItem(SAVE); } catch { /* storage off */ } });
 update().then(() => { if (answer.value) renderAnswer(); });
 loadModel($('status'), { onReady: () => { ready = true; update(); } });
+
+// Deep link from the portfolio's "Try a 60-second demo": start the walkthrough right away.
+if (location.hash === '#demo') {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* keep the hash */ }
+  setTimeout(() => $('try').click(), 600);
+}
