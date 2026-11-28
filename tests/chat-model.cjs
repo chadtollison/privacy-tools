@@ -36,6 +36,9 @@ const server = http.createServer((req, res) => {
   const waitFor = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await page.evaluate(fn)) return; await page.waitForTimeout(1500); } throw new Error('timed out waiting'); };
   await page.goto(BASE + 'ai-chat/');
   await page.waitForSelector('.status.ready', { timeout: 300000 });
+  console.log('in-page fetch:', await page.evaluate(async () => { try { const r = await fetch('https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/main/config.json'); return `${r.status} ${r.url}`; } catch (e) { return 'ERR ' + e.message; } }));
+  page.on('response', (r) => { if (/huggingface|hf\.co/.test(r.url()) && r.status() >= 300) console.log('HF response', r.status(), r.url().slice(0, 160)); });
+  page.on('requestfailed', (r) => console.log('request failed', r.url().slice(0, 160), r.failure()?.errorText));
   await page.click('[data-brain="local"]');
   const t0 = Date.now();
   await page.click('#load-local');
