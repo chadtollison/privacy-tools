@@ -37,9 +37,9 @@
       <div class="art reactive" data-glow aria-hidden="true">
         <div class="bar3"><i></i><i></i><i></i></div>
         <div class="chat">
-          <div class="bubble me"><small>YOU</small>Write a refund note to <span class="sw" data-to="PERSON_1">Maria Lopez</span> at <span class="sw" data-to="EMAIL_1" style="--d:.3s">maria@lopez.co</span>. Card <span class="sw" data-to="CARD_1" style="--d:.6s">4111 1111 1111 1111</span>.</div>
+          <div class="bubble me"><small>YOU</small>Write a refund note to <span class="sw" data-to="NAME_1">Maria Lopez</span> at <span class="sw" data-to="EMAIL_1" style="--d:.3s">maria@lopez.co</span>. Card <span class="sw" data-to="CARD_1" style="--d:.6s">4111 1111 1111 1111</span>.</div>
           <div class="shield-line"><i>✓</i>PROMPT SHIELD · ON YOUR DEVICE</div>
-          <div class="bubble ai"><small>AI SEES PLACEHOLDERS, YOU GET</small>Hi <span class="sw soft" data-to="Maria" style="--d:1.2s"><span class="tok">&lt;PERSON_1&gt;</span></span>, your refund to the card <span class="sw soft" data-to="…1111" style="--d:1.5s"><span class="tok">&lt;CARD_1&gt;</span></span> is complete.</div>
+          <div class="bubble ai"><small>AI SEES PLACEHOLDERS, YOU GET</small>Hi <span class="sw soft" data-to="Maria" style="--d:1.2s"><span class="tok">&lt;NAME_1&gt;</span></span>, your refund to the card <span class="sw soft" data-to="…1111" style="--d:1.5s"><span class="tok">&lt;CARD_1&gt;</span></span> is complete.</div>
         </div>
       </div>
     </section>
@@ -59,8 +59,13 @@
           <button type="button" data-engine="model" aria-pressed="true">AI model + rules</button>
           <button type="button" data-engine="fast" aria-pressed="false">Rules only</button>
         </div>
-        <span id="engine-note" class="small-note">The model catches names and addresses; rules catch emails, phones, cards, SSNs, IBANs and keys.</span>
+        <span>Hide as</span>
+        <div class="toggle" role="group" aria-label="Hide as">
+          <button type="button" data-style="token" aria-pressed="true">&lt;NAME_1&gt; placeholders</button>
+          <button type="button" data-style="fake" aria-pressed="false">Realistic stand-ins</button>
+        </div>
       </div>
+      <p class="small-note engine-tip">Stand-ins swap <b>Maria Lopez</b> for someone like <b>Jordan Brooks</b>, so the AI writes a natural answer, and you still get the real names back. Click anything hidden to keep it, or select text in your prompt to hide it.</p>
 
       <div class="panes">
         <div class="pane">
@@ -68,6 +73,7 @@
             <div class="samples"><button type="button" data-sample="0">Refund email</button><button type="button" data-sample="1">HR question</button><button type="button" data-sample="2">Code question</button></div>
           </div>
           <textarea id="prompt" spellcheck="false" placeholder="Type or paste a prompt with real names, emails, numbers..."></textarea>
+          <button type="button" id="hide-sel" class="hide-sel" hidden>Hide selection</button>
           <div class="pane-foot"><span id="found-line">Nothing hidden yet</span><button type="button" id="new-chat" class="link-btn">New conversation</button></div>
         </div>
         <div class="pane">
@@ -75,19 +81,22 @@
             <div class="open-in"><button type="button" id="copy-safe">Copy</button><button type="button" data-open="https://chatgpt.com/">Copy + open ChatGPT</button><button type="button" data-open="https://claude.ai/new">Claude</button><button type="button" data-open="https://gemini.google.com/app">Gemini</button></div>
           </div>
           <div id="safe" class="out-box" aria-live="polite"></div>
+          <div class="pane-foot safe-foot"><div id="safe-legend" class="legend"></div><div id="kept" class="kept"></div></div>
         </div>
       </div>
 
       <div class="panes" style="margin-top:18px">
         <div class="pane">
-          <div class="pane-head"><label for="answer"><span class="step-n">3</span>Paste the AI's answer</label></div>
-          <textarea id="answer" spellcheck="false" placeholder="Paste what the AI wrote back. Placeholders like <PERSON_1> are swapped for the real values."></textarea>
+          <div class="pane-head"><label for="answer"><span class="step-n">3</span>Paste the AI's answer</label>
+            <div class="open-in"><button type="button" id="paste-answer">Paste from clipboard</button></div></div>
+          <textarea id="answer" spellcheck="false" placeholder="Paste what the AI wrote back. Placeholders like <NAME_1>, or the stand-in names, are swapped for the real values."></textarea>
         </div>
         <div class="pane">
           <div class="pane-head"><span class="pane-label"><span class="step-n">4</span>The answer, with real values</span>
             <div class="open-in"><button type="button" id="copy-real">Copy</button></div>
           </div>
           <div id="real" class="out-box" aria-live="polite"></div>
+          <div class="pane-foot"><span id="restored-line"></span></div>
         </div>
       </div>
 

@@ -249,3 +249,21 @@ label.drop{display:block}
 @media (max-width:980px){.core{grid-template-columns:1fr}.bento{grid-template-columns:1fr 1fr}.tcard,.tcard.wide{grid-column:span 1}.tcard.last{grid-column:1/-1}}
 @media (max-width:640px){.bento,.principles{grid-template-columns:1fr}.tcard.last{grid-column:auto}.home-hero{padding-top:48px!important}}
 .mini .toastm em{white-space:nowrap;display:inline-block;margin-top:4px}
+
+/* Prompt Shield: hidden items are buttons (click to keep), stand-ins, selection hiding */
+.out-box .hid{all:unset;cursor:pointer;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;color:var(--c,var(--tone));background:color-mix(in srgb,var(--c,var(--tone)) 13%,transparent);border:1px solid color-mix(in srgb,var(--c,var(--tone)) 40%,transparent);border-radius:5px;padding:0 4px;transition:background .15s ease,text-decoration-color .15s ease}
+.out-box .hid.fake{font-family:inherit;font-size:inherit;color:var(--text)}
+.out-box .hid:hover,.out-box .hid:focus-visible{background:color-mix(in srgb,var(--c,var(--tone)) 26%,transparent);text-decoration:line-through;text-decoration-color:var(--c,var(--tone))}
+.engine-tip{margin:-4px 0 14px}
+.engine-tip b{color:var(--text);font-weight:700}
+.safe-foot{flex-wrap:wrap;gap:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.kept{font-size:.78rem;color:var(--muted)}
+.kept-chip{all:unset;cursor:pointer;margin-left:6px;border:1px dashed var(--line);border-radius:99px;padding:1px 8px;color:var(--text)}
+.kept-chip:hover{border-color:var(--tone);color:var(--tone)}
+.pane{position:relative}
+.hide-sel{position:absolute;right:12px;bottom:46px;z-index:2;border:1px solid var(--tone);background:color-mix(in srgb,var(--tone) 18%,#0b1118);color:var(--text);border-radius:8px;padding:5px 10px;font-size:.78rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.pane.nudge{animation:nudge 1.2s ease 2}
+@keyframes nudge{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 55%,transparent)}}
+@media (prefers-reduced-motion:reduce){.pane.nudge{animation:none;outline:2px solid var(--tone)}}
+.safe-foot .legend{margin:0}
