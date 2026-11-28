@@ -23,10 +23,23 @@ Plain static files served free by GitHub Pages from the `main` branch root. No b
 - one folder per tool (`prompt-shield/`, `log-scrubber/`, `leak-scanner/`, `fake-data/`, `paste-guard/`, `pii/`)
 - `extension/` Paste Guard source; `python extension/build.py` bundles the rules from `engine.js` into `extension/detector.js` and zips it to `paste-guard/paste-guard.zip`
 - `benchmarks/` benchmark results on public datasets (strict coverage scores, with Presidio and spaCy run on the same texts)
-- `scrubpii/` package docs; the package source lives in [chadtollison.github.io/scrubpii](https://github.com/chadtollison/chadtollison.github.io/tree/main/scrubpii)
+- `scrubpii/` the package's docs page
+- `python/` the scrubpii Python package (`pip install scrubpii`), and `python/alias/chad-pii` (the old name, kept as an alias)
+- `training/` how the model was trained, quantized and benchmarked (`compare.py` writes `benchmarks/`)
+- `models/pii-distilbert-v5/` the 8-bit model the browser tools and the package tests use
 
 ## Tests
 - `node --test tests/*.test.mjs` runs the rules against `tests/fixtures/rules.json` (the same file the Python package tests against, so the two can't drift) and checks the Paste Guard bundle.
 - `node tests/smoke.cjs` (needs Playwright) opens every tool in Chromium, uses it like a visitor would with the model loaded, and checks the offline fallback.
 
-Both run on every push in `.github/workflows/test.yml`.
+Both run on every push in `.github/workflows/test.yml`. `python/tests` (including the same `tests/fixtures/rules.json`) runs in `package.yml`.
+
+## Workflows
+| Workflow | When | What |
+| --- | --- | --- |
+| `test.yml` | every push | browser rules, Paste Guard bundle, real-browser pass over every tool |
+| `package.yml` | pushes touching `python/`; manual with "publish" | tests and builds scrubpii; publishes to PyPI (trusted publishing, environment `pypi`) |
+| `alias-package.yml` | manual with "publish" | the `chad-pii` alias on PyPI |
+| `benchmark.yml` | manual | scrubpii vs Microsoft Presidio vs spaCy on ten public test sets; commits `benchmarks/compare.*` |
+| `speed.yml` | manual | install size, start-up time and speed; commits `benchmarks/speed.*` |
+| `train-v5.yml`, `ship-v5.yml` | manual | retrain the model; ship it to `models/` and (with `HF_TOKEN`) to Hugging Face |
