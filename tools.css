@@ -308,3 +308,18 @@ tr.detail td{background:#0b1118}
 .seed{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;color:var(--muted)}
 .seed input{background:#0b1118;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 8px;font:inherit;font-size:.82rem;width:9ch}
 .ctable th .col-type{display:block;margin-top:4px;background:#0b1118;color:var(--tone);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:.7rem;padding:2px 4px;max-width:100%}
+
+/* Phones: scan results as cards instead of a squeezed table; wide tables scroll */
+.keybox{overflow-x:auto}
+@media (max-width:640px){
+  .results thead{display:none}
+  .results,.results tbody{display:block}
+  .results tr.file-row{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+  .results tr.file-row td{border:0;padding:0;min-width:0}
+  .results tr.file-row td.p{overflow-wrap:anywhere}
+  .results tr.file-row td:nth-child(4){grid-column:1/-1}
+  .results tr.detail,.results tr.detail td{display:block}
+  .results tr:not(.file-row):not(.detail) td{display:block}
+  .hit-lines li{flex-direction:column;gap:0}
+  .hit-lines .ln{text-align:left}
+}
