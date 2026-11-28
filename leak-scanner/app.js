@@ -4,8 +4,9 @@
 import { detect, apply, typeInfo, esc } from '../engine.js?v=pt2';
 import { $, loadModel, legend, download } from '../ui.js?v=pt2';
 import { readZip } from './zip.js?v=pt2';
+import { DOC_RE, docText } from './office.js?v=pt2';
 
-const SKIP = /\.(png|jpe?g|gif|webp|ico|pdf|gz|tgz|bz2|xz|7z|rar|onnx|bin|pt|safetensors|parquet|so|dll|exe|woff2?|ttf|otf|eot|mp3|mp4|mov|wav|pyc|class|jar|db|sqlite|DS_Store|lockb)$/i;
+const SKIP = /\.(png|jpe?g|gif|webp|ico|gz|tgz|bz2|xz|7z|rar|onnx|bin|pt|safetensors|parquet|so|dll|exe|woff2?|ttf|otf|eot|mp3|mp4|mov|wav|pyc|class|jar|db|sqlite|DS_Store|lockb)$/i;
 const SKIP_DIR = /(^|\/)(\.git|node_modules|__pycache__|\.venv|venv|dist|build)\//;
 const HIGH = new Set(['SSN', 'CREDIT_CARD', 'IBAN', 'API_KEY', 'PASSWORD', 'PRIVATE_KEY', 'PASSPORT', 'DRIVER_LICENSE', 'ID_NUMBER']);
 const MAX = 10 * 1024 * 1024;
@@ -69,6 +70,13 @@ async function run(entries, label = '') {
         const inner = await readZip(new Blob([await e.bytes()]));
         queue.unshift(...inner.map((z) => ({ name: `${e.name}/${z.name}`, size: z.size, bytes: z.bytes })));
       } catch (err) { skipped.push({ path: e.name, why: `couldn't open the zip (${err.message})` }); }
+      continue;
+    }
+    if (DOC_RE.test(e.name)) {   // Word, Excel, PowerPoint, OpenDocument and PDF: read the words inside
+      if (e.size > MAX * 3) { skipped.push({ path: e.name, why: 'over 30 MB' }); continue; }
+      try { files.push(await scanFile(e.name, await docText(e.name, (await e.bytes()).slice()))); }
+      catch (err) { const m = err.message || String(err); skipped.push({ path: e.name, why: `couldn't read the document (${m === 'not a zip file' ? 'password-protected or damaged?' : m})` }); }
+      if (id !== runId) return;
       continue;
     }
     if (SKIP.test(e.name)) { ignored.push(e.name); continue; }
@@ -152,7 +160,7 @@ $('rows').addEventListener('click', async (e) => {
   if (sc) {
     const path = sc.dataset.path, d = detail.get(path);
     const spans = await detect(d.text, { fast: engine === 'fast' || !ready });
-    download(path.split('/').pop().replace(/(\.[^.]+)?$/, '.scrubbed$1'), apply(d.text, spans, 'label').text);
+    download(DOC_RE.test(path) ? path.split('/').pop().replace(/\.[^.]+$/, '.scrubbed.txt') : path.split('/').pop().replace(/(\.[^.]+)?$/, '.scrubbed$1'), apply(d.text, spans, 'label').text);
     return;
   }
   if (e.target.closest('.show-values')) {

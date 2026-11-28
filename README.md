@@ -8,7 +8,7 @@ Everything runs in the visitor's browser: a fine-tuned DistilBERT model (through
 | --- | --- |
 | [Prompt Shield](https://chadtollison.github.io/privacy-tools/prompt-shield/) | Swaps names, emails, cards and IDs for placeholders or realistic stand-ins before a prompt goes to an AI chat, then puts the real values back into the answer. |
 | [Log Scrubber](https://chadtollison.github.io/privacy-tools/log-scrubber/) | Strips personal data and secrets from log files, with consistent IDs so the story still reads. |
-| [Leak Scanner](https://chadtollison.github.io/privacy-tools/leak-scanner/) | Scans a folder, zip or public GitHub repo for personal data and secrets, grades it, and lists anything it couldn't check. |
+| [Leak Scanner](https://chadtollison.github.io/privacy-tools/leak-scanner/) | Scans a folder, zip or public GitHub repo (code, logs, exports, Word, Excel, PowerPoint and PDF files) for personal data and secrets, grades it, and lists anything it couldn't check. |
 | [Fake Data](https://chadtollison.github.io/privacy-tools/fake-data/) | Turns a production CSV, JSON or text export into realistic test data that keeps its shape. |
 | [Paste Guard](https://chadtollison.github.io/privacy-tools/paste-guard/) | Browser extension for Chrome and Edge (Firefox as a temporary add-on) that warns before you paste personal data into a website. |
 | [Redact me](https://chadtollison.github.io/privacy-tools/pii/) | The original demo: paste text, a PDF or a CSV and see what the model finds. |
