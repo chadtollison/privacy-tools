@@ -28,7 +28,18 @@ const server = http.createServer((req, res) => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const BASE = `http://127.0.0.1:${server.address().port}/privacy-tools/`;
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const ctx = await browser.newContext();
+  // CI downloads the model files with the Hugging Face CLI first (HF_LOCAL) and serves
+  // them to the page from disk, so the test exercises the page and model, not HF's CDN.
+  if (process.env.HF_LOCAL) {
+    await ctx.route(/^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/main\/(.+)$/, (route) => {
+      const [, repo, file] = /^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/main\/([^?]+)/.exec(route.request().url());
+      const f = path.join(process.env.HF_LOCAL, repo, file);
+      if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: 'not found', headers: { 'access-control-allow-origin': '*' } });
+      return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*', 'content-type': f.endsWith('.json') ? 'application/json' : 'application/octet-stream' } });
+    });
+  }
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
@@ -36,7 +47,6 @@ const server = http.createServer((req, res) => {
   const waitFor = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await page.evaluate(fn)) return; await page.waitForTimeout(1500); } throw new Error('timed out waiting'); };
   await page.goto(BASE + 'ai-chat/');
   await page.waitForSelector('.status.ready', { timeout: 300000 });
-  console.log('in-page fetch:', await page.evaluate(async () => { try { const r = await fetch('https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/main/config.json'); return `${r.status} ${r.url}`; } catch (e) { return 'ERR ' + e.message; } }));
   page.on('response', (r) => { if (/huggingface|hf\.co/.test(r.url()) && r.status() >= 300) console.log('HF response', r.status(), r.url().slice(0, 160)); });
   page.on('requestfailed', (r) => console.log('request failed', r.url().slice(0, 160), r.failure()?.errorText));
   await page.click('[data-brain="local"]');

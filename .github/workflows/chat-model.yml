@@ -20,13 +20,13 @@ jobs:
         run: |
           npm i --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
-      - name: Debug Hugging Face access
+      - name: Download the model files
         run: |
-          curl -sS -o /dev/null -w "GET %{http_code}\n" https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/main/tokenizer.json
-          curl -sS -o /dev/null -w "GET+origin %{http_code}\n" -H "Origin: http://127.0.0.1:8080" https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/main/tokenizer.json
-          curl -sS -I -H "Origin: http://127.0.0.1:8080" https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/main/config.json | head -20
+          pip install -q "huggingface_hub[cli]"
+          huggingface-cli download onnx-community/Qwen2.5-0.5B-Instruct --include "*.json" "onnx/model_q4.onnx" --local-dir hf/onnx-community/Qwen2.5-0.5B-Instruct
       - name: Load the model and chat with it
         run: node tests/chat-model.cjs
+        env: { HF_LOCAL: hf }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: chat-model-screenshot, path: chat-model.png, retention-days: 7 }
