@@ -138,7 +138,7 @@ scrubpii.scrub_logs()
 logging.info("charge %s", "4111 1111 1111 1111")   # INFO:root:charge [CREDIT_CARD]</code></pre></div>
 
       <h2 id="scan">Scan folders and buckets</h2>
-      <p>Find where personal data lives in folders, <code>s3://</code> and <code>gs://</code> buckets. Reports (HTML, Markdown or JSON) list files, types and line numbers, never the values. <code>--fail</code> or <code>--fail-on SSN,CREDIT_CARD</code> make it a CI check; there's a ready-made <a href="https://github.com/chadtollison/privacy-tools/tree/main/pii-check">GitHub Action</a>. See <a href="../leak-scanner/">Leak Scanner</a>.</p>
+      <p>Find where personal data lives in folders, <code>s3://</code> and <code>gs://</code> buckets: code, logs, exports, and the words inside Word, Excel, PowerPoint and OpenDocument files (PDFs too with <code>pip install "scrubpii[pdf]"</code>). A file it can't read, like a password-protected document, is listed as not checked. Reports (HTML, Markdown or JSON) list files, types and line numbers, never the values. <code>--fail</code> or <code>--fail-on SSN,CREDIT_CARD</code> make it a CI check; there's a ready-made <a href="https://github.com/chadtollison/privacy-tools/tree/main/pii-check">GitHub Action</a>. See <a href="../leak-scanner/">Leak Scanner</a>.</p>
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>scrubpii scan ./exports s3://acme-logs/ gs://acme-backups --fast --report pii-report.html</code></pre></div>
 
       <h2 id="api">HTTP API</h2>
