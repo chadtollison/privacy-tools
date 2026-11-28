@@ -32,12 +32,14 @@ const server = http.createServer((req, res) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  // waitForFunction with an interval evaluates a string, which the page's CSP (rightly) blocks.
+  const waitFor = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await page.evaluate(fn)) return; await page.waitForTimeout(1500); } throw new Error('timed out waiting'); };
   await page.goto(BASE + 'ai-chat/');
   await page.waitForSelector('.status.ready', { timeout: 300000 });
   await page.click('[data-brain="local"]');
   const t0 = Date.now();
   await page.click('#load-local');
-  await page.waitForFunction(() => /Ready|couldn't/.test(document.querySelector('#local-status').textContent), null, { timeout: 1200000, polling: 2000 });
+  await waitFor(() => /Ready|couldn't/.test(document.querySelector('#local-status').textContent), 1200000);
   console.log('load:', await page.textContent('#local-status'), `${((Date.now() - t0) / 1000).toFixed(0)} s`);
   let failed = !/Ready/.test(await page.textContent('#local-status'));
   if (!failed) {
@@ -45,7 +47,7 @@ const server = http.createServer((req, res) => {
       await page.click(`.scenario[data-i="${i}"]`);
       const t1 = Date.now();
       await page.click('#send');
-      await page.waitForFunction(() => document.querySelector('#stop').hidden && document.querySelector('#raw').innerText.trim().length > 0 && !document.querySelector('#raw .typing'), null, { timeout: 900000, polling: 1000 });
+      await waitFor(() => document.querySelector('#stop').hidden && document.querySelector('#raw').innerText.trim().length > 0 && !document.querySelector('#raw .typing'), 900000);
       const raw = await page.innerText('#raw'), restored = await page.innerText('#restored'), leak = await page.innerText('#leak');
       console.log(`--- case ${i} (${((Date.now() - t1) / 1000).toFixed(0)} s)\nLEAK: ${leak}\nRAW: ${raw}\nRESTORED: ${restored}\nMETA: ${await page.innerText('#m4')}`);
       if (!raw.trim() || !/✓/.test(leak)) failed = true;
@@ -53,7 +55,7 @@ const server = http.createServer((req, res) => {
       if (i === 0) {
         await page.fill('#msg', 'Thanks! Can you also send the receipt to my work email maria@northwind-design.com?');
         await page.click('#send');
-        await page.waitForFunction(() => document.querySelector('#stop').hidden && !document.querySelector('#raw .typing') && document.querySelectorAll('#transcript li').length === 2, null, { timeout: 900000, polling: 1000 });
+        await waitFor(() => document.querySelector('#stop').hidden && !document.querySelector('#raw .typing') && document.querySelectorAll('#transcript li').length === 2, 900000);
         console.log(`--- follow-up\nREQ: ${(await page.innerText('#req')).slice(-500)}\nRESTORED: ${await page.innerText('#restored')}`);
       }
     }
