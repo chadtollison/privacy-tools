@@ -10,6 +10,9 @@ Everything runs in the visitor's browser: a fine-tuned DistilBERT model (through
 | [Log Scrubber](https://chadtollison.github.io/privacy-tools/log-scrubber/) | Strips personal data and secrets from log files, with consistent IDs so the story still reads. |
 | [Leak Scanner](https://chadtollison.github.io/privacy-tools/leak-scanner/) | Scans a folder, zip or public GitHub repo (code, logs, exports, Word, Excel, PowerPoint and PDF files) for personal data and secrets, grades it, and lists anything it couldn't check. |
 | [Fake Data](https://chadtollison.github.io/privacy-tools/fake-data/) | Turns a production CSV, JSON or text export into realistic test data that keeps its shape. |
+| [Private AI Chat](https://chadtollison.github.io/privacy-tools/ai-chat/) | A chat where personal data never reaches the AI: shows the message, the exact masked request, the streamed reply and the answer restored locally. Runs as a recorded replay, an in-browser model (Qwen2.5 0.5B, nothing sent anywhere), or Claude with the visitor's own API key. |
+| [Related files](https://chadtollison.github.io/privacy-tools/fake-data/related/) | Anonymizes several linked CSVs at once (customers, orders, tickets) with one swap map, so keys and joins still work; optional date shifting that keeps intervals; join and leak checks. |
+| [Image Redactor](https://chadtollison.github.io/privacy-tools/image-redact/) | OCR (Tesseract.js) reads screenshots and scanned PDFs in the browser, the detector finds personal data, you adjust the boxes, and the download is flattened pixels. |
 | [Paste Guard](https://chadtollison.github.io/privacy-tools/paste-guard/) | Browser extension for Chrome and Edge (Firefox as a temporary add-on) that warns before you paste personal data into a website. |
 | [Redact me](https://chadtollison.github.io/privacy-tools/pii/) | The original demo: paste text, a PDF or a CSV and see what the model finds. |
 | [scrubpii](https://chadtollison.github.io/privacy-tools/scrubpii/) | Docs for the `scrubpii` Python package (`pip install scrubpii`), and [`pii-check/`](pii-check/action.yml), a GitHub Action that fails a build when personal data shows up. |
@@ -20,7 +23,7 @@ Plain static files served free by GitHub Pages from the `main` branch root. No b
 
 ## Layout
 - `engine.js` detection shared by the tools (model + rules), `english-rules.js` plain-English custom rules, `ui.js` page helpers, `tools.css` tool styles
-- one folder per tool (`prompt-shield/`, `log-scrubber/`, `leak-scanner/`, `fake-data/`, `paste-guard/`, `pii/`)
+- one folder per tool (`prompt-shield/`, `log-scrubber/`, `leak-scanner/`, `fake-data/` with `fake-data/related/`, `paste-guard/`, `pii/`, `ai-chat/`, `image-redact/`)
 - `extension/` Paste Guard source; `python extension/build.py` bundles the rules from `engine.js` into `extension/detector.js` and zips it to `paste-guard/paste-guard.zip`
 - `benchmarks/` benchmark results on public datasets (strict coverage scores, with Presidio and spaCy run on the same texts)
 - `scrubpii/` the package's docs page
