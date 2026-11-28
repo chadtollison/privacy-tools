@@ -661,10 +661,12 @@ render();
     const short = (n) => n.replace(/^scrubpii( v3| \d[\d.]*)?$/, 'This model').replace(/ \(.*\)$/, '');
     $('bench-head').innerHTML = `<tr><th>Dataset</th>${systems.map((n) => `<th>${esc(short(n))}</th>`).join('')}</tr>`;
     $('bench-rows').innerHTML = sets.map((ds) => {
-      const r = data.results[ds], best = Math.max(...systems.map((n) => r[n]?.f1 ?? 0));
-      return `<tr><td>${esc(ds)}</td>${systems.map((n) => r[n] ? `<td>${r[n].f1 === best ? '<strong>' : ''}${r[n].f1.toFixed(2)}${r[n].f1 === best ? '</strong>' : ''}</td>` : '<td class="na">–</td>').join('')}</tr>`;
+      // Strict score: items fully hidden x share of redacted characters that were personal.
+      const sc = (x) => x?.strict_f1 ?? x?.fully_hidden;
+      const r = data.results[ds], best = Math.max(...systems.map((n) => sc(r[n]) ?? 0));
+      return `<tr><td>${esc(ds)}</td>${systems.map((n) => r[n] ? `<td>${sc(r[n]) === best ? '<strong>' : ''}${sc(r[n]).toFixed(2)}${sc(r[n]) === best ? '</strong>' : ''}</td>` : '<td class="na">–</td>').join('')}</tr>`;
     }).join('');
-    $('bench-lead').innerHTML = `Scored on up to ${data.meta.rows.toLocaleString()} texts from each of ${sets.length} public datasets, against <a href="https://microsoft.github.io/presidio/" target="_blank" rel="noreferrer">Microsoft Presidio</a> and <a href="https://spacy.io/" target="_blank" rel="noreferrer">spaCy</a>. None of these texts were used in training. The finance set comes from a dataset the model never saw any part of; the medical, ticket and log sets are the separate test split of NVIDIA's Nemotron-PII.`;
+    $('bench-lead').innerHTML = `Scored on up to ${data.meta.rows.toLocaleString()} texts from each of ${sets.length} public datasets, next to <a href="https://microsoft.github.io/presidio/" target="_blank" rel="noreferrer">Microsoft Presidio</a> and <a href="https://spacy.io/" target="_blank" rel="noreferrer">spaCy</a> run on the same texts. None of these texts were used in training. The finance set comes from a dataset the model never saw any part of; the medical, ticket and log sets are the separate test split of NVIDIA's Nemotron-PII.`;
     $('bench').hidden = false;
   } catch (e) { /* no results yet */ }
 })();

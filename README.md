@@ -16,7 +16,7 @@ The demo runs the model in the visitor's browser with [transformers.js](https://
 - `index.html` home page listing the tools
 - `pii/`, `redact.js`, `redact.css`, `english-rules.js` the live demo
 - `scrubpii/` package docs; the package source lives in [chadtollison.github.io/scrubpii](https://github.com/chadtollison/chadtollison.github.io/tree/main/scrubpii)
-- `benchmarks/` head-to-head results against Microsoft Presidio
+- `benchmarks/` benchmark results on public datasets (strict coverage scores, with Presidio and spaCy run on the same texts)
 - `styles.css` shared styles
 
 To add a tool, give it its own folder and a card on `index.html`.
