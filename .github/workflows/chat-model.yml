@@ -1,0 +1,27 @@
+# The free in-browser chat model on ai-chat/, with the real downloads. It's about
+# half a gigabyte, so it runs only when the chat page changes, or by hand.
+name: chat model
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["ai-chat/**", "tests/chat-model.cjs", ".github/workflows/chat-model.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chat-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install Chromium
+        run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Load the model and chat with it
+        run: node tests/chat-model.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: chat-model-screenshot, path: chat-model.png, retention-days: 7 }

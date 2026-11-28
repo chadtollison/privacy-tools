@@ -1,0 +1,65 @@
+// The free in-browser chat model on the Private AI Chat page, end to end, with the
+// real downloads from Hugging Face and jsDelivr (too big for every test run, so
+// .github/workflows/chat-model.yml runs it when ai-chat/ changes).
+//   npm i --no-save playwright && npx playwright install chromium && node tests/chat-model.cjs
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.onnx': 'application/octet-stream' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]).replace(/^\/privacy-tools/, '');
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+
+(async () => {
+  // How big are the files the page will download? (The page tells visitors a size.)
+  try {
+    const tree = await (await fetch('https://huggingface.co/api/models/onnx-community/Qwen2.5-0.5B-Instruct/tree/main/onnx')).json();
+    for (const f of tree) if (/q4/.test(f.path)) console.log(`size ${f.path}: ${(f.size / 1e6).toFixed(0)} MB`);
+  } catch (e) { console.log('could not list model files', e.message); }
+
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const BASE = `http://127.0.0.1:${server.address().port}/privacy-tools/`;
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  await page.goto(BASE + 'ai-chat/');
+  await page.waitForSelector('.status.ready', { timeout: 300000 });
+  await page.click('[data-brain="local"]');
+  const t0 = Date.now();
+  await page.click('#load-local');
+  await page.waitForFunction(() => /Ready|couldn't/.test(document.querySelector('#local-status').textContent), null, { timeout: 1200000, polling: 2000 });
+  console.log('load:', await page.textContent('#local-status'), `${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  let failed = !/Ready/.test(await page.textContent('#local-status'));
+  if (!failed) {
+    for (const i of [0, 2]) {
+      await page.click(`.scenario[data-i="${i}"]`);
+      const t1 = Date.now();
+      await page.click('#send');
+      await page.waitForFunction(() => document.querySelector('#stop').hidden && document.querySelector('#raw').innerText.trim().length > 0 && !document.querySelector('#raw .typing'), null, { timeout: 900000, polling: 1000 });
+      const raw = await page.innerText('#raw'), restored = await page.innerText('#restored'), leak = await page.innerText('#leak');
+      console.log(`--- case ${i} (${((Date.now() - t1) / 1000).toFixed(0)} s)\nLEAK: ${leak}\nRAW: ${raw}\nRESTORED: ${restored}\nMETA: ${await page.innerText('#m4')}`);
+      if (!raw.trim() || !/✓/.test(leak)) failed = true;
+      // Follow-up turn: the conversation keeps its placeholders.
+      if (i === 0) {
+        await page.fill('#msg', 'Thanks! Can you also send the receipt to my work email maria@northwind-design.com?');
+        await page.click('#send');
+        await page.waitForFunction(() => document.querySelector('#stop').hidden && !document.querySelector('#raw .typing') && document.querySelectorAll('#transcript li').length === 2, null, { timeout: 900000, polling: 1000 });
+        console.log(`--- follow-up\nREQ: ${(await page.innerText('#req')).slice(-500)}\nRESTORED: ${await page.innerText('#restored')}`);
+      }
+    }
+  }
+  await page.screenshot({ path: 'chat-model.png', fullPage: true });
+  console.log('errors:', errors);
+  await browser.close(); server.close();
+  if (failed || errors.length) { console.log('FAILED'); process.exit(1); }
+})();
