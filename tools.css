@@ -267,3 +267,15 @@ label.drop{display:block}
 @keyframes nudge{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 55%,transparent)}}
 @media (prefers-reduced-motion:reduce){.pane.nudge{animation:none;outline:2px solid var(--tone)}}
 .safe-foot .legend{margin:0}
+
+/* Log Scrubber: type chips you can switch off, line numbers when filtering */
+.type-chip{--c:var(--tone);display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:30px;padding:3px 10px;font-size:.72rem;color:var(--muted);background:transparent;cursor:pointer}
+.type-chip:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:2px}
+.type-chip b{color:var(--text)}
+.type-chip[aria-pressed="false"]{border-style:dashed;opacity:.65}
+.type-chip[aria-pressed="false"]:before{background:transparent;border:1px solid var(--c)}
+.type-chip:hover{border-color:var(--c);color:var(--text)}
+.legend .small-note{align-self:center;margin-left:4px}
+.only-changed{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-right:4px;cursor:pointer}
+.log-out .ln{display:inline-block;min-width:4ch;margin-right:12px;color:var(--muted);opacity:.6;text-align:right;user-select:none}
+.pane-head .only-changed{font-weight:400}

@@ -1,6 +1,6 @@
 // Log Scrubber: clean log text or files in the browser, chunk by chunk.
 import { detect, apply, fakeFor, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, legend, copy, download } from '../ui.js?v=pt2';
+import { $, loadModel, copy, download } from '../ui.js?v=pt2';
 
 const SAMPLES = [
 `2026-11-28T09:41:02Z INFO  auth     login ok user=jalvarez email=j.alvarez@northwind.io ip=73.12.8.201
@@ -20,43 +20,86 @@ const SAMPLES = [
 const PREVIEW_LINES = 400, CHUNK = 150;
 
 const input = $('log-in'), out = $('log-out');
-let engine = 'fast', mode = 'label', ready = false, result = '', runId = 0;
+let engine = 'fast', mode = 'label', ready = false, result = '', runId = 0, onlyChanged = false;
+let key = new Map();                 // consistent IDs: <EMAIL_1> -> real value, for the whole log
+const skipTypes = new Set();         // types the user chose to keep (e.g. IPs while debugging)
 
-const rep = (s) => mode === 'mask' ? '█'.repeat(s.text.length) : mode === 'fake' ? fakeFor(s) : `[${typeInfo(s.type).name.toUpperCase()}]`;
+const rep = (s, tok) => mode === 'mask' ? '█'.repeat(s.text.length) : mode === 'fake' ? fakeFor(s) : mode === 'token' ? tok : `[${typeInfo(s.type).name.toUpperCase()}]`;
 
 async function scrub() {
   const id = ++runId, text = input.value, t0 = performance.now();
   const lines = text.split('\n');
   $('in-count').textContent = `${lines.length.toLocaleString()} line${lines.length === 1 ? '' : 's'}`;
   const parts = [], all = [], html = [];
-  let touched = 0;
+  key = new Map();
+  let touched = 0, shownLines = 0;
   for (let i = 0; i < lines.length; i += CHUNK) {
     const block = lines.slice(i, i + CHUNK).join('\n');
-    const spans = await detect(block, { fast: engine === 'fast' || !ready });
+    const found = await detect(block, { fast: engine === 'fast' || !ready });
     if (id !== runId) return;
-    parts.push(apply(block, spans, mode).text);
-    all.push(...spans);
-    // count touched lines
-    const starts = new Set(); let off = 0, ln = 0, si = 0;
-    for (const line of block.split('\n')) { while (si < spans.length && spans[si].start < off + line.length + 1) { starts.add(ln); si++; } off += line.length + 1; ln++; }
-    touched += starts.size;
-    if (i < PREVIEW_LINES) {
-      let h = '', pos = 0;
-      for (const s of spans) { const { color } = typeInfo(s.type); h += esc(block.slice(pos, s.start)) + `<mark class="pii swapped" style="--c:${color}">${esc(rep(s))}</mark>`; pos = s.end; }
-      html.push(h + esc(block.slice(pos)));
+    all.push(...found);
+    const spans = found.filter((s) => !skipTypes.has(s.type));
+    const done = apply(block, spans, mode === 'token' ? 'token' : mode, key);
+    if (mode !== 'token') parts.push(done.text);
+    // Rebuild line by line so the preview can mark and filter changed lines.
+    const byValue = new Map([...key].map(([t, v]) => [v, t]));
+    let si = 0, off = 0;
+    const outLines = [];
+    let ln = 0;
+    for (const line of block.split('\n')) {
+      ln++;
+      const end = off + line.length;
+      let h = '', o = '', pos = off, hit = false;
+      while (si < spans.length && spans[si].start < end + 1) {
+        const s = spans[si];
+        if (s.start < off) { si++; continue; }
+        const r = rep(s, byValue.get(s.text)), sEnd = Math.min(s.end, end);
+        h += esc(block.slice(pos, s.start)) + `<mark class="pii swapped" style="--c:${typeInfo(s.type).color}" title="${esc(typeInfo(s.type).name)}">${esc(r)}</mark>`;
+        o += block.slice(pos, s.start) + r;
+        pos = sEnd; hit = true;
+        if (s.end > end) break;       // a span over a line break (private key): finish it on this line
+        si++;
+      }
+      h += esc(block.slice(pos, end)); o += block.slice(pos, end);
+      if (hit) touched++;
+      if (mode === 'token') outLines.push(o);
+      if (shownLines < PREVIEW_LINES && (!onlyChanged || hit)) {
+        html.push(onlyChanged ? `<span class="ln">${(i + ln).toLocaleString()}</span>${h}` : h);
+        shownLines++;
+      }
+      off = end + 1;
+      while (si < spans.length && spans[si].end <= off) si++;
     }
+    if (mode === 'token') parts.push(done.text);
     if (engine === 'model' && i % (CHUNK * 4) === 0) { $('timing').textContent = `Scrubbing… ${Math.min(i + CHUNK, lines.length).toLocaleString()} lines`; await new Promise((r) => setTimeout(r)); }
   }
   result = parts.join('\n');
-  const shown = html.join('\n').split('\n').slice(0, PREVIEW_LINES).join('\n');
-  out.innerHTML = text.trim() ? shown : '<span class="empty" style="font-family:Inter,system-ui,sans-serif;white-space:normal">Scrubbed lines show up here.</span>';
-  $('preview-note').textContent = lines.length > PREVIEW_LINES ? `Showing the first ${PREVIEW_LINES} lines; Download has all of them.` : '';
-  $('timing').textContent = text.trim() ? `${lines.length.toLocaleString()} lines in ${Math.round(performance.now() - t0)} ms, on your device` : ' ';
+  out.innerHTML = text.trim() ? (html.join('\n') || '<span class="empty" style="font-family:Inter,system-ui,sans-serif;white-space:normal">No line had personal data.</span>') : '<span class="empty" style="font-family:Inter,system-ui,sans-serif;white-space:normal">Scrubbed lines show up here.</span>';
+  out.classList.toggle('numbered', onlyChanged);
+  $('preview-note').textContent = shownLines >= PREVIEW_LINES ? `Showing the first ${PREVIEW_LINES} lines; Download has all of them.` : '';
+  $('timing').textContent = text.trim() ? `${lines.length.toLocaleString()} lines in ${Math.round(performance.now() - t0)} ms, on your device` : ' ';
   $('s-lines').textContent = text.trim() ? lines.length.toLocaleString() : 0;
-  $('s-items').textContent = all.length.toLocaleString();
+  $('s-items').textContent = all.filter((s) => !skipTypes.has(s.type)).length.toLocaleString();
   $('s-affected').textContent = touched.toLocaleString();
-  $('legend').innerHTML = legend(all);
+  $('s-unique').textContent = new Set(all.filter((s) => !skipTypes.has(s.type)).map((s) => s.text)).size.toLocaleString();
+  renderTypes(all);
+  $('dl-key').hidden = mode !== 'token' || !key.size;
 }
+
+// One chip per type found. Click a chip to keep that type in the output.
+function renderTypes(all) {
+  const counts = {};
+  for (const s of all) counts[s.type] = (counts[s.type] || 0) + 1;
+  for (const t of skipTypes) counts[t] = counts[t] || 0;
+  $('legend').innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([t, n]) => {
+    const { name, color } = typeInfo(t), off = skipTypes.has(t);
+    return `<button type="button" class="type-chip" data-type="${esc(t)}" aria-pressed="${!off}" style="--c:${color}" title="${off ? 'Kept in the output. Click to hide again.' : 'Hidden. Click to keep these in the output.'}">${esc(name)} <b>${n}</b>${off ? ' · kept' : ''}</button>`;
+  }).join('') + (all.length ? '<span class="small-note">Click a type to keep it, for example IPs while you debug.</span>' : '');
+}
+$('legend').addEventListener('click', (e) => {
+  const b = e.target.closest('.type-chip'); if (!b) return;
+  const t = b.dataset.type; skipTypes.has(t) ? skipTypes.delete(t) : skipTypes.add(t); scrub();
+});
 
 let timer, fileName = 'scrubbed.log';
 const schedule = (ms = 150) => { clearTimeout(timer); timer = setTimeout(scrub, ms); };
@@ -77,6 +120,8 @@ document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('clic
 $('clear').addEventListener('click', () => { input.value = ''; scrub(); input.focus(); });
 $('copy-out').addEventListener('click', (e) => copy(e.target, () => result));
 $('download').addEventListener('click', () => download(fileName, result));
+$('only-changed').addEventListener('change', (e) => { onlyChanged = e.target.checked; scrub(); });
+$('dl-key').addEventListener('click', () => download(fileName.replace(/(\.[^.]+)?$/, '.key.json'), JSON.stringify(Object.fromEntries(key), null, 2), 'application/json'));
 
 async function openFile(f) {
   if (f.size > 50 * 1024 * 1024) { $('timing').textContent = 'That file is over 50 MB. Use the command line version for big files.'; return; }
