@@ -1,6 +1,6 @@
 // Fake Data: swap personal data in CSV, JSON or text for consistent stand-ins.
 import { detect, fakeUnique, emailLike, setFakeSeed, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, copy, download } from '../ui.js?v=pt2';
+import { $, loadModel, copy, download, readText } from '../ui.js?v=pt2';
 
 const SAMPLES = [
 `customer_id,full_name,email,phone,card_number,signup_ip,notes
@@ -194,7 +194,7 @@ document.querySelectorAll('[data-engine]').forEach((b) => b.addEventListener('cl
   document.querySelectorAll('[data-engine]').forEach((x) => x.setAttribute('aria-pressed', x === b));
   run();
 }));
-$('file-in').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; input.value = await f.text(); fileName = f.name.replace(/\.[^.]+$/, '') + '.fake'; run(); });
+$('file-in').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; input.value = await readText(f); fileName = f.name.replace(/\.[^.]+$/, '') + '.fake'; run(); });
 $('copy-out').addEventListener('click', (e) => copy(e.target, () => output));
 outBox.addEventListener('change', (e) => { const sel = e.target.closest('.col-type'); if (!sel) return; overrides.set(sel.dataset.col, sel.value); run(); });
 // Same seed, same fakes (good for repeatable test data); Shuffle picks a new set.
