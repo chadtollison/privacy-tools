@@ -11,6 +11,15 @@ const ROOT = path.resolve(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.onnx': 'application/octet-stream' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]).replace(/^\/privacy-tools/, '');
+  // /hf/<repo>/<file>: model files fetched ahead of time (HF_LOCAL), streamed from disk.
+  if (process.env.HF_LOCAL && p.startsWith('/hf/')) {
+    const base = path.resolve(process.env.HF_LOCAL), f = path.join(base, p.slice(4));
+    const cors = { 'access-control-allow-origin': '*' };
+    if (!f.startsWith(base) || !fs.existsSync(f)) { res.writeHead(404, cors); res.end(); return; }
+    res.writeHead(200, { ...cors, 'content-type': f.endsWith('.json') ? 'application/json' : 'application/octet-stream', 'content-length': fs.statSync(f).size });
+    fs.createReadStream(f).pipe(res);
+    return;
+  }
   if (p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -34,9 +43,9 @@ const server = http.createServer((req, res) => {
   if (process.env.HF_LOCAL) {
     await ctx.route(/^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/main\/(.+)$/, (route) => {
       const [, repo, file] = /^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/main\/([^?]+)/.exec(route.request().url());
-      const f = path.join(process.env.HF_LOCAL, repo, file);
-      if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: 'not found', headers: { 'access-control-allow-origin': '*' } });
-      return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*', 'content-type': f.endsWith('.json') ? 'application/json' : 'application/octet-stream' } });
+      // The weights are too big to hand to route.fulfill (it holds the body as one string),
+      // so redirect to the local server, which streams them.
+      return route.fulfill({ status: 302, headers: { location: `${BASE.replace(/privacy-tools\/$/, '')}hf/${repo}/${file}`, 'access-control-allow-origin': '*' } });
     });
   }
   const page = await ctx.newPage();
