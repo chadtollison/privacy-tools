@@ -44,6 +44,8 @@ async function main() {
   page.on('pageerror', (e) => errors.push(e.message));
   // A blocked request means the page's Content-Security-Policy and its code disagree.
   page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  // page.waitForFunction evaluates a string inside the page, which a strict CSP refuses.
+  const until = async (fn, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await page.evaluate(fn).catch(() => false)) return true; await page.waitForTimeout(250); } return false; };
   const text = (sel) => page.$eval(sel, (e) => e.innerText);
   const noErrors = (what) => expect(!errors.length, `${what}: no page errors ${errors.join(' | ')}`);
   const visit = async (p, ready = true) => {
@@ -107,7 +109,7 @@ async function main() {
 
   await visit('ai-chat/');
   await page.click('#play');
-  await page.waitForFunction(() => document.querySelector('#stop').hidden && !document.querySelector('#leak').hidden && /Maria/.test(document.querySelector('#restored').innerText), null, { timeout: 90000 }).catch(() => {});
+  await until(() => document.querySelector('#stop').hidden && !document.querySelector('#leak').hidden && /Maria/.test(document.querySelector('#restored').innerText), 90000);
   const req = await text('#req'), restored = await text('#restored');
   expect(/<NAME_1>/.test(req) && !/Maria Lopez|maria\.lopez@|4111 1111 1111 1111/.test(req), 'ai chat: the request holds placeholders, not the real values');
   expect(/Maria/.test(restored) && !/<NAME_1>/.test(restored), 'ai chat: the answer is restored locally');
@@ -115,7 +117,7 @@ async function main() {
   noErrors('ai chat');
 
   await visit('fake-data/related/');
-  await page.waitForFunction(() => /replaced across/.test(document.querySelector('#timing').textContent), null, { timeout: 60000 });
+  await until(() => /replaced across/.test(document.querySelector('#timing').textContent), 60000);
   await page.click('[data-ids="rekey"]');
   await page.click('[data-shift="entity"]');
   await page.waitForTimeout(1500);
@@ -124,8 +126,8 @@ async function main() {
 
   await visit('image-redact/');
   await page.click('#try');
-  await page.waitForFunction(() => document.body.classList.contains('working'), null, { timeout: 10000 }).catch(() => {});
-  await page.waitForFunction(() => !document.body.classList.contains('working') && !document.querySelector('#work').hidden, null, { timeout: 180000 });
+  await until(() => document.body.classList.contains('working'), 10000);
+  await until(() => !document.body.classList.contains('working') && !document.querySelector('#work').hidden, 180000);
   const finds = await text('#finds');
   expect(/Maria Lopez/.test(finds) && /4111 1111 1111 1111/.test(finds) && /312-555-0147/.test(finds), 'image redactor: OCR finds the name, card and phone');
   const [png] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
