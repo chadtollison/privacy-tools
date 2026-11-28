@@ -2,17 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may talk to. Your text and files never leave the tab: the only other hosts are the model's code, page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="A free browser extension that warns before you paste emails, card numbers, SSNs or API keys into ChatGPT, Claude, Gemini or any web form. Runs on your device.">
   <meta name="theme-color" content="#090d12">
   <title>Paste Guard | Browser extension that stops PII pastes</title>
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-paste-guard.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/paste-guard/">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/paste-guard/">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
   <meta property="og:title" content="Paste Guard | Browser extension that stops PII pastes">
   <meta property="og:description" content="A free browser extension that warns before you paste emails, card numbers, SSNs or API keys into ChatGPT, Claude, Gemini or any web form. Runs on your device.">
-  <link rel="stylesheet" href="../styles.css?v=pt1">
-  <link rel="stylesheet" href="../redact.css?v=pt1">
-  <link rel="stylesheet" href="../tools.css?v=pt1">
+  <link rel="stylesheet" href="../styles.css?v=pt2">
+  <link rel="stylesheet" href="../redact.css?v=pt2">
+  <link rel="stylesheet" href="../tools.css?v=pt2">
 </head>
 <body data-tone="mint">
   <div id="scroll-progress"></div>
@@ -97,14 +104,15 @@
       <div class="section-title"><b>→</b><h2>More privacy tools</h2></div>
       <div class="more-grid"><a href="../prompt-shield/"><small>TOOL 01 · AI PROMPTS</small><strong>Prompt Shield</strong></a><a href="../log-scrubber/"><small>TOOL 02 · LOGS</small><strong>Log Scrubber</strong></a><a href="../leak-scanner/"><small>TOOL 03 · FILES & BUCKETS</small><strong>Leak Scanner</strong></a><a href="../fake-data/"><small>TOOL 04 · TEST DATA</small><strong>Fake Data</strong></a><a href="../paste-guard/" aria-current="page"><small>TOOL 05 · BROWSER</small><strong>Paste Guard</strong></a></div>
     </section>
-  </main>
+  <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the host of the AI model's code (cdn.jsdelivr.net) and an anonymous page-view counter. What you type, paste or drop has nowhere to go. Check it yourself: View source, top of the page.</p>
+</main>
 
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
-  <script src="../site.js?v=pt1" defer></script>
-  <script>window.PASTE_GUARD_DEMO = true;</script>
-  <script src="../extension/detector.js?v=pt1" defer></script>
-  <script src="../extension/content.js?v=pt1" defer></script>
-  <script type="module" src="app.js?v=pt1"></script>
+  <script src="../site.js?v=pt2" defer></script>
+  <script src="demo-flag.js?v=pt2" defer></script>
+  <script src="../extension/detector.js?v=pt2" defer></script>
+  <script src="../extension/content.js?v=pt2" defer></script>
+  <script type="module" src="app.js?v=pt2"></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

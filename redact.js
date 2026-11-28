@@ -2,13 +2,12 @@
 // visitor's browser with transformers.js, so no server (and no cost) is needed.
 // The model files live in models/pii-distilbert-v5 (built by the GitHub Action
 // in .github/workflows/build-pii-model.yml).
-import { AutoTokenizer, AutoModelForTokenClassification, Tensor, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+// transformers.js loads with the model, so the page still works when the CDN is blocked.
+const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+let Tensor;
 
 import { parseRule, ruleSpans, isAllowed } from './english-rules.js?v=2026-11-28a';
 
-env.allowRemoteModels = false;
-env.allowLocalModels = true;
-env.localModelPath = new URL('models/', import.meta.url).href;
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
 // reads them in short windows (see benchmarks/compare.md), so pack about 126 pieces.
@@ -636,6 +635,11 @@ render();
     }
   };
   try {
+    const { AutoTokenizer, AutoModelForTokenClassification, env, Tensor: T } = await import(TF_URL);
+    Tensor = T;
+    env.allowRemoteModels = false;
+    env.allowLocalModels = true;
+    env.localModelPath = new URL('models/', import.meta.url).href;
     tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback });
     model = await AutoModelForTokenClassification.from_pretrained(MODEL_ID, { dtype: 'q8', device: 'wasm', progress_callback });
     id2label = model.config.id2label;
@@ -646,7 +650,7 @@ render();
   } catch (e) {
     console.error(e);
     statusEl.classList.add('error');
-    statusText.textContent = "Sorry, the model couldn't load in this browser. Try a recent Chrome, Edge, Firefox or Safari.";
+    statusText.textContent = "The model couldn't load (offline, blocked, or an older browser), so only the built-in rules are running.";
   }
 })();
 
@@ -661,10 +665,12 @@ render();
     const short = (n) => n.replace(/^scrubpii( v3| \d[\d.]*)?$/, 'This model').replace(/ \(.*\)$/, '');
     $('bench-head').innerHTML = `<tr><th>Dataset</th>${systems.map((n) => `<th>${esc(short(n))}</th>`).join('')}</tr>`;
     $('bench-rows').innerHTML = sets.map((ds) => {
-      const r = data.results[ds], best = Math.max(...systems.map((n) => r[n]?.f1 ?? 0));
-      return `<tr><td>${esc(ds)}</td>${systems.map((n) => r[n] ? `<td>${r[n].f1 === best ? '<strong>' : ''}${r[n].f1.toFixed(2)}${r[n].f1 === best ? '</strong>' : ''}</td>` : '<td class="na">–</td>').join('')}</tr>`;
+      // Strict score: items fully hidden x share of redacted characters that were personal.
+      const sc = (x) => x?.strict_f1 ?? x?.fully_hidden;
+      const r = data.results[ds], best = Math.max(...systems.map((n) => sc(r[n]) ?? 0));
+      return `<tr><td>${esc(ds)}</td>${systems.map((n) => r[n] ? `<td>${sc(r[n]) === best ? '<strong>' : ''}${sc(r[n]).toFixed(2)}${sc(r[n]) === best ? '</strong>' : ''}</td>` : '<td class="na">–</td>').join('')}</tr>`;
     }).join('');
-    $('bench-lead').innerHTML = `Scored on up to ${data.meta.rows.toLocaleString()} texts from each of ${sets.length} public datasets, against <a href="https://microsoft.github.io/presidio/" target="_blank" rel="noreferrer">Microsoft Presidio</a> and <a href="https://spacy.io/" target="_blank" rel="noreferrer">spaCy</a>. None of these texts were used in training. The finance set comes from a dataset the model never saw any part of; the medical, ticket and log sets are the separate test split of NVIDIA's Nemotron-PII.`;
+    $('bench-lead').innerHTML = `Scored on up to ${data.meta.rows.toLocaleString()} texts from each of ${sets.length} public datasets, next to <a href="https://microsoft.github.io/presidio/" target="_blank" rel="noreferrer">Microsoft Presidio</a> and <a href="https://spacy.io/" target="_blank" rel="noreferrer">spaCy</a> run on the same texts. None of these texts were used in training. The finance set comes from a dataset the model never saw any part of; the medical, ticket and log sets are the separate test split of NVIDIA's Nemotron-PII.`;
     $('bench').hidden = false;
   } catch (e) { /* no results yet */ }
 })();

@@ -1,0 +1,127 @@
+// Browser smoke test: serve the site, open every tool in Chromium, use it like a
+// visitor would (AI model included) and fail on page errors or wrong results.
+//   npm i --no-save playwright && npx playwright install chromium && node tests/smoke.cjs
+// TRANSFORMERS_DIR=path/to/node_modules serves transformers.js from disk instead
+// of the CDN (for machines without CDN access).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.onnx': 'application/octet-stream', '.zip': 'application/zip', '.wasm': 'application/wasm' };
+
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]).replace(/^\/privacy-tools/, '');
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+
+const failures = [];
+const expect = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures.push(what); };
+
+async function main() {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const BASE = `http://127.0.0.1:${server.address().port}/privacy-tools/`;
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  if (process.env.TRANSFORMERS_DIR) {
+    await ctx.route(/cdn\.jsdelivr\.net\/npm\//, (route) => {
+      let p = route.request().url().replace(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, '').split('?')[0].replace(/^(@[^/]+\/[^@/]+|[^@/]+)@[^/]+/, '$1');
+      if (/^@huggingface\/transformers\/?$/.test(p)) p = '@huggingface/transformers/dist/transformers.js';
+      const f = path.join(process.env.TRANSFORMERS_DIR, p);
+      if (!fs.existsSync(f)) return route.abort();
+      return route.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' });
+    });
+  }
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // A blocked request means the page's Content-Security-Policy and its code disagree.
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  const text = (sel) => page.$eval(sel, (e) => e.innerText);
+  const noErrors = (what) => expect(!errors.length, `${what}: no page errors ${errors.join(' | ')}`);
+  const visit = async (p, ready = true) => {
+    errors.length = 0;
+    await page.goto(BASE + p);
+    if (!ready) return;
+    await page.waitForSelector('.status.ready, .status.error', { timeout: 180000 });
+    expect(await page.$('.status.ready'), `${p}: AI model loads`);
+  };
+
+  await visit('', false);
+  expect((await page.$$('a[href*="prompt-shield"]')).length > 0, 'home: links to the tools');
+  noErrors('home');
+
+  await visit('prompt-shield/');
+  await page.waitForTimeout(300);
+  let safe = await text('#safe');
+  expect(!/Maria Lopez|maria\.lopez@|4111 1111/.test(safe) && /<NAME_1>/.test(safe), 'prompt shield: hides name, email and card');
+  await page.fill('#answer', 'Hi NAME_1, your card [CARD_NUMBER_1] is refunded.');
+  expect(/Hi Maria Lopez, your card 4111 1111 1111 1111/.test(await text('#real')), 'prompt shield: restores bare and bracketed placeholders');
+  await page.click('[data-style="fake"]');
+  await page.waitForTimeout(300);
+  safe = await text('#safe');
+  const stand = await page.$eval('#safe .hid', (e) => e.textContent);
+  expect(!/Maria/.test(safe) && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(stand), 'prompt shield: realistic stand-ins');
+  await page.fill('#answer', `Dear ${stand.split(' ')[0]},`);
+  expect(/Dear Maria,/.test(await text('#real')), 'prompt shield: stand-in first name maps back');
+  noErrors('prompt shield');
+
+  await visit('log-scrubber/', false);
+  await page.waitForTimeout(300);
+  expect(!/j\.alvarez@|4111 1111|123-45-6789|jalvarez/.test(await text('#log-out')), 'log scrubber: sample is scrubbed');
+  await page.click('[data-mode="token"]');
+  await page.waitForTimeout(200);
+  expect(((await text('#log-out')).match(/<USERNAME_1>/g) || []).length === 2, 'log scrubber: consistent IDs');
+  noErrors('log scrubber');
+
+  await visit('leak-scanner/', false);
+  await page.click('#demo');
+  await page.waitForFunction(() => /Done/.test(document.querySelector('#scan-status').textContent), null, { timeout: 30000 });
+  expect(+(await text('#s-hit')) >= 5, 'leak scanner: demo finds the leaky files');
+  expect(!/4111 1111 1111 1111|123-45-6789/.test(await text('#rows')), 'leak scanner: report never shows values');
+  noErrors('leak scanner');
+
+  await visit('fake-data/');
+  await page.waitForTimeout(500);
+  expect(!/Maria Lopez|maria@lopez\.co|123-45-6789/.test(await text('#data-out')), 'fake data: real values replaced');
+  noErrors('fake data');
+
+  await visit('pii/');
+  await page.fill('#input', 'Call Maria Lopez at 312-555-0147.').catch(() => {});
+  await page.waitForTimeout(1500);
+  noErrors('redact me');
+
+  await visit('paste-guard/', false);
+  await page.click('#simulate');
+  await page.waitForSelector('paste-guard-dialog', { timeout: 5000 }).catch(() => {});
+  expect(await page.$('paste-guard-dialog'), 'paste guard: dialog on a paste with personal data');
+  noErrors('paste guard');
+
+  // With the model's CDN blocked, the rules must still run and say so.
+  const off = await browser.newContext();
+  await off.route(/cdn\.jsdelivr\.net|huggingface\.co/, (r) => r.abort());
+  const op = await off.newPage();
+  op.on('pageerror', (e) => errors.push(e.message));
+  errors.length = 0;
+  await op.goto(BASE + 'prompt-shield/');
+  await op.waitForSelector('.status.error', { timeout: 30000 }).catch(() => {});
+  await op.waitForTimeout(300);
+  const offSafe = await op.$eval('#safe', (e) => e.innerText);
+  expect(await op.$('.status.error') && !/maria\.lopez@|4111 1111/.test(offSafe) && /<EMAIL_1>/.test(offSafe), 'offline: rules still hide email and card, status says the model is off');
+  noErrors('offline');
+  await off.close();
+
+  await browser.close();
+  server.close();
+  console.log(failures.length ? `\n${failures.length} check(s) failed` : '\nAll browser checks passed');
+  process.exit(failures.length ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
