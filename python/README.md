@@ -26,27 +26,30 @@ dates right after "born" or "DOB".
 
 ## How it compares
 
-F1 on held-out public data (full results in
-[benchmarks/compare.md](https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md)):
+Strict F1 on public test data: an item counts only when at least 90% of its
+characters are hidden, and redacting text that isn't personal data costs
+precision. Same texts and CPU for every system; full results, per-type numbers
+and the Presidio setups are in
+[benchmarks/compare.md](https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md).
 
-| Dataset | scrubpii | Microsoft Presidio | spaCy |
+| Dataset | scrubpii | Microsoft Presidio (best setup) | spaCy |
 |---|---:|---:|---:|
-| ai4privacy, English | **1.00** | 0.81 | 0.68 |
-| ai4privacy, Spanish | **0.99** | 0.63 | 0.46 |
-| ai4privacy, French | **0.99** | 0.69 | 0.46 |
-| ai4privacy, German | **0.98** | 0.60 | 0.38 |
-| ai4privacy, Italian | **0.99** | 0.64 | 0.43 |
-| Gretel PII, English | **0.99** | 0.85 | 0.36 |
-| Gretel finance (never trained on) | **0.85** | 0.52 | 0.58 |
-| Medical records | **0.99** | 0.82 | 0.47 |
-| Support tickets, emails, transcripts | **0.99** | 0.78 | 0.57 |
-| Logs and config files | **0.97** | 0.72 | 0.31 |
+| ai4privacy, English | **0.99** | 0.76 | 0.62 |
+| ai4privacy, Spanish | **0.98** | 0.79 | 0.35 |
+| ai4privacy, French | **0.99** | 0.74 | 0.36 |
+| ai4privacy, German | **0.97** | 0.75 | 0.31 |
+| ai4privacy, Italian | **0.98** | 0.79 | 0.33 |
+| Gretel PII, English | **0.99** | 0.78 | 0.24 |
+| Gretel finance (never trained on) | **0.82** | 0.48 | 0.44 |
+| Medical records | **0.99** | 0.74 | 0.45 |
+| Support tickets, emails, transcripts | **0.99** | 0.75 | 0.55 |
+| Logs and config files | **0.97** | 0.66 | 0.30 |
 
-The last three are the test split of NVIDIA's Nemotron-PII (CC BY 4.0); the
-model trained on its separate train split. The finance set comes from a
-dataset it never saw. scrubpii now also catches more of the real items than
-Presidio on every set (finance: 86% vs 81%), while 84 to 99.6% of its finds
-are personal data, against 38 to 91% for Presidio.
+Presidio's column is the better of its English default and each language's own
+setup. The model trained on separate train splits of ai4privacy, Gretel PII and
+NVIDIA's Nemotron-PII (CC BY 4.0; the last three rows are its test split), so
+those rows measure held-out data from familiar sources. The finance set comes
+from a dataset it never saw, and is the fairest guide to new kinds of text.
 
 Install and speed ([benchmarks/speed.md](https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/speed.md)):
 

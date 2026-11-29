@@ -27,27 +27,29 @@ from scrubpii import redact
 redact("Email sarah.j@example.com or call 415-555-0198")   # 'Email [EMAIL] or call [PHONE]'
 ```
 
-Try it in the browser (nothing leaves the page): https://chadtollison.github.io/redact.html
+Try it in the browser (nothing leaves the page): https://chadtollison.github.io/privacy-tools/pii/
 
-## Head-to-head (F1, scrubpii package with this model, 8-bit)
+## Head-to-head (strict F1, scrubpii package with this model, 8-bit)
 
-| Dataset (held-out texts) | scrubpii v5 | scrubpii v3 | Microsoft Presidio |
+| Dataset (held-out texts) | scrubpii v5 | Microsoft Presidio (best setup) | spaCy |
 |---|---:|---:|---:|
-| ai4privacy, English | 1.00 | 0.99 | 0.81 |
-| ai4privacy, Spanish | 0.99 | 0.99 | 0.63 |
-| ai4privacy, French | 0.99 | 0.96 | 0.69 |
-| ai4privacy, German | 0.98 | 0.79 | 0.60 |
-| ai4privacy, Italian | 0.99 | 0.96 | 0.64 |
-| Gretel PII, English | 0.99 | 0.99 | 0.85 |
-| Gretel finance, English (never trained on) | 0.85 | 0.80 | 0.52 |
-| Nemotron-PII medical records (test split) | 0.99 | 0.91 | 0.82 |
-| Nemotron-PII tickets, emails, transcripts (test split) | 0.99 | 0.87 | 0.78 |
-| Nemotron-PII logs and config files (test split) | 0.97 | 0.88 | 0.72 |
+| ai4privacy, English | 0.99 | 0.76 | 0.62 |
+| ai4privacy, Spanish | 0.98 | 0.79 | 0.35 |
+| ai4privacy, French | 0.99 | 0.74 | 0.36 |
+| ai4privacy, German | 0.97 | 0.75 | 0.31 |
+| ai4privacy, Italian | 0.98 | 0.79 | 0.33 |
+| Gretel PII, English | 0.99 | 0.78 | 0.24 |
+| Gretel finance, English (never trained on) | 0.82 | 0.48 | 0.44 |
+| Nemotron-PII medical records (test split) | 0.99 | 0.74 | 0.45 |
+| Nemotron-PII tickets, emails, transcripts (test split) | 0.99 | 0.75 | 0.55 |
+| Nemotron-PII logs and config files (test split) | 0.97 | 0.66 | 0.30 |
 
-F1 of "caught" (share of marked personal data covered) and "was personal" (share of finds on real personal data).
-v5 trained on Nemotron-PII's train split, so its Nemotron scores are on the separate test split of the same
-data; the Gretel finance set is from a dataset it never saw. Full results by type:
-[benchmarks/compare-v5.md](https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare-v5.md).
+Strict F1 combines "fully hidden" (share of marked items with at least 90% of their characters redacted) and
+character precision (share of redacted characters that were marked personal data). Presidio's column is the
+better of its English default and each language's own setup. v5 trained on the train splits of ai4privacy,
+Gretel PII and Nemotron-PII, so those scores are on separate test splits of the same sources; the Gretel finance
+set is from a dataset it never saw. Full results by type:
+[benchmarks/compare.md](https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md).
 
 ## Training data
 
