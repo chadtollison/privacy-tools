@@ -1,0 +1,14 @@
+# A small dbt project that uses the scrubpii package on the Data Map's sample
+# customers, with the schema.yml the Data Map writes. Run by
+# integrations/dbt-scrubpii/test_dbt.py (pip install dbt-duckdb).
+name: scrubpii_integration_tests
+version: "1.0.0"
+config-version: 2
+profile: scrubpii_integration_tests
+seed-paths: ["seeds"]
+model-paths: ["models"]
+vars:
+  scrubpii_salt: "test-salt"
+seeds:
+  scrubpii_integration_tests:
+    +column_types: { customer_id: varchar, zip: varchar, phone: varchar, ssn: varchar, date_of_birth: varchar, lifetime_value: varchar, signup_date: varchar }

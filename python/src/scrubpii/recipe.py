@@ -156,13 +156,38 @@ def apply_recipe(recipe: dict, cols: Sequence[str], rows, *, salt: str = "", tab
     return [cols[j] for j, _ in plan], out_rows, unlisted
 
 
+def apply_recipe_frame(df, recipe: dict, *, salt: str = "", table: Optional[str] = None,
+                       find: Optional[Callable[[str], list]] = None, fast: bool = False):
+    """apply_recipe() for a pandas or Polars DataFrame; returns the same kind of frame,
+    every value as text (empty for missing).
+
+        import polars as pl
+        safe = apply_recipe_frame(pl.read_csv("customers.csv"), recipe, salt=os.environ["SCRUBPII_SALT"])
+    """
+    cols = [str(c) for c in df.columns]
+    kind = type(df).__module__.split(".")[0]
+    if kind == "polars":
+        rows = [["" if v is None else str(v) for v in r] for r in df.iter_rows()]
+    elif kind == "pandas":
+        rows = [["" if v is None or v != v else str(v) for v in r] for r in df.itertuples(index=False, name=None)]
+    else:
+        raise TypeError(f"expected a pandas or Polars DataFrame, got {type(df).__name__}")
+    out_cols, out_rows, _ = apply_recipe(recipe, cols, rows, salt=salt, table=table, find=find, fast=fast)
+    data = {c: [r[i] for r in out_rows] for i, c in enumerate(out_cols)}
+    if kind == "polars":
+        import polars as pl
+        return pl.DataFrame(data, schema={c: pl.String for c in out_cols})
+    import pandas as pd
+    return pd.DataFrame(data, columns=out_cols, dtype=object)
+
+
 def table_name(path: str) -> str:
     """The Data Map's table name for a file: "Customer Export (May).csv" -> "customer_export_may"."""
     base = re.sub(r"[^a-z0-9]+", "_", Path(path).stem.lower()).strip("_") or "table"
     return f"t_{base}" if base[0].isdigit() else base
 
 
-def _read(path: str):
+def read_table(path: str):
     p = Path(path)
     ext = p.suffix.lower()
     if ext == ".parquet":
@@ -185,7 +210,7 @@ def _read(path: str):
     return (rows[0], rows[1:]) if rows else ([], [])
 
 
-def _write(cols, rows, path: Optional[str], fmt: str) -> None:
+def write_table(cols, rows, path: Optional[str], fmt: str) -> None:
     if fmt == "jsonl":
         data = "".join(json.dumps(dict(zip(cols, r)), ensure_ascii=False) + "\n" for r in rows)
     else:
@@ -205,9 +230,11 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run", help="apply the recipe to a CSV, JSON, JSONL or Parquet file")
     chk = sub.add_parser("check", help="exit 1 if the file has columns the recipe doesn't cover")
+    run.add_argument("recipe")
+    run.add_argument("file")
+    chk.add_argument("recipe")
+    chk.add_argument("files", nargs="+", metavar="file")
     for p in (run, chk):
-        p.add_argument("recipe")
-        p.add_argument("file")
         p.add_argument("--table", help="which table in the recipe (default: from the file name)")
     run.add_argument("-o", "--output", help="write here (default: standard output)")
     run.add_argument("--format", choices=("csv", "jsonl"), help="output format (default: from -o, else csv)")
@@ -219,20 +246,30 @@ def main(argv=None) -> int:
     if problems:
         print("bad recipe:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 2
-    cols, rows = _read(a.file)
+    if a.cmd == "check":
+        status = 0
+        for path in a.files:
+            table = pick_table(recipe, a.table or table_name(path))
+            if not table:
+                print(f'{path}: no table "{a.table or table_name(path)}" in the recipe (it has {", ".join(recipe["tables"])})')
+                status = 1
+                continue
+            cols, _ = read_table(path)
+            cov = coverage(recipe, table, cols)
+            for c in cov["unlisted"]:
+                print(f"{path}: not in the recipe: {table}.{c}")
+            for c in cov["missing"]:
+                print(f"{path}: in the recipe but not in the file: {table}.{c}", file=sys.stderr)
+            if cov["unlisted"]:
+                status = 1
+            else:
+                print(f"{path}: all {len(cols)} columns of {table} covered", file=sys.stderr)
+        return status
+    cols, rows = read_table(a.file)
     table = pick_table(recipe, a.table or table_name(a.file))
     if not table:
         print(f'no table "{a.table or table_name(a.file)}" in the recipe (it has {", ".join(recipe["tables"])}); pass --table', file=sys.stderr)
         return 2
-    if a.cmd == "check":
-        cov = coverage(recipe, table, cols)
-        for c in cov["unlisted"]:
-            print(f"not in the recipe: {table}.{c}")
-        for c in cov["missing"]:
-            print(f"in the recipe but not in the file: {table}.{c}")
-        if not cov["unlisted"]:
-            print(f"{table}: all {len(cols)} columns covered", file=sys.stderr)
-        return 1 if cov["unlisted"] else 0
     salt = a.salt if a.salt is not None else os.environ.get(recipe.get("salt_env") or "SCRUBPII_SALT", "")
     if not salt and any(x.get("action") == "hash" for x in recipe["tables"][table].get("columns", {}).values()):
         print(f"warning: no salt (set {recipe.get('salt_env') or 'SCRUBPII_SALT'} or pass --salt); hashes of known values can be guessed", file=sys.stderr)
@@ -242,6 +279,6 @@ def main(argv=None) -> int:
         print(str(e), file=sys.stderr)
         return 1
     fmt = a.format or ("jsonl" if a.output and a.output.endswith((".jsonl", ".ndjson")) else "csv")
-    _write(out_cols, out_rows, a.output, fmt)
+    write_table(out_cols, out_rows, a.output, fmt)
     print(f"{table}: {len(out_rows)} rows, {len(out_cols)} of {len(cols)} columns kept", file=sys.stderr)
     return 0

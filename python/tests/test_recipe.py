@@ -75,7 +75,31 @@ def test_cli_run_and_check(tmp_path):
     data.write_text("email,zip,ssn,note,phone\n")
     r = _cli("check", str(rp), str(data))
     assert r.returncode == 1 and "people.phone" in r.stdout
+    other = tmp_path / "orders.csv"
+    other.write_text("id\n1\n")
+    r = _cli("check", str(rp), str(data), str(other))
+    assert r.returncode == 1 and "people.phone" in r.stdout
     r = _cli("run", str(rp), str(data), "--fast", env=env)
     assert r.returncode == 1 and "phone" in r.stderr
     rp.write_text(json.dumps({**recipe, "scrubpii_recipe": 9}))
     assert _cli("run", str(rp), str(data)).returncode == 2
+
+
+@pytest.mark.parametrize("lib", ["pandas", "polars"])
+def test_dataframes_match_the_rows_api(lib):
+    mod = pytest.importorskip(lib)
+    from scrubpii.recipe import apply_recipe_frame
+    case = FIX["cases"][0]
+    df = mod.DataFrame({c: [r[j] for r in T["rows"]] for j, c in enumerate(T["cols"])})
+    out = apply_recipe_frame(df, case["recipe"], salt=case["salt"], table=T["name"], fast=True)
+    assert list(out.columns) == case["expect"]["cols"]
+    rows = [list(r) for r in (out.iter_rows() if lib == "polars" else out.itertuples(index=False, name=None))]
+    assert rows == case["expect"]["rows"]
+
+
+def test_dataframe_missing_values_are_empty():
+    pd = pytest.importorskip("pandas")
+    from scrubpii.recipe import apply_recipe_frame
+    r = {"scrubpii_recipe": 1, "tables": {"t": {"columns": {"a": {"action": "keep"}, "b": {"action": "hash"}}}}}
+    out = apply_recipe_frame(pd.DataFrame({"a": [None, 1.5], "b": [float("nan"), "x"]}), r, salt="s")
+    assert out["a"].tolist() == ["", "1.5"] and out["b"].tolist() == ["", hash_value("x", "s")]

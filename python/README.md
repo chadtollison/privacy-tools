@@ -232,6 +232,43 @@ redact_csv(open("customers.csv").read(), columns=["name", "email", "notes"])
 safe_df = redact_dataframe(df, mode="fake")        # pip install "scrubpii[pandas]"
 ```
 
+## Recipes: protect whole datasets, the same way everywhere
+
+The [Data Map](https://chadtollison.github.io/privacy-tools/data-map/) reads a CSV, Parquet file or
+SQLite database in your browser, decides what each column holds, and saves the actions as a recipe
+(`scrubpii_recipe.json`: column names and actions, never values). Run it on the full file, in CI or in
+a pipeline:
+
+```bash
+export SCRUBPII_SALT=...                                   # the hashing secret; keep it out of git
+scrubpii recipe run scrubpii_recipe.json customers.csv -o customers_safe.csv
+scrubpii recipe check scrubpii_recipe.json exports/*.csv   # exit 1 if a new column isn't in the recipe
+```
+
+```python
+from scrubpii.recipe import apply_recipe_frame
+safe = apply_recipe_frame(df, recipe, salt=os.environ["SCRUBPII_SALT"])   # pandas or Polars
+```
+
+Actions: `keep`, `drop`, `hash` (salted SHA-256, so joins still work), `mask` (last 4 digits, email
+domain), `generalize` (ZIP to 3 digits, dates to month, year or decade, numbers to bands) and `scrub`
+(personal data inside text becomes `[TYPE]`). The browser, this package and the dbt package give the
+same output for the same recipe.
+
+Re-identification risk (k-anonymity and l-diversity) is in `scrubpii.risk`:
+
+```python
+from scrubpii.risk import assess, suggest, table_from_dataframe
+t = table_from_dataframe(df)
+assess(t, ["zip", "birth_date", "gender"], k=5)["atRisk"]    # rows in groups smaller than 5
+suggest(t, ["zip", "birth_date", "gender"], k=5)["steps"]   # e.g. {"zip": "zip3", "birth_date": "year"}
+```
+
+**Plug-ins** (in the [repository](https://github.com/chadtollison/privacy-tools/tree/main/integrations)):
+a dbt package that builds the safe SELECT from `meta.scrubpii` in schema.yml
+(`{{ scrubpii.safe_select(ref('customers')) }}`, tested on DuckDB), pre-commit hooks
+(`id: scrubpii`, `id: scrubpii-recipe-check`) and an Airflow example DAG.
+
 ## Already using Presidio?
 
 Add scrubpii to your Presidio setup in two lines. Results keep Presidio's

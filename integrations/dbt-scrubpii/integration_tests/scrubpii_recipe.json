@@ -1,0 +1,64 @@
+{
+  "scrubpii_recipe": 1,
+  "generated_by": "privacy-tools data map (https://chadtollison.github.io/privacy-tools/data-map/)",
+  "salt_env": "SCRUBPII_SALT",
+  "unlisted": "error",
+  "tables": {
+    "customers": {
+      "columns": {
+        "customer_id": {
+          "action": "hash",
+          "holds": "key"
+        },
+        "full_name": {
+          "action": "drop",
+          "holds": "PERSON"
+        },
+        "email": {
+          "action": "hash",
+          "holds": "EMAIL"
+        },
+        "phone": {
+          "action": "mask",
+          "type": "PHONE",
+          "holds": "PHONE"
+        },
+        "ssn": {
+          "action": "drop",
+          "holds": "SSN"
+        },
+        "date_of_birth": {
+          "action": "drop",
+          "holds": "birth_date"
+        },
+        "gender": {
+          "action": "drop",
+          "holds": "gender"
+        },
+        "zip": {
+          "action": "generalize",
+          "step": "zip3",
+          "holds": "zip"
+        },
+        "city": {
+          "action": "keep",
+          "holds": "location"
+        },
+        "signup_date": {
+          "action": "keep",
+          "holds": "date"
+        },
+        "plan": {
+          "action": "keep"
+        },
+        "lifetime_value": {
+          "action": "keep"
+        },
+        "notes": {
+          "action": "scrub",
+          "holds": "text"
+        }
+      }
+    }
+  }
+}

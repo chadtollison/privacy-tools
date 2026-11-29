@@ -1,0 +1,16 @@
+# Lets pre-commit install the scrubpii hook straight from this repository (see
+# .pre-commit-hooks.yaml). The scrubpii package itself lives in python/.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scrubpii-pre-commit"
+version = "0.8.0"
+description = "pre-commit hook that fails when staged files hold personal data or secrets (runs scrubpii scan)."
+requires-python = ">=3.9"
+dependencies = ["scrubpii>=0.7.2"]
+
+[tool.setuptools]
+py-modules = []
+packages = []

@@ -1,0 +1,61 @@
+customer_id,full_name,email,phone,ssn,date_of_birth,gender,zip,city,signup_date,plan,lifetime_value,notes
+C-1001,Maria Rahman,maria.rahman21@example.com,(415) 555-0137,199-81-0437,1957-01-14,M,94110,San Francisco,2022-08-19,free,956.89,
+C-1002,Diego Moreau,diego.moreau55@example.net,(617) 555-0182,624-57-0098,1971-05-03,M,02139,Cambridge,2025-05-22,free,91.53,Prefers email.
+C-1003,Fatima Moreau,fatima.moreau84@example.net,(617) 555-0162,224-75-0682,1981-02-26,M,02138,Cambridge,2025-11-13,basic,2394.57,"VIP, handle with care."
+C-1004,James Lopez,james.lopez97@example.org,(415) 555-0120,286-36-4533,1951-02-03,F,94103,San Francisco,2024-01-21,pro,2368.87,Card ending 0005 declined twice.
+C-1005,Daniel Lopez,daniel.lopez87@example.net,(415) 555-0157,435-27-7615,1970-01-31,M,94103,San Francisco,2024-05-25,free,1684.75,
+C-1006,Chloe Mensah,chloe.mensah1@example.com,(212) 555-0183,518-05-7510,1978-08-09,X,10001,New York,2024-09-20,basic,1180.50,Prefers email.
+C-1007,Hana Lindqvist,hana.lindqvist65@example.org,(415) 555-0151,627-87-6960,1977-03-10,M,94103,San Francisco,2022-06-08,pro,2737.27,Called from (415) 555-0151 about a refund.
+C-1008,Lucas Brennan,lucas.brennan50@example.com,(312) 555-0161,661-50-5014,2000-09-19,M,60601,Chicago,2024-10-30,pro,3937.07,Asked to close the account.
+C-1009,Ethan Ivanova,ethan.ivanova80@example.org,(212) 555-0195,329-83-7010,2001-02-07,M,10002,New York,2021-04-25,free,3732.91,"VIP, handle with care."
+C-1010,Wei Patel,wei.patel60@example.com,(312) 555-0143,131-45-7081,1987-12-08,M,60602,Chicago,2026-01-08,team,733.19,Card ending 0005 declined twice.
+C-1011,Zara Brennan,zara.brennan1@example.org,(212) 555-0136,508-94-7126,2001-07-12,M,10001,New York,2025-12-20,free,1555.70,Wants receipts sent to zara.brennan1@example.org.
+C-1012,Amara Okafor,amara.okafor98@example.com,(212) 555-0159,224-68-0110,1971-10-31,X,10003,New York,2025-04-21,basic,3706.28,Prefers email.
+C-1013,Leila Murphy,leila.murphy30@example.org,(617) 555-0179,570-50-9029,1974-07-03,M,02141,Cambridge,2022-06-04,team,340.04,Prefers email.
+C-1014,Amara Nakamura,amara.nakamura89@example.com,(415) 555-0104,277-72-1680,1996-10-27,M,94110,San Francisco,2022-05-06,team,563.71,
+C-1015,Noah Garcia,noah.garcia7@example.com,(212) 555-0190,609-90-6217,1982-04-18,M,10003,New York,2025-01-04,basic,1985.67,Called from (212) 555-0190 about a refund.
+C-1016,Daniel Lopez,daniel.lopez61@example.com,(212) 555-0160,247-55-3969,1952-06-18,X,10001,New York,2024-03-20,free,475.81,
+C-1017,Priya Murphy,priya.murphy64@example.com,(617) 555-0169,394-36-7220,2002-06-12,M,02138,Cambridge,2021-03-20,basic,248.16,Prefers email.
+C-1018,Aisha Sato,aisha.sato27@example.net,(617) 555-0139,331-38-8776,1960-02-27,X,02141,Cambridge,2021-06-28,team,3255.96,Spoke with Aisha about the pro plan.
+C-1019,Elena Kowalski,elena.kowalski44@example.net,(312) 555-0190,005-52-5207,1982-10-19,F,60602,Chicago,2025-04-02,team,2403.57,Asked to close the account.
+C-1020,Maria Berg,maria.berg82@example.org,(415) 555-0148,518-72-4400,1966-07-18,M,94110,San Francisco,2025-02-02,pro,1210.46,Called from (415) 555-0148 about a refund.
+C-1021,Chloe Brennan,chloe.brennan94@example.org,(617) 555-0160,647-24-8543,1990-02-18,F,02141,Cambridge,2021-05-02,free,588.74,Called from (617) 555-0160 about a refund.
+C-1022,Maria Rahman,maria.rahman28@example.net,(312) 555-0103,443-23-4218,1950-06-01,M,60602,Chicago,2026-02-27,basic,727.86,Spoke with Maria about the pro plan.
+C-1023,Oliver Mensah,oliver.mensah80@example.com,(617) 555-0148,281-29-7878,1975-11-17,F,02138,Cambridge,2022-08-14,pro,2080.48,"VIP, handle with care."
+C-1024,Diego Fischer,diego.fischer2@example.com,(617) 555-0103,053-37-3153,1979-08-28,M,02141,Cambridge,2024-02-22,pro,591.60,"VIP, handle with care."
+C-1025,Oliver Sato,oliver.sato81@example.net,(212) 555-0161,558-71-1661,1982-08-04,M,10002,New York,2025-05-24,free,2610.05,Wants receipts sent to oliver.sato81@example.net.
+C-1026,Wei Patel,wei.patel13@example.org,(312) 555-0131,589-85-3788,1969-05-17,M,60602,Chicago,2026-03-17,pro,3960.29,
+C-1027,Samuel Moreau,samuel.moreau40@example.org,(415) 555-0107,241-56-6588,1970-05-04,X,94110,San Francisco,2021-05-01,free,2339.20,Asked to close the account.
+C-1028,Ravi Berg,ravi.berg84@example.com,(312) 555-0143,415-32-5487,2002-07-29,X,60601,Chicago,2025-02-02,basic,41.88,Prefers email.
+C-1029,Tomás Moreau,tomas.moreau44@example.net,(312) 555-0188,119-93-4859,1989-02-10,F,60601,Chicago,2021-02-15,free,348.52,
+C-1030,Maria Mensah,maria.mensah22@example.org,(415) 555-0138,205-72-3560,1965-02-27,M,94107,San Francisco,2023-01-05,pro,2025.09,Called from (415) 555-0138 about a refund.
+C-1031,Amara Osei,amara.osei64@example.com,(212) 555-0121,232-70-0459,1959-10-22,M,10002,New York,2026-04-12,team,1067.88,Spoke with Amara about the basic plan.
+C-1032,Mateo Mensah,mateo.mensah56@example.com,(312) 555-0157,269-48-6941,1968-07-11,M,60601,Chicago,2024-09-17,team,2465.74,Asked to close the account.
+C-1033,Lucas Murphy,lucas.murphy39@example.com,(617) 555-0128,067-27-9175,1989-05-15,M,02139,Cambridge,2023-04-16,basic,2138.55,
+C-1034,Mateo Lindqvist,mateo.lindqvist36@example.net,(212) 555-0197,152-04-8854,1954-03-15,M,10001,New York,2026-07-01,pro,174.09,
+C-1035,Kwame Silva,kwame.silva8@example.net,(212) 555-0159,457-24-4567,1974-10-16,M,10001,New York,2023-05-08,pro,447.66,
+C-1036,James Fischer,james.fischer11@example.net,(312) 555-0170,013-98-4804,1988-10-14,M,60602,Chicago,2025-02-03,free,982.62,Asked to close the account.
+C-1037,Mateo Haddad,mateo.haddad22@example.net,(617) 555-0185,318-80-0272,1965-11-15,M,02141,Cambridge,2026-03-08,pro,1317.93,Called from (617) 555-0185 about a refund.
+C-1038,Lucas Lindqvist,lucas.lindqvist68@example.org,(415) 555-0117,413-41-7624,1993-04-14,M,94107,San Francisco,2021-12-28,pro,2779.21,
+C-1039,Amara Mensah,amara.mensah79@example.com,(415) 555-0121,324-69-4687,1953-08-14,M,94103,San Francisco,2022-12-02,pro,2976.03,Wants receipts sent to amara.mensah79@example.com.
+C-1040,Kwame Brennan,kwame.brennan12@example.net,(617) 555-0139,039-27-3602,1996-10-10,F,02141,Cambridge,2023-01-26,basic,1138.73,Called from (617) 555-0139 about a refund.
+C-1041,Daniel Duarte,daniel.duarte52@example.com,(415) 555-0118,303-73-5011,1996-08-11,F,94107,San Francisco,2024-02-08,basic,204.62,Card ending 5100 declined twice.
+C-1042,Daniel Mensah,daniel.mensah45@example.com,(617) 555-0105,126-80-0031,1987-05-16,M,02141,Cambridge,2025-08-30,team,1682.03,
+C-1043,Mateo Chen,mateo.chen24@example.com,(617) 555-0175,297-40-6573,1994-11-04,M,02138,Cambridge,2024-10-26,pro,608.06,
+C-1044,Zara Walsh,zara.walsh11@example.org,(212) 555-0148,132-73-3048,1987-06-27,F,10003,New York,2026-02-19,basic,2324.79,
+C-1045,Ingrid Murphy,ingrid.murphy46@example.com,(212) 555-0105,365-27-1337,1952-01-20,F,10001,New York,2023-10-20,team,244.52,Asked to close the account.
+C-1046,Maria Lindqvist,maria.lindqvist34@example.org,(415) 555-0112,207-75-4365,1988-03-24,F,94107,San Francisco,2024-01-12,team,2441.97,Prefers email.
+C-1047,Priya Sato,priya.sato95@example.net,(415) 555-0101,282-97-5915,1950-10-15,X,94110,San Francisco,2022-10-14,free,2374.39,"VIP, handle with care."
+C-1048,Priya Okafor,priya.okafor35@example.org,(212) 555-0122,567-08-7048,1999-02-11,F,10001,New York,2024-07-13,basic,3295.71,Spoke with Priya about the basic plan.
+C-1049,Amara Kowalski,amara.kowalski49@example.com,(415) 555-0140,058-54-9114,1982-01-29,F,94103,San Francisco,2023-10-07,team,1534.98,Called from (415) 555-0140 about a refund.
+C-1050,Sofia Kaur,sofia.kaur86@example.net,(212) 555-0191,419-37-5452,1993-08-25,F,10002,New York,2026-02-14,pro,3146.04,Wants receipts sent to sofia.kaur86@example.net.
+C-1051,James Murphy,james.murphy87@example.org,(415) 555-0177,080-24-9434,1973-01-04,F,94103,San Francisco,2022-06-16,pro,3769.97,Spoke with James about the team plan.
+C-1052,Hana Haddad,hana.haddad53@example.org,(415) 555-0174,386-24-0299,1996-09-26,F,94107,San Francisco,2025-04-04,pro,3980.89,
+C-1053,Amara Chen,amara.chen10@example.com,(212) 555-0146,342-53-2047,1986-09-03,M,10002,New York,2021-02-21,basic,3343.55,Called from (212) 555-0146 about a refund.
+C-1054,Ethan Murphy,ethan.murphy2@example.org,(617) 555-0148,446-80-0947,1996-06-16,F,02138,Cambridge,2024-10-22,free,3631.09,"VIP, handle with care."
+C-1055,Leila Patel,leila.patel97@example.net,(415) 555-0193,372-64-7474,1986-12-22,M,94103,San Francisco,2022-07-09,pro,2574.32,Asked to close the account.
+C-1056,Diego Murphy,diego.murphy50@example.com,(312) 555-0171,630-87-6387,1979-02-24,F,60601,Chicago,2026-03-15,team,3375.34,Card ending 1111 declined twice.
+C-1057,Chloe Duarte,chloe.duarte65@example.org,(212) 555-0180,376-25-7824,1995-04-27,X,10002,New York,2022-02-25,team,702.68,Called from (212) 555-0180 about a refund.
+C-1058,Mateo Kowalski,mateo.kowalski38@example.com,(415) 555-0141,116-05-2760,1967-09-06,F,94107,San Francisco,2022-04-08,pro,3659.99,Asked to close the account.
+C-1059,Fatima Duarte,fatima.duarte56@example.net,(212) 555-0192,256-40-8808,1952-07-01,F,10003,New York,2024-01-11,free,504.97,Wants receipts sent to fatima.duarte56@example.net.
+C-1060,Diego Silva,diego.silva77@example.com,(415) 555-0161,560-75-5703,1986-03-05,M,94107,San Francisco,2024-12-15,pro,2221.46,Wants receipts sent to diego.silva77@example.com.

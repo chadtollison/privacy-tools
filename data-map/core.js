@@ -397,7 +397,7 @@ export function columnSql(c, { salt = 'change-me' } = {}) {
       let e = v;
       e = `regexp_replace(${e}, '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}', '[EMAIL]', 'g')`;
       e = `regexp_replace(${e}, '\\b[0-9]{3}-[0-9]{2}-[0-9]{4}\\b', '[SSN]', 'g')`;
-      e = `regexp_replace(${e}, '\\b(?:[0-9][ -]?){13,19}\\b', '[CARD_NUMBER]', 'g')`;
+      e = `regexp_replace(${e}, '\\b(?:[0-9][ -]?){13,19}\\b', '[CREDIT_CARD]', 'g')`;
       e = `regexp_replace(${e}, '(?:\\+?1[ .-]?)?\\(?[0-9]{3}\\)?[ .-]?[0-9]{3}[ .-][0-9]{4}', '[PHONE]', 'g')`;
       return e;
     }

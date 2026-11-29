@@ -78,12 +78,13 @@ def merge(spans, text):
 
 
 # Dataset revisions (Hugging Face commit hashes) the benchmarks and the quality gate
-# read, so an upstream edit to a dataset can't move the scores. None = latest.
+# read, so an upstream edit to a dataset can't move the scores (pinned 2026-11-29).
+# None = latest.
 REVISIONS = {
-    "ai4privacy/open-pii-masking-500k-ai4privacy": None,
-    "gretelai/gretel-pii-masking-en-v1": None,
-    "gretelai/synthetic_pii_finance_multilingual": None,
-    "nvidia/Nemotron-PII": None,
+    "ai4privacy/open-pii-masking-500k-ai4privacy": "506996d625ed970a0063432daf6007cf4a3a48e3",
+    "gretelai/gretel-pii-masking-en-v1": "e06eb1499ca8d54470f085021cd8e54f9efac7fd",
+    "gretelai/synthetic_pii_finance_multilingual": "7b844d16738527a04264f50214cb426a4cea0897",
+    "nvidia/Nemotron-PII": "b70ffaf5ff39e079776134c5bf4381f00a9fd1ed",
 }
 
 

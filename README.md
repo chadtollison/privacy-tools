@@ -27,6 +27,8 @@ Plain static files served free by GitHub Pages from the `main` branch root. No b
 - one folder per tool (`prompt-shield/`, `log-scrubber/`, `leak-scanner/`, `data-map/`, `fake-data/` with `fake-data/related/`, `paste-guard/`, `pii/`, `ai-chat/`, `image-redact/`)
 - `extension/` Paste Guard source; `python extension/build.py` bundles the rules from `engine.js` into `extension/detector.js` and zips it to `paste-guard/paste-guard.zip`
 - `benchmarks/` benchmark results on public datasets (strict coverage scores, with Presidio and spaCy run on the same texts)
+- `recipe.js` applies a Data Map recipe in the browser (`scrubpii recipe` does the same in Python), `risk-panel.js` the re-identification check in the test-data tools
+- `integrations/` plug-ins: a dbt package, an Airflow example and (with `.pre-commit-hooks.yaml` and the root `pyproject.toml`) pre-commit hooks
 - `scrubpii/` the package's docs page
 - `python/` the scrubpii Python package (`pip install scrubpii`), and `python/alias/chad-pii` (the old name, kept as an alias)
 - `space/` the Hugging Face Space demo
@@ -44,6 +46,7 @@ Both run on every push in `.github/workflows/test.yml`. `python/tests` (includin
 | Workflow | When | What |
 | --- | --- | --- |
 | `test.yml` | every push | browser rules, Paste Guard bundle, real-browser pass over every tool |
+| `integrations.yml` | pushes touching the plug-ins or the package | dbt package on dbt-duckdb, Airflow example, recipes on DataFrames, the pre-commit hook |
 | `package.yml` | pushes touching `python/`; manual with "publish" | tests and builds scrubpii; publishes to PyPI (trusted publishing, environment `pypi`) |
 | `alias-package.yml` | manual with "publish" | the `chad-pii` alias on PyPI |
 | `benchmark.yml` | manual | scrubpii vs Microsoft Presidio vs spaCy on ten public test sets; commits `benchmarks/compare.*` |

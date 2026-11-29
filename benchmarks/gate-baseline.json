@@ -52,6 +52,7 @@
     }
    },
    "char_precision": 0.989,
+   "fingerprint": "3fd45b5490c4246a",
    "fully_hidden": 0.992,
    "items": 590
   },
@@ -115,6 +116,7 @@
     }
    },
    "char_precision": 0.849,
+   "fingerprint": "64449b5812799296",
    "fully_hidden": 0.777,
    "items": 629
   },
@@ -170,6 +172,7 @@
     }
    },
    "char_precision": 0.971,
+   "fingerprint": "bcf1e5ddfb9e36d6",
    "fully_hidden": 0.941,
    "items": 751
   },
@@ -221,6 +224,7 @@
     }
    },
    "char_precision": 0.991,
+   "fingerprint": "abb9a728bcc71812",
    "fully_hidden": 0.978,
    "items": 736
   },
@@ -276,6 +280,7 @@
     }
    },
    "char_precision": 0.995,
+   "fingerprint": "f8f4a72ec0e6e5fe",
    "fully_hidden": 0.979,
    "items": 778
   },
@@ -319,6 +324,7 @@
     }
    },
    "char_precision": 0.999,
+   "fingerprint": "b1a3558c32167f03",
    "fully_hidden": 0.985,
    "items": 328
   },
@@ -362,6 +368,7 @@
     }
    },
    "char_precision": 0.998,
+   "fingerprint": "e61ef021b673929c",
    "fully_hidden": 0.987,
    "items": 149
   },
@@ -405,6 +412,7 @@
     }
    },
    "char_precision": 0.961,
+   "fingerprint": "3d32e265306ad0c8",
    "fully_hidden": 0.95,
    "items": 160
   },
@@ -444,6 +452,7 @@
     }
    },
    "char_precision": 0.992,
+   "fingerprint": "8681959138ecbc7e",
    "fully_hidden": 0.988,
    "items": 160
   },
@@ -487,6 +496,7 @@
     }
    },
    "char_precision": 0.997,
+   "fingerprint": "d9dd908d2afbd340",
    "fully_hidden": 0.969,
    "items": 160
   }

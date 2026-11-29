@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Recipes (`scrubpii.recipe`): apply the column recipe the privacy-tools Data Map writes (keep, drop, hash,
+  mask, generalize, scrub) to CSV, JSON Lines, JSON or Parquet files, or to a pandas or Polars DataFrame
+  (`apply_recipe_frame`). `scrubpii recipe run recipe.json data.csv -o safe.csv` writes the protected copy;
+  `scrubpii recipe check recipe.json data.csv ...` exits 1 when a file has a column the recipe doesn't
+  cover. The browser (recipe.js) gives the same output for the same recipe; shared cases in
+  tests/fixtures/recipe.json.
+- Re-identification risk (`scrubpii.risk`): k-anonymity and l-diversity on quasi-identifiers, and the
+  generalization that brings every row into a group of k or more. Same numbers as the browser tools.
+- Plug-ins in the repository: a dbt package (`integrations/dbt-scrubpii`, reads `meta.scrubpii` from
+  schema.yml), pre-commit hooks (`.pre-commit-hooks.yaml`) and an Airflow example DAG.
 - License: the next release moves from MIT to the PolyForm Noncommercial License 1.0.0 (free for
   noncommercial use; commercial licenses available from the author). 0.7.2 and earlier stay MIT.
 
