@@ -228,8 +228,8 @@ def report(results, stem, meta):
           "of its pattern recognizers (email, card, IP, IBAN, phone, SSN, passport, license) for each language, which "
           "is the fairest multilingual setup we know. scrubpii is one model for every language. spaCy alone is shown "
           "as a floor.", "",
-          "**Limits.** scrubpii trains on the *train* splits of ai4privacy and Gretel PII, never on these test rows; "
-          "Gretel finance and the three Nemotron sets are never trained on. Labels in public datasets are imperfect, "
+          "**Limits.** scrubpii trains on the *train* splits of ai4privacy, Gretel PII and Nemotron-PII, never on these test rows; "
+          "Gretel finance is never trained on. Labels in public datasets are imperfect, "
           "so small differences (under a point) are noise.", "",
           "Data: ai4privacy open-pii-masking-500k (CC BY 4.0), Gretel gretel-pii-masking-en-v1 and "
           "synthetic_pii_finance_multilingual (Apache 2.0), NVIDIA Nemotron-PII (CC BY 4.0)."]
