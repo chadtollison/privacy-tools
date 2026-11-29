@@ -2,16 +2,18 @@
 // write the exports. The logic lives in core.js (tested in Node); this file is DOM.
 import { detect, isReady, esc } from '../engine.js?v=pt4';
 import { $, loadModel, copy, download } from '../ui.js?v=pt4';
-import { mapDataset, riskFor, applyRiskPlan, summary, contract, dbtSchema, safeSql, markdownReport, CATEGORIES, ACTIONS, nounFor } from './core.js?v=pt4';
+import { mapDataset, riskFor, applyRiskPlan, summary, contract, dbtSchema, safeSql, markdownReport, makeRecipe, CATEGORIES, ACTIONS, nounFor } from './core.js?v=pt4';
 import { readFile, ACCEPT } from './readers.js?v=pt4';
 import { duck, loadTable, exec, query, exportResult, ident, isLoaded } from './duck.js?v=pt4';
 import { assess, describe, STEPS, quasiKind } from '../risk.js?v=pt4';
+import { checkRecipe } from '../recipe.js?v=pt4';
 
 const state = {
   tables: [],          // parsed tables
   taken: new Set(),    // table names in use
   map: null,
   overrides: {},       // "table\u0000col" -> { action, step }
+  recipe: null,        // a loaded scrubpii recipe: its actions are defaults under the overrides
   risk: {},            // table -> { qi: [...], sensitive, k }
   modelSpans: null,
   ex: 'sql',
@@ -71,6 +73,18 @@ async function addFiles(files) {
   const msgs = [];
   for (const f of files) {
     try {
+      if (/\.json$/i.test(f.name) && f.size < 2e6) {
+        // A recipe saved from this page: its actions become your choices for the
+        // tables and columns it names, now and for files added later.
+        const r = await f.text().then((x) => { try { return JSON.parse(x); } catch { return null; } });
+        if (r && typeof r === 'object' && 'scrubpii_recipe' in r) {
+          const bad = checkRecipe(r);
+          if (bad.length) { msgs.push(`${f.name}: ${bad.join('; ')}`); continue; }
+          state.recipe = r;
+          msgs.push(`${f.name}: recipe loaded for ${Object.keys(r.tables).join(', ')}`);
+          continue;
+        }
+      }
       const got = await readFile(f, state.taken, (s) => duckNote(s));
       for (const t of got) {
         if (!t.cols.length) { msgs.push(`${f.name}: table ${t.name} has no columns`); continue; }
@@ -125,9 +139,10 @@ function remap() {
       entry.risk = riskFor(t, entry, r.k, r.qi.filter((q) => t.cols.includes(q)), r.sensitive && t.cols.includes(r.sensitive) ? r.sensitive : null);
       applyRiskPlan(entry);
     }
+    const fromRecipe = state.recipe?.tables?.[entry.name]?.columns || {};
     for (const c of entry.columns) {
-      const o = state.overrides[key(entry.name, c.name)];
-      if (o) { c.action = o.action; c.step = o.step ?? null; c.why = 'your choice'; c.overridden = true; }
+      const o = state.overrides[key(entry.name, c.name)] || fromRecipe[c.name];
+      if (o) { c.action = o.action; c.step = o.step ?? null; c.why = state.overrides[key(entry.name, c.name)] ? 'your choice' : 'from your recipe'; c.overridden = true; }
     }
   }
   render();
@@ -281,6 +296,7 @@ const EX = {
   sql: { name: 'safe_views.sql', type: 'text/plain', note: 'DuckDB SQL. Keep the salt secret: with it, anyone can test whether a known email is in the data.', make: (m) => safeSql(m, { salt: state.salt }) },
   dbt: { name: 'schema.yml', type: 'text/yaml', note: 'Drop into your dbt project. The scrubpii dbt package reads meta.scrubpii to build the same masking SQL in your warehouse.', make: dbtSchema },
   contract: { name: 'data_contract.json', type: 'application/json', note: 'Follows contract.schema.json. Commit it, and fail CI when a new column has no entry.', make: (m) => JSON.stringify(contract(m), null, 2) + '\n' },
+  recipe: { name: 'scrubpii_recipe.json', type: 'application/json', note: 'Run it on the full file: SCRUBPII_SALT=… scrubpii recipe run scrubpii_recipe.json customers.csv -o safe.csv. In CI, scrubpii recipe check fails when a column is missing from it.', make: (m) => JSON.stringify(makeRecipe(m), null, 2) + '\n' },
   report: { name: 'data_map.md', type: 'text/markdown', note: 'For a ticket or a review. Column names and counts only.', make: markdownReport },
 };
 function renderExport() {

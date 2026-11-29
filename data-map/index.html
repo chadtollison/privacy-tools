@@ -68,7 +68,7 @@
       </div>
       <label class="drop" id="drop" for="file-in">
         <strong>Drop files here, or click to choose</strong>
-        CSV, TSV, JSON or JSON Lines, Parquet, SQLite (.db, .sqlite). Several at once is fine: joins between them are found too.
+        CSV, TSV, JSON or JSON Lines, Parquet, SQLite (.db, .sqlite). Several at once is fine: joins between them are found too. Drop a saved recipe (.json) to reuse your choices.
         <input id="file-in" type="file" accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.parquet,.sqlite,.sqlite3,.db" multiple hidden>
       </label>
       <div class="samples dm-samples"><span>Samples (everyone in them is made up):</span>
@@ -103,6 +103,7 @@
         <button type="button" role="tab" data-ex="sql" aria-selected="true">Safe SQL (DuckDB)</button>
         <button type="button" role="tab" data-ex="dbt" aria-selected="false">dbt schema.yml</button>
         <button type="button" role="tab" data-ex="contract" aria-selected="false">Data contract (JSON)</button>
+        <button type="button" role="tab" data-ex="recipe" aria-selected="false">Recipe (scrubpii)</button>
         <button type="button" role="tab" data-ex="report" aria-selected="false">Report (Markdown)</button>
       </div>
       <div class="ex-box">

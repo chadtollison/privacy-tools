@@ -425,6 +425,26 @@ export function safeSql(map, { salt = 'change-me', schemaSuffix = '_safe' } = {}
   return L.join('\n') + '\n';
 }
 
+// A recipe (see ../recipe.js): the map's actions as a file that `scrubpii recipe run`
+// and the browser both apply. Column names and actions only.
+export function makeRecipe(map, { unlisted = 'error' } = {}) {
+  return {
+    scrubpii_recipe: 1,
+    generated_by: 'privacy-tools data map (https://chadtollison.github.io/privacy-tools/data-map/)',
+    salt_env: 'SCRUBPII_SALT',
+    unlisted,
+    tables: Object.fromEntries(map.tables.map((t) => [t.name, {
+      columns: Object.fromEntries(t.columns.map((c) => {
+        const a = { action: c.action };
+        if (c.action === 'generalize') a.step = c.step || 'drop';
+        if (c.action === 'mask') a.type = c.type;
+        if (c.category !== 'none') a.holds = c.type || c.kind || c.category;
+        return [c.name, a];
+      })),
+    }])),
+  };
+}
+
 export function markdownReport(map) {
   const s = summary(map);
   const L = ['# Personal data map', '',

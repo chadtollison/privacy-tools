@@ -79,11 +79,13 @@ async function main() {
   expect(dm.rel.includes('orders.customer_id>customers.customer_id') && dm.rel.includes('visits.patient_id>patients.patient_id'), `data map: joins found (${dm.rel.join(', ')})`);
   expect(dm.email === 'direct' && dm.card === 'CREDIT_CARD' && dm.notes === 'text', `data map: email, card and notes classified (${JSON.stringify(dm)})`);
   expect(await page.$('#risk .risk-card'), 'data map: risk check shown');
-  for (const ex of ['sql', 'dbt', 'contract', 'report']) {
+  for (const ex of ['sql', 'dbt', 'contract', 'recipe', 'report']) {
     await page.click(`[data-ex="${ex}"]`);
     const out = await text('#ex-out');
     expect(out.length > 200 && !/@example\.(com|org|net)|\d{3}-\d{2}-\d{4}|4111 1111/.test(out), `data map: ${ex} export has no values`);
   }
+  await page.setInputFiles('#file-in', { name: 'scrubpii_recipe.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ scrubpii_recipe: 1, tables: { customers: { columns: { plan: { action: 'drop' } } } } })) });
+  expect(await until(() => window.__dataMap.map.tables[0].columns.find((c) => c.name === 'plan').action === 'drop', 10000), 'data map: a saved recipe sets the actions');
   await page.click('#run');
   expect(await until(() => /Ran in DuckDB/.test(document.querySelector('#run-note').textContent), 120000), `data map: safe views run in DuckDB (${await text('#run-note')})`);
   const preview = await text('#run-out');

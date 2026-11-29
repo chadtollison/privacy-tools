@@ -11,6 +11,7 @@
   scrubpii serve --port 8000                      -> local HTTP API (needs scrubpii[server])
   scrubpii proxy --upstream https://api.openai.com -> privacy proxy for LLM APIs (see scrubpii.proxy)
   scrubpii scan ./data s3://bucket --report r.html -> where personal data lives (see scrubpii.scan)
+  scrubpii recipe run recipe.json data.csv -o safe.csv -> a Data Map recipe (see scrubpii.recipe)
   scrubpii --fast "..."                           -> rules only, no model (fast; no names)
 """
 import argparse
@@ -47,6 +48,9 @@ def main(argv=None):
     if argv[:1] == ["proxy"]:
         from .proxy import main as proxy_main
         return proxy_main(argv[1:])
+    if argv[:1] == ["recipe"]:
+        from .recipe import main as recipe_main
+        sys.exit(recipe_main(argv[1:]))
     if argv[:1] == ["scan"]:
         from .scan import main as scan_main
         sys.exit(scan_main(argv[1:]))
