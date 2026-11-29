@@ -15,7 +15,7 @@
      "items": 37
     },
     "DATE_OF_BIRTH": {
-     "fully_hidden": 1.0,
+     "fully_hidden": 0.99,
      "items": 101
     },
     "EMAIL": {
@@ -53,13 +53,13 @@
    },
    "char_precision": 0.989,
    "fingerprint": "3fd45b5490c4246a",
-   "fully_hidden": 0.992,
+   "fully_hidden": 0.99,
    "items": 590
   },
   "Gretel finance (English, never trained on)": {
    "by_type": {
     "ADDRESS": {
-     "fully_hidden": 0.672,
+     "fully_hidden": 0.667,
      "items": 174
     },
     "API_KEY": {
@@ -99,7 +99,7 @@
      "items": 11
     },
     "PERSON": {
-     "fully_hidden": 0.839,
+     "fully_hidden": 0.836,
      "items": 286
     },
     "PHONE": {
@@ -117,7 +117,7 @@
    },
    "char_precision": 0.849,
    "fingerprint": "64449b5812799296",
-   "fully_hidden": 0.777,
+   "fully_hidden": 0.774,
    "items": 629
   },
   "Logs and config files (Nemotron-PII test split)": {
@@ -151,7 +151,7 @@
      "items": 162
     },
     "PASSWORD": {
-     "fully_hidden": 0.98,
+     "fully_hidden": 0.961,
      "items": 51
     },
     "PERSON": {
@@ -179,7 +179,7 @@
   "Medical records (Nemotron-PII test split)": {
    "by_type": {
     "ADDRESS": {
-     "fully_hidden": 1.0,
+     "fully_hidden": 0.965,
      "items": 57
     },
     "CREDIT_CARD": {
@@ -207,7 +207,7 @@
      "items": 13
     },
     "PERSON": {
-     "fully_hidden": 0.962,
+     "fully_hidden": 0.957,
      "items": 234
     },
     "PHONE": {
@@ -225,7 +225,7 @@
    },
    "char_precision": 0.991,
    "fingerprint": "abb9a728bcc71812",
-   "fully_hidden": 0.978,
+   "fully_hidden": 0.974,
    "items": 736
   },
   "Support tickets, emails, transcripts (Nemotron-PII test split)": {
@@ -501,5 +501,5 @@
    "items": 160
   }
  },
- "note": "Baseline for training/gate.py. Regenerate with --write only when a drop is intended, and say why in the pull request."
+ "note": "Baseline for training/gate.py. Each score is the lower of the two results GitHub's runners give for the same commit and data (the 8-bit model's ONNX Runtime kernels differ by CPU; the runner's CPU is printed in the gate log). Regenerate with --write only when a drop is intended, and say why in the pull request."
 }

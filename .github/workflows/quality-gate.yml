@@ -36,8 +36,9 @@ jobs:
         run: pip install "datasets==3.1.0" "huggingface_hub<1" pytest ./python
       - name: Gate self-tests
         run: cd training && python -m pytest -q test_gate.py
-      - name: Dataset revisions
+      - name: Dataset revisions and CPU
         run: |
+          echo "CPU $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs); vnni: $(grep -qm1 avx512_vnni /proc/cpuinfo && echo yes || echo no)"
           cd training
           python -c "import pii_data; from huggingface_hub import HfApi; [print('DATASET_REVISION', r, pin or 'latest', HfApi().dataset_info(r, revision=pin).sha) for r, pin in pii_data.REVISIONS.items()]"
       - name: Score scrubpii on 200 texts per test set
