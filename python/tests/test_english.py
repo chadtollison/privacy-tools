@@ -66,3 +66,32 @@ def test_load_rules_say(tmp_path):
     p.write_text(json.dumps({"say": ["redact any ###-RC as rc code"]}))
     cp.load_rules(str(p))
     assert cp.redact("x 123-RC") == "x [RC_CODE]"
+
+
+def _english_fixtures():
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "english.json").read_text())
+
+
+@pytest.mark.parametrize("case", _english_fixtures()["cases"], ids=lambda c: c["rule"])
+def test_shared_english_fixtures(case):
+    import re
+    p = parse(case["rule"])
+    if "regex" in case:
+        assert p.pattern == case["regex"]
+    rx = re.compile(p.pattern or r"(?<!\w)(?:" + "|".join(map(re.escape, p.words)) + r")(?!\w)", re.I if p.ignore_case else 0)
+    assert [m.group(0) for m in rx.finditer(case["text"])] == case["matches"]
+    for ex in p.examples:
+        assert rx.search(ex), ex
+
+
+@pytest.mark.parametrize("rule", _english_fixtures()["errors"])
+def test_shared_english_errors(rule):
+    with pytest.raises(ValueError):
+        parse(rule)
+
+
+def test_po_rule_end_to_end():
+    cp.teach("redact PO then 3 to 9 numbers as po number")
+    assert cp.redact("PO123, PO14588, APO1234567890") == "[PO_NUMBER], [PO_NUMBER], APO1234567890"

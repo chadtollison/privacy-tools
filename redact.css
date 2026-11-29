@@ -160,5 +160,18 @@ mark.pii.swap{color:var(--c);background:color-mix(in srgb,var(--c) 14%,transpare
 .my-rules textarea{min-height:0;flex:none;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.88rem;line-height:1.6;resize:vertical;box-sizing:border-box}
 .rules-read{list-style:none;margin:8px 0 12px;padding:0;font-size:.82rem;color:var(--muted);display:grid;gap:4px}
 .rules-read li.ok:before{content:"✓ ";color:var(--accent)}
-.rules-read li.bad{color:#ff9c9c}
+.rules-read li{display:grid;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.rules-read li.ok{grid-template-columns:auto 1fr}.rules-read li.ok>*{grid-column:2}.rules-read li.ok:before{grid-row:1/4}
+.rule-said{color:var(--text)}
+.rule-re{font:500 .78rem ui-monospace,monospace;color:var(--accent);background:#0b1118;border:1px solid var(--line);border-radius:6px;padding:3px 7px;justify-self:start;max-width:100%;overflow-x:auto;white-space:nowrap}
+.rule-hits mark{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:4px;padding:0 4px;font:500 .78rem ui-monospace,monospace}
+.rule-hits.none mark{background:transparent;border-style:dashed}
+.rule-examples{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.rule-examples button{font:inherit;font-size:.76rem;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;transition:color .2s ease,border-color .2s ease}
+.rule-examples button:before{content:"+ ";color:var(--accent)}
+.rule-examples button:hover{color:var(--text);border-color:var(--accent)}
+.rules-badge{margin-left:8px;font-size:.72rem;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:999px;padding:1px 8px;vertical-align:1px}
+.rules-badge.bad{color:#ff9c9c;border-color:#ff9c9c66}
+.rules-read li.bad{display:block;color:#ff9c9c;border-color:#ff9c9c44}.rules-read li.bad b{color:var(--text);font-weight:600;margin-right:4px}
 .rules-read li.bad:before{content:"✗ "}
+.rules-jump{color:var(--accent);font-weight:600}

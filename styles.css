@@ -334,3 +334,19 @@ footer{display:flex;justify-content:space-between;border-top:1px solid var(--lin
   .hero-copy .lead{margin:0;font-size:1.05rem}
   .hero-copy .buttons{margin-top:24px}
 }
+
+/* Tool list in every page's header (scripts/build_nav.py writes it). Below 1180px it becomes a swipeable row under the logo. */
+header .pt-nav{display:flex;align-items:center;gap:2px;margin-left:auto;margin-right:6px}
+.pt-nav a,.pt-end{color:var(--muted);font-size:.8rem;padding:6px 9px;border-radius:8px;transition:color .2s ease,background .2s ease;white-space:nowrap}
+.pt-nav a:hover,.pt-end:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.pt-nav a[aria-current="page"]{color:var(--text);background:rgba(255,255,255,.06)}
+.pt-nav a[aria-current="page"]:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tone,var(--accent));margin-right:6px;vertical-align:2px;box-shadow:0 0 10px var(--tone,var(--accent))}
+.pt-end{border:1px solid var(--line)}
+@media (max-width:1180px){
+  header:has(.pt-nav){height:auto;flex-wrap:wrap;padding-top:12px;padding-bottom:6px;row-gap:6px}
+  header:has(.pt-nav) .logo{min-height:36px;display:flex;align-items:center}
+  header .pt-nav{order:3;flex:1 0 100%;margin:0 -28px;padding:0 28px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding:0 28px;mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 40px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 40px),transparent)}
+  header .pt-nav::-webkit-scrollbar{display:none}
+  .pt-nav a{background:rgba(255,255,255,.03);border:1px solid #26334199}
+}
+@media (max-width:560px){header .pt-nav{margin:0 -20px;padding:0 20px 4px;scroll-padding:0 20px}}

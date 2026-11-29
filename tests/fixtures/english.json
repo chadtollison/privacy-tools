@@ -1,0 +1,31 @@
+{
+ "about": "Plain-English rules: what each one matches in a text. english-rules.js (tests/english.test.mjs) and scrubpii._english (python/tests/test_english.py) must both pass. regex is the pattern both readers build.",
+ "cases": [
+  {"rule": "PO then 3 to 9 numbers", "regex": "(?<![A-Za-z0-9])PO\\d{3,9}(?![A-Za-z0-9])",
+   "text": "PO123 and PO14588 and po777, not APO1234567890, PO12, PO1234567890 or PO 123",
+   "matches": ["PO123", "PO14588", "po777"]},
+  {"rule": "TIG 2 to 5 numbers", "text": "TIG12, TIG12345, TIG1, TIG123456, xTIG55", "matches": ["TIG12", "TIG12345"]},
+  {"rule": "redact PO then 3 to 9 digits as po number (case sensitive)", "text": "PO123 po456 Po789", "matches": ["PO123"]},
+  {"rule": "redact TIG, an optional dash or space, then 2 to 5 numbers as tig id",
+   "regex": "(?<![A-Za-z0-9])TIG(?:[\\-\\s])?\\d{2,5}(?![A-Za-z0-9])",
+   "text": "TIG-12, TIG 345, TIG678, TIG--12, TIG_12", "matches": ["TIG-12", "TIG 345", "TIG678"]},
+  {"rule": "redact INV followed by a dash then at least 4 digits", "text": "INV-1234 INV-123456789 INV-123 INV1234", "matches": ["INV-1234", "INV-123456789"]},
+  {"rule": "redact 2 capital letters then 4 digits as plate", "text": "AB1234 ab1234 Ab1234 ABC1234", "matches": ["AB1234"]},
+  {"rule": "redact case then up to six digits", "text": "case12 CASE123456 Case1234567", "matches": ["case12", "CASE123456"]},
+  {"rule": "redact Order No then 5 digits", "text": "Order No12345 and order  no54321 and OrderNo11111", "matches": ["Order No12345", "order  no54321"]},
+  {"rule": "redact 3 letters or digits then a slash then 2 digits", "text": "A1B/22 ABC/2 xyz/99", "matches": ["A1B/22", "xyz/99"]},
+  {"rule": "regex: INV-\\d{4,8} as invoice", "regex": "INV-\\d{4,8}", "text": "INV-12345 inv-12345", "matches": ["INV-12345"]},
+  {"rule": "/inv-\\d+/i as invoice", "text": "INV-12345 inv-9", "matches": ["INV-12345", "inv-9"]},
+  {"rule": "redact any ###-#####-##-RC as an RC code", "text": "Ref 123-45678-90-RC and 123-45678-90-rc, not 12-45678-90-RC", "matches": ["123-45678-90-RC", "123-45678-90-rc"]},
+  {"rule": "hide codes like AB-1234 as order number", "text": "order AB-9921 sent", "matches": ["AB-9921"]},
+  {"rule": "redact Globex and Initech as client (case sensitive)", "text": "Globex globex Initech", "matches": ["Globex", "Initech"]}
+ ],
+ "errors": [
+  "PO then 3 to 9 numbrs",
+  "redact",
+  "regex: PO(\\d+",
+  "/a*/",
+  "PO then 3 to 900 digits",
+  "PO then an optional dash"
+ ]
+}

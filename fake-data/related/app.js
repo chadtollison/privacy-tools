@@ -1,6 +1,6 @@
 // Related-files workspace: the page. The logic lives in core.js.
-import { detect, typeInfo, esc } from '../../engine.js?v=pt2';
-import { $, loadModel, download } from '../../ui.js?v=pt2';
+import { detect, typeInfo, esc } from '../../engine.js?v=pt3';
+import { $, loadModel, download } from '../../ui.js?v=pt3';
 import { parseCsv, toCsv, guessRole, suggestRelations, transform, validate, zip, entityResolver, ROLES } from './core.js?v=r1';
 import { SAMPLES } from './samples.js?v=r1';
 

@@ -19,13 +19,14 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../styles.css?v=pt2">
-  <link rel="stylesheet" href="../redact.css?v=pt2">
+  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../redact.css?v=pt3">
 </head>
 <body>
   <header>
     <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
-    <a class="back" href="../">← All tools</a>
+    <div class="pt-nav" aria-label="Tools"><a href="../pii/" aria-current="page">Redact me</a><a href="../prompt-shield/">Prompt Shield</a><a href="../log-scrubber/">Log Scrubber</a><a href="../leak-scanner/">Leak Scanner</a><a href="../fake-data/">Fake Data</a><a href="../paste-guard/">Paste Guard</a><a href="../ai-chat/">AI Chat</a><a href="../image-redact/">Image Redactor</a></div>
+    <a class="pt-end" href="../">All tools</a>
   </header>
 
   <main>
@@ -35,7 +36,7 @@
       <p class="lead">Type or paste anything below. My fine-tuned DistilBERT model finds names, addresses, emails, phone numbers, Social Security numbers, card numbers, ID numbers, dates of birth, usernames, passwords, IP addresses, passports, driver's licenses, API keys and IBANs as you type, in English, Spanish, French, German or Italian. It runs entirely in your browser, so nothing you enter ever leaves this page.</p>
       <div class="try-row">
         <button type="button" id="try" class="try-btn">▶ Try me</button>
-        <span>Watch it catch personal data in a sample message, or type your own below.</span>
+        <span>Watch it catch personal data in a sample message, or type your own below. Need your own IDs caught too? <a href="#my-rules" class="rules-jump">Add a rule in plain English</a>, like <em>PO then 3 to 9 digits</em>.</span>
       </div>
     </section>
 
@@ -108,15 +109,7 @@
         <input id="threshold" type="range" min="0.3" max="0.95" step="0.05" value="0.5">
       </div>
 
-      <details class="my-rules" id="my-rules">
-        <summary>Your own rules, in plain English</summary>
-        <p class="my-rules-help">One rule per line. In a shape, <code>#</code> is a digit and <code>@</code> a letter; everything else is matched as written. You can also give an example (<em>codes like AB-1234</em>), a list of words, or words it must come after.</p>
-        <textarea id="rules-input" rows="4" spellcheck="false" aria-label="Your own rules" placeholder="redact any ###-#####-##-RC as an RC code
-redact 8 digit numbers after member as member id
-redact Globex and Initech as client
-never redact support@acme.com"></textarea>
-        <ul id="rules-read" class="rules-read" aria-live="polite"></ul>
-      </details>
+      <details class="my-rules" id="my-rules"><summary>Your own rules, in plain English</summary></details>
 
       <div class="findings">
         <h2>Found <span id="found-count">0</span> <span id="found-word">items</span></h2>
@@ -183,7 +176,7 @@ True</code></pre></div>
   </main>
 
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
-  <script type="module" src="../redact.js?v=2026-11-28d"></script>
+  <script type="module" src="../redact.js?v=pt3"></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

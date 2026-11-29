@@ -1,6 +1,6 @@
 // Small helpers shared by the tool pages: model status bar, highlighting,
 // copy and download buttons.
-import { load, typeInfo, esc } from './engine.js?v=pt2';
+import { load, typeInfo, esc } from './engine.js?v=pt3';
 
 export const $ = (id) => document.getElementById(id);
 

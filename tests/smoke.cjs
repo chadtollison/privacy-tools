@@ -67,6 +67,13 @@ async function main() {
   expect(!/Maria Lopez|maria\.lopez@|4111 1111/.test(safe) && /<NAME_1>/.test(safe), 'prompt shield: hides name, email and card');
   await page.fill('#answer', 'Hi NAME_1, your card [CARD_NUMBER_1] is refunded.');
   expect(/Hi Maria Lopez, your card 4111 1111 1111 1111/.test(await text('#real')), 'prompt shield: restores bare and bracketed placeholders');
+  await page.click('#my-rules summary');
+  await page.fill('#my-rules textarea', 'redact TIG then 2 to 5 numbers as tig');
+  await page.fill('#prompt', 'Ticket TIG4412 for Maria Lopez');
+  await page.waitForTimeout(900);
+  expect(/<TIG_1>/.test(await text('#safe')) && /1 in your text/.test(await text('#my-rules .rules-read')), 'prompt shield: your own rule hides TIG4412');
+  await page.fill('#my-rules textarea', '');
+  await page.click('[data-sample="0"]').catch(() => {});
   await page.click('[data-style="fake"]');
   await page.waitForTimeout(300);
   safe = await text('#safe');
@@ -79,6 +86,15 @@ async function main() {
   await visit('log-scrubber/', false);
   await page.waitForTimeout(300);
   expect(!/j\.alvarez@|4111 1111|123-45-6789|jalvarez/.test(await text('#log-out')), 'log scrubber: sample is scrubbed');
+  await page.click('#my-rules summary');
+  await page.fill('#my-rules textarea', 'redact INV, an optional dash, then at least 4 digits as invoice');
+  await page.waitForTimeout(800);
+  await page.fill('#log-in', 'paid INV-20931 and INV20932, not INV-12');
+  await page.waitForTimeout(800);
+  expect((await text('#log-out')).match(/INVOICE/g)?.length === 2 && /INV-12/.test(await text('#log-out')), 'log scrubber: your own rule scrubs invoice numbers');
+  await page.fill('#my-rules textarea', '');
+  await page.click('[data-sample="0"]').catch(() => {});
+  await page.waitForTimeout(500);
   await page.click('[data-mode="token"]');
   await page.waitForTimeout(200);
   expect(((await text('#log-out')).match(/<USERNAME_1>/g) || []).length === 2, 'log scrubber: consistent IDs');
@@ -99,6 +115,16 @@ async function main() {
   await visit('pii/');
   await page.fill('#input', 'Call Maria Lopez at 312-555-0147.').catch(() => {});
   await page.waitForTimeout(1500);
+  expect(/Redact me/.test(await text('header .pt-nav [aria-current="page"]')), 'redact me: listed in the tool bar');
+  // A plain-English rule: shown as a regex, live matches listed, and redacted with the rest.
+  await page.fill('#input', 'Orders PO123 and PO14588 shipped; APO1234567890 is a tracking code. Call 312-555-0147.');
+  await page.fill('#my-rules textarea', 'redact PO then 3 to 9 numbers as PO number\nregex: PO(\\d+');
+  await page.waitForTimeout(1500);
+  const read = await text('#my-rules .rules-read');
+  expect(read.includes('/(?<![A-Za-z0-9])PO\\d{3,9}(?![A-Za-z0-9])/i') && /2 in your text/.test(read) && /doesn't work/.test(read), 'redact me: rule shows its regex, live matches and a clear error');
+  const out = await text('#output');
+  expect((out.match(/PO NUMBER/g) || []).length === 2 && /APO1234567890/.test(out) && /PHONE/.test(out), 'redact me: custom rule redacts alongside the model, not inside a longer code');
+  await page.fill('#my-rules textarea', '');
   noErrors('redact me');
 
   await visit('paste-guard/', false);

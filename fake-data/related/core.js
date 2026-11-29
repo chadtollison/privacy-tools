@@ -1,7 +1,7 @@
 // Related-files workspace: the logic, with no DOM so tests/related.test.mjs can run it.
 // Several CSV files that point at each other (customers, orders, tickets) get the same
 // fake value for the same real value everywhere, so IDs, keys and joins keep working.
-import { fakeFor, emailLike, setFakeSeed } from '../../engine.js?v=pt2';
+import { fakeFor, emailLike, setFakeSeed } from '../../engine.js?v=pt3';
 
 // ---------- CSV ----------
 export function parseCsv(src) {

@@ -1,6 +1,7 @@
 // Log Scrubber: clean log text or files in the browser, chunk by chunk.
-import { detect, apply, fakeFor, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, copy, download, readText } from '../ui.js?v=pt2';
+import { detect, apply, fakeFor, typeInfo, esc, setRules } from '../engine.js?v=pt3';
+import { rulesPanelHTML, mountRules } from '../rules-ui.js?v=pt3';
+import { $, loadModel, copy, download, readText } from '../ui.js?v=pt3';
 
 const SAMPLES = [
 `2026-11-28T09:41:02Z INFO  auth     login ok user=jalvarez email=j.alvarez@northwind.io ip=73.12.8.201
@@ -103,6 +104,10 @@ $('legend').addEventListener('click', (e) => {
 
 let timer, fileName = 'scrubbed.log';
 const schedule = (ms = 150) => { clearTimeout(timer); timer = setTimeout(scrub, ms); };
+// Your own rules (shared with Redact me and the other tools in this browser).
+input.closest('.panes').insertAdjacentHTML('afterend', rulesPanelHTML('my-rules'));
+const rulesPanel = mountRules(document.getElementById('my-rules'), { getText: () => input.value, onChange: (_, lines) => { setRules(lines); schedule(); } });
+input.addEventListener('input', () => rulesPanel.refresh());
 input.addEventListener('input', () => schedule());
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => { input.value = SAMPLES[+b.dataset.sample]; fileName = 'scrubbed.log'; scrub(); }));
 document.querySelectorAll('[data-engine]').forEach((b) => b.addEventListener('click', () => {
