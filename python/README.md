@@ -37,13 +37,13 @@ and the Presidio setups are in
 | ai4privacy, English | **0.99** | 0.76 | 0.62 |
 | ai4privacy, Spanish | **0.98** | 0.79 | 0.35 |
 | ai4privacy, French | **0.99** | 0.74 | 0.36 |
-| ai4privacy, German | **0.97** | 0.75 | 0.31 |
+| ai4privacy, German | **0.97** | 0.74 | 0.31 |
 | ai4privacy, Italian | **0.98** | 0.79 | 0.33 |
-| Gretel PII, English | **0.99** | 0.78 | 0.24 |
-| Gretel finance (never trained on) | **0.82** | 0.48 | 0.44 |
+| Gretel PII, English | **0.99** | 0.77 | 0.24 |
+| Gretel finance (never trained on) | **0.81** | 0.48 | 0.43 |
 | Medical records | **0.99** | 0.74 | 0.45 |
-| Support tickets, emails, transcripts | **0.99** | 0.75 | 0.55 |
-| Logs and config files | **0.97** | 0.66 | 0.30 |
+| Support tickets, emails, transcripts | **0.98** | 0.75 | 0.55 |
+| Logs and config files | **0.97** | 0.65 | 0.29 |
 
 Presidio's column is the better of its English default and each language's own
 setup. The model trained on separate train splits of ai4privacy, Gretel PII and
@@ -247,8 +247,8 @@ results = analyzer.analyze(text, language="en")
 
 `replace_ner=True` removes Presidio's spaCy name finder, the source of most
 of its false alarms; leave it out to run both. In our benchmark the plug-in
-lifts Presidio from 0.81 to 0.97 F1 on ai4privacy English and from 0.82 to
-0.89 on medical records. scrubpii on its own still scores higher, because
+lifts Presidio's strict F1 from 0.76 to 0.96 on ai4privacy English and from
+0.74 to 0.85 on medical records. scrubpii on its own still scores higher, because
 Presidio's other recognizers add false alarms.
 
 ## Keep personal data out of LLM prompts
