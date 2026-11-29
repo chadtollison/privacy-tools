@@ -3,6 +3,7 @@
   scrubpii "Call Sarah at 662-634-1142"          -> Call [PERSON] at [PHONE]
   cat notes.txt | scrubpii --mode mask            -> redacts standard input
   scrubpii --file customers.csv -o safe.csv       -> CSV, JSON, JSONL or text files
+  scrubpii redact contract.docx report.pdf        -> redacted copies of Word, Excel, PowerPoint, PDF... files
   scrubpii --find "..."                           -> what it found, as JSON
   scrubpii --audit "..."                          -> redacted text plus why each item was flagged (JSON)
   scrubpii --audit --audit-format md --file x.txt -> the same as a Markdown report
@@ -20,6 +21,9 @@ import sys
 from pathlib import Path
 
 from . import MODES, __version__, audit, teach, understand, audit_markdown, find, load_rules, redact, redact_csv, redact_json, tokenize
+
+
+_BINARY = {".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm", ".pdf"}
 
 
 def _file(path, mode, min_score, columns, fast=False):
@@ -51,12 +55,15 @@ def main(argv=None):
     if argv[:1] == ["recipe"]:
         from .recipe import main as recipe_main
         sys.exit(recipe_main(argv[1:]))
+    if argv[:1] == ["redact"]:
+        from .files import main as files_main
+        sys.exit(files_main(argv[1:]))
     if argv[:1] == ["scan"]:
         from .scan import main as scan_main
         sys.exit(scan_main(argv[1:]))
     ap = argparse.ArgumentParser(prog="scrubpii", description="Find and redact personal data in text.")
     ap.add_argument("text", nargs="?", help="text to redact (default: read standard input)")
-    ap.add_argument("--file", help="redact a .csv, .json, .jsonl or text file")
+    ap.add_argument("--file", help="redact a .csv, .json, .jsonl or text file (Word, Excel, PowerPoint and PDF: see scrubpii redact)")
     ap.add_argument("-o", "--output", help="write here instead of standard output")
     ap.add_argument("--columns", help="CSV columns / JSON fields to redact, comma separated (default: all)")
     ap.add_argument("--mode", choices=MODES, default="label", help="how to replace what it finds (default: label)")
@@ -85,6 +92,10 @@ def main(argv=None):
         text = Path(a.file).read_text(encoding="utf-8") if a.file else a.text if a.text is not None else sys.stdin.read()
         rep = audit(text, a.mode if a.mode != "token" else "label", a.min_score, include_values=a.show_values)
         out = audit_markdown(rep) + "\n" if a.audit_format == "md" else json.dumps(rep, indent=2, ensure_ascii=False) + "\n"
+    elif a.file and Path(a.file).suffix.lower() in _BINARY:
+        from .files import main as files_main
+        args = [a.file, "--mode", a.mode, "--min-score", str(a.min_score)] + (["-o", a.output] if a.output else []) + (["--fast"] if a.fast else [])
+        sys.exit(files_main(args))
     elif a.file:
         out = _file(a.file, a.mode, a.min_score, cols, a.fast)
     elif a.text is None and not a.find and a.mode != "token" and not a.output:
