@@ -1,6 +1,6 @@
 # Privacy tools
 
-Free, open-source tools that find and hide personal data on your own device. Live at **https://chadtollison.github.io/privacy-tools/**.
+Free tools that find and hide personal data on your own device. Live at **https://chadtollison.github.io/privacy-tools/**.
 
 Everything runs in the visitor's browser: a fine-tuned DistilBERT model (through [transformers.js](https://huggingface.co/docs/transformers.js)) plus checksum and format rules. Nothing typed, pasted or dropped is uploaded. If the model can't load (offline, blocked CDN), the rules still run and the page says so.
 
@@ -48,3 +48,13 @@ Both run on every push in `.github/workflows/test.yml`. `python/tests` (includin
 | `speed.yml` | manual | install size, start-up time and speed; commits `benchmarks/speed.*` |
 | `deploy-space.yml` | manual | pushes `space/` to the Hugging Face Space (needs `HF_TOKEN`) |
 | `train-v5.yml`, `ship-v5.yml` | manual | retrain the model; ship it to `models/` and (with `HF_TOKEN`) to Hugging Face |
+
+## License
+
+Free for personal, research, educational and other noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](https://github.com/chadtollison/privacy-tools/blob/main/LICENSE).
+Commercial licenses are available from the author, Michael Chad Tollison
+([@chadtollison](https://github.com/chadtollison)). Versions released before this change
+(scrubpii 0.7.2 and earlier, chad-pii 0.3.0 and earlier) stay under the MIT license they shipped with.
+
+Third-party credits (the DistilBERT base model, training data and the browser libraries the pages load) are in [NOTICE](NOTICE).

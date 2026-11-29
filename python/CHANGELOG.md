@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- License: the next release moves from MIT to the PolyForm Noncommercial License 1.0.0 (free for
+  noncommercial use; commercial licenses available from the author). 0.7.2 and earlier stay MIT.
+
 ## 0.7.2
 - Proxy: personal data inside structured tool calls is scrubbed. A tool call's `input` object (and every
   field inside it, whatever its name), OpenAI tool-call `arguments` (kept valid JSON), tool results and

@@ -1,0 +1,32 @@
+privacy-tools and scrubpii
+Required Notice: Copyright (c) 2026 Michael Chad Tollison (https://github.com/chadtollison)
+
+Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+Commercial licenses are available from the author.
+Releases made before this license change (scrubpii 0.7.2 and earlier,
+chad-pii 0.3.0 and earlier, and model files already on Hugging Face)
+remain available under the licenses they were released with (MIT for
+code, Apache 2.0 for model files).
+
+Third-party material. Each keeps its own license; none is relicensed here.
+
+Model
+- distilbert-base-cased, Hugging Face. Apache License 2.0.
+  The pii-distilbert models are fine-tuned from it.
+
+Training data (used to train the model; not redistributed in this repo)
+- ai4privacy/open-pii-masking-500k-ai4privacy, by Ai4Privacy. CC BY 4.0.
+- gretelai/gretel-pii-masking-en-v1, by Gretel. Apache License 2.0.
+- gretelai/synthetic_pii_finance_multilingual, by Gretel. Apache License 2.0.
+- nvidia/Nemotron-PII, by NVIDIA. CC BY 4.0.
+
+Libraries the web pages load from public CDNs at run time (not bundled)
+- Transformers.js (@huggingface/transformers). Apache License 2.0.
+- Tesseract.js and tesseract.js-core. Apache License 2.0.
+- PDF.js, Mozilla. Apache License 2.0.
+- jsPDF. MIT License.
+- Anthropic TypeScript SDK (@anthropic-ai/sdk). MIT License.
+
+Python dependencies (installed by pip, not bundled): onnxruntime (MIT),
+tokenizers (Apache 2.0), huggingface_hub (Apache 2.0), numpy (BSD-3-Clause),
+and the optional extras listed in python/pyproject.toml under their own licenses.
