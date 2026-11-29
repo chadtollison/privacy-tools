@@ -159,6 +159,7 @@ def score(fn, rows, lang="en"):
         for gs, ge, gt in gold:
             if gt is None:
                 continue
+            ge = min(ge, len(text))     # a few gold spans in the finance set run past the end of the text
             c = covered(gs, ge, finds)
             left = exposed(text, gs, ge, finds)
             chars = sum(1 for i in range(gs, ge) if not text[i].isspace())

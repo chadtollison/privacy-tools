@@ -65,3 +65,9 @@ def test_spaces_between_found_words_are_not_exposed():
     assert r["fully_hidden"] == 1.0 and r["exposed_chars"] == 0
     r = compare.score(lambda t, lang="en": [(4, 11, "PERSON")], [(text, gold)])
     assert r["fully_hidden"] == 0.0 and r["exposed_chars"] == 9
+
+
+def test_gold_span_past_the_end_of_the_text():
+    text = "Card 4111"
+    r = compare.score(lambda t, lang="en": [(5, 9, "CARD")], [(text, [(5, 12, "CARD")])])
+    assert r["fully_hidden"] == 1.0 and r["exposed_chars"] == 0
