@@ -45,4 +45,4 @@ repos:
         files: ^exports/
 ```
 
-All three hooks install scrubpii 0.8.0 or later.
+`scrubpii-recipe-check` needs scrubpii 0.8.0 or later.
