@@ -29,7 +29,7 @@ __all__ = ["Entity", "find", "find_many", "redact", "redact_many", "tokenize", "
            "redact_json", "redact_csv", "redact_dataframe", "Guard",
            "add_rule", "add_words", "allow", "teach", "understand", "clear_rules", "load_rules", "rules", "audit", "audit_markdown",
            "ScrubFilter", "scrub_logs"]
-__version__ = "0.7.2"
+__version__ = "0.8.0"
 
 # The model to use: a Hugging Face repo or a local folder. SCRUBPII_MODEL overrides it.
 MODEL_ID = os.environ.get("SCRUBPII_MODEL") or "ChadTollison/pii-distilbert-v5"
