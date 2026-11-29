@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 - Recipes (`scrubpii.recipe`): apply the column recipe the privacy-tools Data Map writes (keep, drop, hash,
   mask, generalize, scrub) to CSV, JSON Lines, JSON or Parquet files, or to a pandas or Polars DataFrame
   (`apply_recipe_frame`). `scrubpii recipe run recipe.json data.csv -o safe.csv` writes the protected copy;
