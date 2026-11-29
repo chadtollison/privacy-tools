@@ -148,6 +148,10 @@ async function main() {
   await visit('fake-data/');
   await page.waitForTimeout(500);
   expect(!/Maria Lopez|maria@lopez\.co|123-45-6789/.test(await text('#data-out')), 'fake data: real values replaced');
+  await page.click('[data-sample="3"]');
+  expect(await until(() => !document.querySelector('#risk-panel').hidden && /k = 1/.test(document.querySelector('#risk-panel').innerText), 30000), 'fake data: the re-identification check flags kept ZIP, age and gender');
+  await page.click('[data-risk-apply]');
+  expect(await until(() => document.querySelector('#risk-panel.ok') && /606\*\*/.test(document.querySelector('#data-out').innerText), 30000), 'fake data: applying the fix coarsens the output and passes');
   noErrors('fake data');
 
   await visit('pii/');

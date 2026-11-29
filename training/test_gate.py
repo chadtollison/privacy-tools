@@ -116,3 +116,29 @@ def test_the_committed_benchmark_passes_against_itself():
     from pathlib import Path
     real = Path(__file__).resolve().parent.parent / "benchmarks" / "compare.json"
     assert gate.main(["--new", str(real), "--baseline", str(real)]) == 0
+
+
+def test_different_texts_with_the_same_item_count_fail():
+    base, new = report(), report()
+    for r, fp in ((base, "aaaa"), (new, "bbbb")):
+        for systems in r["results"].values():
+            for x in systems.values():
+                x["fingerprint"] = fp
+    failures = run(base, new)[1]
+    assert sum("test set changed" in f for f in failures) == 2
+
+
+def test_fingerprint_is_kept_in_the_slim_baseline_and_optional():
+    r = report()
+    r["results"]["set A"]["scrubpii"]["fingerprint"] = "abc"
+    s = gate.slim(r, "scrubpii")
+    assert s["set A"]["fingerprint"] == "abc" and "fingerprint" not in s["set B"]
+    assert run(report(), r)[1] == []   # an old baseline without fingerprints still works
+
+
+def test_fingerprint_changes_with_texts_or_labels():
+    import pii_data
+    a = [("Call Ann", [(5, 8, "PERSON")])]
+    assert pii_data.fingerprint(a) == pii_data.fingerprint([("Call Ann", [(5, 8, "PERSON")])])
+    assert pii_data.fingerprint(a) != pii_data.fingerprint([("Call Ann", [(5, 8, "NAME")])])
+    assert pii_data.fingerprint(a) != pii_data.fingerprint([("Call Bob", [(5, 8, "PERSON")])])

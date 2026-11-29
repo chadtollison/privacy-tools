@@ -37,6 +37,8 @@ def slim(report, system):
             r = systems[matches[0]]
         out[ds] = {"items": r["items"], "fully_hidden": r["fully_hidden"], "char_precision": r["char_precision"],
                    "by_type": {t: {"items": b["items"], "fully_hidden": b["fully_hidden"]} for t, b in r["by_type"].items()}}
+        if r.get("fingerprint"):
+            out[ds]["fingerprint"] = r["fingerprint"]
     return out
 
 
@@ -56,7 +58,10 @@ def compare(base, new, tolerance=0.002, precision_tolerance=0.005, type_toleranc
             failures.append(f"{ds}: missing from the new run, so it can't be checked")
             rows.append((ds, "fully hidden", b["fully_hidden"], None, False))
             continue
-        if n["items"] != b["items"]:
+        if b.get("fingerprint") and n.get("fingerprint") and b["fingerprint"] != n["fingerprint"]:
+            failures.append(f"{ds}: the test set changed (different texts or labels than the baseline's); "
+                            "pin the dataset revision in training/pii_data.py, or rerun with --write if that is intended")
+        elif n["items"] != b["items"]:
             failures.append(f"{ds}: the test set changed ({b['items']} items before, {n['items']} now); "
                             "rerun with --write if that is intended")
         check(ds, "fully hidden", b["fully_hidden"], n["fully_hidden"], tolerance)

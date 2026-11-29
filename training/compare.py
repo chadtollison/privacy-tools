@@ -282,9 +282,11 @@ def main():
             continue
         rows = load(a.rows)
         results[ds] = {}
+        fp = pii_data.fingerprint(rows)
         for name, fn in systems:
             results[ds][name] = score(fn, rows, lang)
             r = results[ds][name]
+            r["fingerprint"] = fp
             print(f"{ds} | {name}: fully hidden {r['fully_hidden']:.1%} (90%+ covered {r['covered_90']:.1%}), char precision {r['char_precision']:.1%}, "
                   f"strict F1 {r['strict_f1']:.3f} (touch F1 {r['touch_f1']:.3f}), {r['ms_per_text']:.0f} ms", flush=True)
     import os

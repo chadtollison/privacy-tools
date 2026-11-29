@@ -321,3 +321,12 @@ tr.detail td{background:#0b1118}
 .csp-note b{color:var(--text)}
 .samples .file-btn{border:1px dashed var(--line);color:var(--muted);border-radius:30px;padding:4px 11px;font-size:.75rem;cursor:pointer;transition:color .2s ease,border-color .2s ease}
 .samples .file-btn:hover,.samples .file-btn:focus-within{color:var(--text);border-color:var(--tone,#3d5264)}
+/* re-identification check (risk-panel.js) */
+.risk-panel{margin-top:16px;border:1px solid var(--line);border-left:3px solid #f5b85c;border-radius:12px;background:var(--panel);padding:14px 18px;font-size:.92rem}
+.risk-panel.ok{border-left-color:#6ee7b7}
+.risk-panel p{margin:.5em 0 0;color:var(--muted)}
+.risk-panel .rp-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.risk-panel .rp-k{font:700 .8rem/1 monospace;color:#f5b85c;white-space:nowrap}
+.risk-panel.ok .rp-k{color:#6ee7b7}
+.risk-panel .rp-fix{color:var(--text)}
+.risk-panel .rp-fix .ghost-btn{margin-left:8px}

@@ -77,9 +77,26 @@ def merge(spans, text):
     return out
 
 
+# Dataset revisions (Hugging Face commit hashes) the benchmarks and the quality gate
+# read, so an upstream edit to a dataset can't move the scores. None = latest.
+REVISIONS = {
+    "ai4privacy/open-pii-masking-500k-ai4privacy": None,
+    "gretelai/gretel-pii-masking-en-v1": None,
+    "gretelai/synthetic_pii_finance_multilingual": None,
+    "nvidia/Nemotron-PII": None,
+}
+
+
+def fingerprint(rows):
+    """A short hash of the texts and their marked spans: the same test set gives the same value."""
+    import hashlib
+    import json
+    return hashlib.sha256(json.dumps([[t, [list(x) for x in sp]] for t, sp in rows], ensure_ascii=False).encode()).hexdigest()[:16]
+
+
 def openpii(split="train", langs=("en", "es"), n=None, seed=0):
     from datasets import load_dataset
-    ds = load_dataset("ai4privacy/open-pii-masking-500k-ai4privacy", split=split)
+    ds = load_dataset("ai4privacy/open-pii-masking-500k-ai4privacy", split=split, revision=REVISIONS.get("ai4privacy/open-pii-masking-500k-ai4privacy"))
     ds = ds.filter(lambda r: r["language"] in langs)
     idx = list(range(len(ds)))
     random.Random(seed).shuffle(idx)
@@ -94,7 +111,7 @@ def openpii(split="train", langs=("en", "es"), n=None, seed=0):
 def gretel_en(split="train", n=None, seed=0):
     """gretel-pii-masking-en-v1 lists entity strings, not offsets, so find each one in the text."""
     from datasets import load_dataset
-    ds = load_dataset("gretelai/gretel-pii-masking-en-v1", split=split)
+    ds = load_dataset("gretelai/gretel-pii-masking-en-v1", split=split, revision=REVISIONS.get("gretelai/gretel-pii-masking-en-v1"))
     idx = list(range(len(ds)))
     random.Random(seed).shuffle(idx)
     out = []
@@ -114,7 +131,7 @@ def gretel_en(split="train", n=None, seed=0):
 
 def gretel_finance(split="test", language="English", n=None, seed=0):
     from datasets import load_dataset
-    ds = load_dataset("gretelai/synthetic_pii_finance_multilingual", split=split)
+    ds = load_dataset("gretelai/synthetic_pii_finance_multilingual", split=split, revision=REVISIONS.get("gretelai/synthetic_pii_finance_multilingual"))
     ds = ds.filter(lambda r: r["language"] == language)
     idx = list(range(len(ds)))
     random.Random(seed).shuffle(idx)
@@ -137,7 +154,7 @@ NEMOTRON_KINDS = {
 
 def nemotron(kind, split="test", n=None, seed=0):
     from datasets import load_dataset
-    ds = load_dataset("nvidia/Nemotron-PII", split=split)
+    ds = load_dataset("nvidia/Nemotron-PII", split=split, revision=REVISIONS.get("nvidia/Nemotron-PII"))
     if kind:
         rx = re.compile(NEMOTRON_KINDS[kind], re.I)
         ds = ds.filter(lambda r: bool(rx.search(r["document_type"])))

@@ -31,11 +31,15 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: hf-gate-datasets-v1
+          key: hf-gate-datasets-${{ hashFiles('training/pii_data.py') }}
       - name: Install
         run: pip install "datasets==3.1.0" "huggingface_hub<1" pytest ./python
       - name: Gate self-tests
         run: cd training && python -m pytest -q test_gate.py
+      - name: Dataset revisions
+        run: |
+          cd training
+          python -c "import pii_data; from huggingface_hub import HfApi; [print('DATASET_REVISION', r, pin or 'latest', HfApi().dataset_info(r, revision=pin).sha) for r, pin in pii_data.REVISIONS.items()]"
       - name: Score scrubpii on 200 texts per test set
         run: |
           cd training
@@ -49,6 +53,8 @@ jobs:
             python -c "import json; print('BASELINE ' + json.dumps(json.load(open('/tmp/gate-baseline.json')), separators=(',', ':'), sort_keys=True))"
             exit 1
           fi
+          python training/gate.py --new benchmarks/gate.json --write /tmp/gate-new.json
+          python -c "import json; print('THIS_RUN ' + json.dumps(json.load(open('/tmp/gate-new.json')), separators=(',', ':'), sort_keys=True))"
           python training/gate.py --new benchmarks/gate.json --baseline benchmarks/gate-baseline.json --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
