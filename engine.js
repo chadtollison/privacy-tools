@@ -7,7 +7,7 @@
 const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const TF_MODELS = new URL('models/', import.meta.url).href;
 let Tensor;
-import { parseRule, ruleSpans, isAllowed } from './english-rules.js?v=pt2';
+import { parseRule, ruleSpans, isAllowed } from './english-rules.js?v=pt3';
 
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it

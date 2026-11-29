@@ -1,7 +1,7 @@
 // Image Redactor: OCR a screenshot or scanned PDF in the browser, find personal data,
 // let the visitor adjust the boxes, and download a flattened copy.
-import { detect, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, download } from '../ui.js?v=pt2';
+import { detect, typeInfo, esc } from '../engine.js?v=pt3';
+import { $, loadModel, download } from '../ui.js?v=pt3';
 import { layout, reorder, spansToBoxes, wordsFromTesseract, wordsFromPdfText } from './layout.js?v=i1';
 import { imagePdf } from './pdf-writer.js?v=i1';
 

@@ -1,7 +1,7 @@
 // Private AI Chat: a support conversation where personal details are masked in the
 // browser, the AI answers in placeholders, and the real values come back on the device.
-import { detect, apply, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, typeInto } from '../ui.js?v=pt2';
+import { detect, apply, typeInfo, esc } from '../engine.js?v=pt3';
+import { $, loadModel, typeInto } from '../ui.js?v=pt3';
 import { SCENARIOS, systemPrompt, localPrompt, LOCAL_EXAMPLE } from './scenarios.js?v=c2';
 import { pieces, settled, leaks } from './restore.js?v=c1';
 import * as brains from './brains.js?v=c2';

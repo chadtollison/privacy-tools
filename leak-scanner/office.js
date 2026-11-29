@@ -1,7 +1,7 @@
 // Text out of documents people actually share: Word, Excel and PowerPoint files
 // (and their OpenDocument cousins) are zips of XML, and PDFs go through pdf.js.
 // Everything stays in the browser; pdf.js is loaded from cdnjs only when a PDF shows up.
-import { readZip } from './zip.js?v=pt2';
+import { readZip } from './zip.js?v=pt3';
 
 export const DOC_RE = /\.(docx|docm|xlsx|xlsm|pptx|pptm|odt|ods|odp|pdf)$/i;
 

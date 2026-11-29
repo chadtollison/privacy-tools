@@ -6,13 +6,7 @@ body{--tone:var(--accent);--tone2:var(--blue)}
 [data-tone="rose"]{--tone:#ff8fb1;--tone2:#b79cff}
 [data-tone="mint"]{--tone:#5cdbb6;--tone2:#e6e36a}
 
-/* header: logo, tool links, back to portfolio */
-.pt-nav{display:flex;align-items:center;gap:4px}
-.pt-nav a{color:var(--muted);font-size:.8rem;padding:6px 10px;border-radius:8px;transition:color .2s ease,background .2s ease;white-space:nowrap}
-.pt-nav a:hover{color:var(--text);background:rgba(255,255,255,.04)}
-.pt-nav a[aria-current="page"]{color:var(--text);background:rgba(255,255,255,.06)}
-.pt-nav a[aria-current="page"]:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tone);margin-right:6px;vertical-align:2px;box-shadow:0 0 10px var(--tone)}
-@media (max-width:980px){.pt-nav .t{display:none}}
+/* header tool links live in styles.css (every page uses them) */
 
 /* hero */
 .tool-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center;padding-top:76px!important;padding-bottom:40px!important;position:relative}

@@ -1,9 +1,10 @@
 // Prompt Shield: hide personal data in a prompt in the browser, restore the AI's answer.
 // Two ways to hide: placeholders (<NAME_1>) or realistic stand-ins ("Jordan Brooks"),
 // which read naturally to the AI and still map back to the real values.
-import { detect, fakeFor, emailLike, tokName, typeInfo, esc } from '../engine.js?v=pt2';
-import { $, loadModel, copy, typeInto, legend, readText } from '../ui.js?v=pt2';
-import { DOC_RE, docText } from '../leak-scanner/office.js?v=pt2';
+import { detect, fakeFor, emailLike, tokName, typeInfo, esc, setRules } from '../engine.js?v=pt3';
+import { rulesPanelHTML, mountRules } from '../rules-ui.js?v=pt3';
+import { $, loadModel, copy, typeInto, legend, readText } from '../ui.js?v=pt3';
+import { DOC_RE, docText } from '../leak-scanner/office.js?v=pt3';
 
 const SAMPLES = [
   'Write a short, friendly email to Maria Lopez (maria.lopez@lopezdesign.co, 312-555-0147) saying her refund of $240 to the card 4111 1111 1111 1111 went through and her order is cancelled.',
@@ -153,6 +154,10 @@ const restoredText = () => { let out = '', pos = 0; const a = answer.value; for 
 
 let timer;
 const schedule = (ms = 200) => { clearTimeout(timer); timer = setTimeout(update, ms); };
+// Your own rules (shared with Redact me and the other tools in this browser).
+prompt.closest('.panes').insertAdjacentHTML('afterend', rulesPanelHTML('my-rules'));
+const rulesPanel = mountRules(document.getElementById('my-rules'), { getText: () => prompt.value, onChange: (_, lines) => { setRules(lines); schedule(); } });
+prompt.addEventListener('input', () => rulesPanel.refresh());
 prompt.addEventListener('input', () => schedule());
 answer.addEventListener('input', renderAnswer);
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => { prompt.value = SAMPLES[+b.dataset.sample]; answer.value = ''; hideBtn.hidden = true; update(); }));

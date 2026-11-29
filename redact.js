@@ -6,7 +6,8 @@
 const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 let Tensor;
 
-import { parseRule, ruleSpans, isAllowed } from './english-rules.js?v=2026-11-28a';
+import { ruleSpans, isAllowed } from './english-rules.js?v=pt3';
+import { rulesPanelHTML, mountRules } from './rules-ui.js?v=pt3';
 
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
@@ -377,7 +378,9 @@ function schedule(delay = 250) { clearTimeout(timer); timer = setTimeout(run, de
 let busy = false, again = false;
 async function run() {
   const count = $('count'); count.textContent = `${input.value.length} / 5000`;
-  if (!model) { render(); return; }
+  if (typeof rulesPanel !== 'undefined') rulesPanel.refresh();
+  // Until the model is ready (or if it can't load) the format rules and your own rules still run.
+  if (!model) { lastSpans = input.value.trim() ? mergeSpans(input.value, []) : []; render(); return; }
   // One model call at a time; if text changed meanwhile, run once more after.
   if (busy) { again = true; return; }
   busy = true;
@@ -560,20 +563,9 @@ drop.addEventListener('dragleave', () => drop.classList.remove('dropping'));
 drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; drop.classList.remove('dropping'); if (f) { e.preventDefault(); handleFile(f); } });
 // ---------- your own rules, in plain English ----------
 let userRules = [];
-const rulesInput = $('rules-input');
-function readRules() {
-  const lines = rulesInput.value.split('\n').map((l) => l.trim()).filter(Boolean);
-  userRules = []; const items = [];
-  for (const line of lines) {
-    try { const r = parseRule(line); userRules.push(r); items.push(`<li class="ok">${esc(r.explain)}</li>`); }
-    catch (e) { items.push(`<li class="bad">"${esc(line)}": ${esc(e.message)}</li>`); }
-  }
-  $('rules-read').innerHTML = items.join('');
-  try { localStorage.setItem('scrubpii-rules', rulesInput.value); } catch (e) { /* storage off */ }
-}
-try { const saved = localStorage.getItem('scrubpii-rules'); if (saved) { rulesInput.value = saved; $('my-rules').open = true; } } catch (e) { /* storage off */ }
-readRules();
-rulesInput.addEventListener('input', () => { readRules(); schedule(); });
+$('my-rules').outerHTML = rulesPanelHTML('my-rules');
+$('my-rules').open = true;
+const rulesPanel = mountRules($('my-rules'), { getText: () => input.value, onChange: (rules) => { userRules = rules; schedule(); } });
 
 input.addEventListener('input', () => { $('count').textContent = `${input.value.length} / 5000`; schedule(); });
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => { input.value = SAMPLES[+b.dataset.sample]; schedule(0); }));

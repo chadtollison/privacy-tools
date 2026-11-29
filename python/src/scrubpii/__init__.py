@@ -309,6 +309,9 @@ def teach(*sentences: str) -> Optional[Rule]:
         teach("redact Globex, Initech and Umbrella as client")
         teach("never redact support@acme.com")
         teach("never redact emails at acme.com")
+        teach("redact PO then 3 to 9 digits as po number")        # pieces in order
+        teach("redact TIG, an optional dash, then 2 to 5 numbers (case sensitive)")
+        teach(r"regex: INV-\d{4,8} as invoice")                # or your own regex
 
     Raises ValueError with a hint when it can't read a rule. understand(rule)
     shows how a rule is read; the returned Rule's .explain says it too.
@@ -325,10 +328,10 @@ def teach(*sentences: str) -> Optional[Rule]:
                 allow(pattern=p.pattern)
             continue
         if p.words:
-            last = add_words(p.type, p.words, why=why)
+            last = add_words(p.type, p.words, ignore_case=p.ignore_case, why=why)
             last.context, last.explain, last.near = tuple(p.context), p.explain, True
         else:
-            last = add_rule(p.type, re.compile(p.pattern, re.I), context=p.context, why=why)
+            last = add_rule(p.type, re.compile(p.pattern, re.I if p.ignore_case else 0), context=p.context, why=why)
             last.explain, last.near = p.explain, True
     return last
 
