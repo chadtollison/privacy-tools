@@ -34,10 +34,11 @@ async function main() {
     await ctx.route(/cdn\.jsdelivr\.net\/npm\//, (route) => {
       let p = route.request().url().replace(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, '').split('?')[0].replace(/^(@[^/]+\/[^@/]+|[^@/]+)@[^/]+/, '$1');
       if (/^@huggingface\/transformers\/?$/.test(p)) p = '@huggingface/transformers/dist/transformers.js';
-      p = p.replace(/\/\+esm$/, '/index.mjs');     // jsdelivr's bundled entry -> the package's ES module
+      // jsdelivr's bundled entry: a saved copy of it, or the package's ES module
+      if (/\/\+esm$/.test(p) && !fs.existsSync(path.join(process.env.TRANSFORMERS_DIR, p))) p = p.replace(/\/\+esm$/, '/index.mjs');
       const f = path.join(process.env.TRANSFORMERS_DIR, p);
-      if (!fs.existsSync(f)) return route.abort();
-      return route.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' });
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.abort();
+      return route.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript', headers: { 'access-control-allow-origin': '*' } });
     });
   }
   const page = await ctx.newPage();
@@ -59,8 +60,44 @@ async function main() {
 
   await visit('', false);
   expect((await page.$$('a[href*="prompt-shield"]')).length > 0, 'home: links to the tools');
-  for (const t of ['ai-chat/', 'fake-data/related/', 'image-redact/']) expect((await page.$$(`a[href$="${t}"]`)).length > 0, `home: links to ${t}`);
+  for (const t of ['ai-chat/', 'fake-data/related/', 'image-redact/', 'data-map/']) expect((await page.$$(`a[href$="${t}"]`)).length > 0, `home: links to ${t}`);
   noErrors('home');
+
+  await visit('how-it-works/', false);
+  const how = await text('main');
+  expect(/fully hidden/i.test(how) && /Threat model/.test(how) && /Quality gate/.test(how), "how it's built: benchmark, gate and threat model are on the page");
+  expect((await page.$$('.bench tbody tr')).length >= 10, "how it's built: one benchmark row per test set");
+  noErrors("how it's built");
+
+  // Data Map: the three sample files (CSV, Parquet, SQLite), the joins between them,
+  // the safe views run in DuckDB, and both downloads. SKIP_PARQUET_WRITE=1 skips the
+  // Parquet download where extensions.duckdb.org can't be reached.
+  await visit('data-map/?sample=all', false);
+  const mapped = await until(() => document.querySelectorAll('#tables .dm-table').length === 4, 120000);
+  expect(mapped, 'data map: CSV, Parquet and SQLite samples give four tables');
+  const dm = await page.evaluate(() => { const m = window.__dataMap.map; const c = (t, n) => m.tables.find((x) => x.name === t).columns.find((x) => x.name === n); return { rel: m.relations.map((r) => r.from.join('.') + '>' + r.to.join('.')), email: c('customers', 'email').category, card: c('orders', 'card_number').type, notes: c('customers', 'notes').category }; });
+  expect(dm.rel.includes('orders.customer_id>customers.customer_id') && dm.rel.includes('visits.patient_id>patients.patient_id'), `data map: joins found (${dm.rel.join(', ')})`);
+  expect(dm.email === 'direct' && dm.card === 'CREDIT_CARD' && dm.notes === 'text', `data map: email, card and notes classified (${JSON.stringify(dm)})`);
+  expect(await page.$('#risk .risk-card'), 'data map: risk check shown');
+  for (const ex of ['sql', 'dbt', 'contract', 'recipe', 'report']) {
+    await page.click(`[data-ex="${ex}"]`);
+    const out = await text('#ex-out');
+    expect(out.length > 200 && !/@example\.(com|org|net)|\d{3}-\d{2}-\d{4}|4111 1111/.test(out), `data map: ${ex} export has no values`);
+  }
+  await page.setInputFiles('#file-in', { name: 'scrubpii_recipe.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ scrubpii_recipe: 1, tables: { customers: { columns: { plan: { action: 'drop' } } } } })) });
+  expect(await until(() => window.__dataMap.map.tables[0].columns.find((c) => c.name === 'plan').action === 'drop', 10000), 'data map: a saved recipe sets the actions');
+  await page.click('#run');
+  expect(await until(() => /Ran in DuckDB/.test(document.querySelector('#run-note').textContent), 120000), `data map: safe views run in DuckDB (${await text('#run-note')})`);
+  const preview = await text('#run-out');
+  expect(/customers_safe|rows shown/.test(preview + await text('#run-tabs')) && !/@example\.(com|org|net)/.test(preview), 'data map: safe view preview hides emails');
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.click('#dl-csv')]);
+  const csvText = fs.readFileSync(await csv.path(), 'utf8');
+  expect(csvText.split('\n').length > 10 && !/@example\.(com|org|net)/.test(csvText), 'data map: CSV download is the protected copy');
+  if (!process.env.SKIP_PARQUET_WRITE) {
+    const [pq] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.click('#dl-parquet')]);
+    expect(fs.readFileSync(await pq.path()).subarray(0, 4).toString() === 'PAR1', 'data map: Parquet download is a Parquet file');
+  }
+  noErrors('data map');
 
   await visit('prompt-shield/');
   await page.waitForTimeout(300);
@@ -111,6 +148,10 @@ async function main() {
   await visit('fake-data/');
   await page.waitForTimeout(500);
   expect(!/Maria Lopez|maria@lopez\.co|123-45-6789/.test(await text('#data-out')), 'fake data: real values replaced');
+  await page.click('[data-sample="3"]');
+  expect(await until(() => !document.querySelector('#risk-panel').hidden && /k = 1/.test(document.querySelector('#risk-panel').innerText), 30000), 'fake data: the re-identification check flags kept ZIP, age and gender');
+  await page.click('[data-risk-apply]');
+  expect(await until(() => document.querySelector('#risk-panel.ok') && /606\*\*/.test(document.querySelector('#data-out').innerText), 30000), 'fake data: applying the fix coarsens the output and passes');
   noErrors('fake data');
 
   await visit('pii/');

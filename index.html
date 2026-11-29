@@ -30,6 +30,13 @@
 .pipe span{grid-column:2;font-size:.84rem;line-height:1.55;color:var(--muted)}
 .pipe code{font:500 .78rem ui-monospace,monospace;color:var(--text);background:#111821;border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .pipe-link{display:inline-block;margin-top:4px;font-size:.85rem;font-weight:700;color:var(--accent)}
+.how-link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center;margin-top:14px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px 22px;transition:border-color .2s ease,transform .2s ease}
+.how-link:hover{border-color:#3d5264;transform:translateY(-2px)}
+.how-link small{font:700 .66rem/1 monospace;letter-spacing:.12em;color:var(--accent)}
+.how-link strong{font-size:1.1rem;grid-column:1}
+.how-link span{grid-column:1;color:var(--muted);font-size:.9rem}
+.how-link em{grid-column:2;grid-row:1/4;font-style:normal;font-weight:700;color:var(--accent);white-space:nowrap}
+@media (max-width:560px){.how-link{grid-template-columns:1fr}.how-link em{grid-column:1;grid-row:auto}}
 .pipe-link span{display:inline-block;transition:transform .2s ease}.pipe-link:hover span{transform:translateX(3px)}
   </style>
 </head>
@@ -38,7 +45,7 @@
   <div class="cursor-glow" aria-hidden="true"></div>
   <header>
     <a class="logo name-logo" href="./" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
-    <div class="pt-nav" aria-label="Tools"><a href="pii/">Redact me</a><a href="prompt-shield/">Prompt Shield</a><a href="log-scrubber/">Log Scrubber</a><a href="leak-scanner/">Leak Scanner</a><a href="fake-data/">Fake Data</a><a href="paste-guard/">Paste Guard</a><a href="ai-chat/">AI Chat</a><a href="image-redact/">Image Redactor</a></div>
+    <div class="pt-nav" aria-label="Tools"><a href="pii/">Redact me</a><a href="prompt-shield/">Prompt Shield</a><a href="log-scrubber/">Log Scrubber</a><a href="leak-scanner/">Leak Scanner</a><a href="data-map/">Data Map</a><a href="fake-data/">Fake Data</a><a href="paste-guard/">Paste Guard</a><a href="ai-chat/">AI Chat</a><a href="image-redact/">Image Redactor</a></div>
     <a class="pt-end" href="https://chadtollison.github.io/">Portfolio ↗</a>
   </header>
 
@@ -77,7 +84,7 @@
           <div class="mini mono">09:41:03 INFO charge card=<span class="sw" data-to="CREDIT_CARD">4111 1111 1111 1111</span><br>09:41:07 ERROR 401 key=<span class="sw" data-to="API_KEY" style="--d:.4s">sk_live_9fQ2xLm81Za0</span></div>
           <div class="links"><a class="projectlink" href="log-scrubber/">Open Log Scrubber <span>→</span></a></div>
         </article>
-        <article class="card tcard reactive" data-glow data-tilt data-tone="rose">
+        <article class="card tcard wide reactive" data-glow data-tilt data-tone="rose">
           <span class="num">03</span>
           <small>FILES &amp; BUCKETS</small>
           <h3>Leak Scanner</h3>
@@ -85,16 +92,24 @@
           <div class="mini"><div class="sq"><i class="h"></i><i></i><i class="l"></i><i></i><i class="m"></i><i></i><i></i><i class="h" style="--d:.8s"></i><i></i><i class="l"></i><i></i><i></i><i class="m"></i><i></i><i class="h" style="--d:1.6s"></i><i></i><i></i><i class="l"></i><i></i><i></i></div></div>
           <div class="links"><a class="projectlink" href="leak-scanner/">Open Leak Scanner <span>→</span></a></div>
         </article>
-        <article class="card tcard reactive" data-glow data-tilt data-tone="sky">
+        <article class="card tcard wide reactive" data-glow data-tilt data-tone="mint">
           <span class="num">04</span>
+          <small>DATASETS &amp; DATABASES</small>
+          <h3>Data Map</h3>
+          <p>Drop a CSV, Parquet file or SQLite database and see which columns hold personal data, how sure the map is, and how easily people could be picked out. Get the SQL, dbt schema and data contract to protect it.</p>
+          <div class="mini mono">email<span class="arrow">→</span>direct · hash<br>zip + birth date<span class="arrow">→</span>k = 1, fix: 021**</div>
+          <div class="links"><a class="projectlink" href="data-map/">Open Data Map <span>→</span></a></div>
+        </article>
+        <article class="card tcard wide reactive" data-glow data-tilt data-tone="sky">
+          <span class="num">05</span>
           <small>TEST DATA</small>
           <h3>Fake Data</h3>
           <p>Turn a real CSV or JSON export into realistic, consistent test data that belongs to nobody.</p>
           <div class="mini mono">Maria Lopez<span class="arrow">→</span>Jordan Brooks<br>312-555-8841<span class="arrow">→</span>(202) 555-0147</div>
           <div class="links"><a class="projectlink" href="fake-data/">Open Fake Data <span>→</span></a></div>
         </article>
-        <article class="card tcard last reactive" data-glow data-tilt data-tone="mint">
-          <span class="num">05</span>
+        <article class="card tcard wide reactive" data-glow data-tilt data-tone="amber">
+          <span class="num">06</span>
           <small>BROWSER EXTENSION</small>
           <h3>Paste Guard</h3>
           <p>Warns before you paste an email, card number or API key into a chatbot or web form.</p>
@@ -175,10 +190,11 @@
         <div><b>02 · CHECKED</b><strong>A model plus rules</strong><span>A fine-tuned DistilBERT finds names and addresses; card numbers must pass Luhn and IBANs their checksum.</span></div>
         <div><b>03 · OPEN</b><strong>Free, with public source</strong><span>Free for personal, research and other noncommercial use under the PolyForm Noncommercial license, with the code, model and benchmarks public. No account, no API key, no cost. Commercial licenses are available from the author.</span></div>
       </div>
+      <a class="how-link reactive" data-glow href="how-it-works/"><small>ENGINEERING NOTES</small><strong>How it's built</strong><span>Architecture, tests and the quality gate, the model card, strict benchmark numbers and a threat model that says what these tools don't protect against.</span><em>Read it →</em></a>
     </section>
   </main>
 
-  <footer><span>Michael Chad Tollison</span><span>Free privacy tools · <a href="https://github.com/chadtollison/privacy-tools/blob/main/LICENSE">PolyForm Noncommercial</a></span><span><a href="https://chadtollison.github.io/" style="color:var(--accent)">Portfolio</a></span></footer>
+  <footer><span>Michael Chad Tollison</span><span>Free privacy tools · <a href="https://github.com/chadtollison/privacy-tools/blob/main/LICENSE">PolyForm Noncommercial</a> · <a href="how-it-works/" style="color:var(--accent)">How it's built</a></span><span><a href="https://chadtollison.github.io/" style="color:var(--accent)">Portfolio</a></span></footer>
   <script src="site.js?v=pt3" defer></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

@@ -1,0 +1,505 @@
+{
+ "datasets": {
+  "Gretel PII (English)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 1.0,
+     "items": 66
+    },
+    "API_KEY": {
+     "fully_hidden": 1.0,
+     "items": 2
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 0.973,
+     "items": 37
+    },
+    "DATE_OF_BIRTH": {
+     "fully_hidden": 0.99,
+     "items": 101
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 52
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 1.0,
+     "items": 110
+    },
+    "IP_ADDRESS": {
+     "fully_hidden": 1.0,
+     "items": 28
+    },
+    "PASSWORD": {
+     "fully_hidden": 1.0,
+     "items": 4
+    },
+    "PERSON": {
+     "fully_hidden": 0.949,
+     "items": 79
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 41
+    },
+    "SSN": {
+     "fully_hidden": 1.0,
+     "items": 61
+    },
+    "USERNAME": {
+     "fully_hidden": 1.0,
+     "items": 9
+    }
+   },
+   "char_precision": 0.989,
+   "fingerprint": "3fd45b5490c4246a",
+   "fully_hidden": 0.99,
+   "items": 590
+  },
+  "Gretel finance (English, never trained on)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.667,
+     "items": 174
+    },
+    "API_KEY": {
+     "fully_hidden": 1.0,
+     "items": 1
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 0.667,
+     "items": 6
+    },
+    "DATE_OF_BIRTH": {
+     "fully_hidden": 0.889,
+     "items": 9
+    },
+    "DRIVER_LICENSE": {
+     "fully_hidden": 0.857,
+     "items": 7
+    },
+    "EMAIL": {
+     "fully_hidden": 0.92,
+     "items": 50
+    },
+    "IBAN": {
+     "fully_hidden": 0.545,
+     "items": 11
+    },
+    "IP_ADDRESS": {
+     "fully_hidden": 0.286,
+     "items": 28
+    },
+    "PASSPORT": {
+     "fully_hidden": 1.0,
+     "items": 3
+    },
+    "PASSWORD": {
+     "fully_hidden": 0.909,
+     "items": 11
+    },
+    "PERSON": {
+     "fully_hidden": 0.836,
+     "items": 286
+    },
+    "PHONE": {
+     "fully_hidden": 0.943,
+     "items": 35
+    },
+    "SSN": {
+     "fully_hidden": 0.833,
+     "items": 6
+    },
+    "USERNAME": {
+     "fully_hidden": 1.0,
+     "items": 2
+    }
+   },
+   "char_precision": 0.849,
+   "fingerprint": "64449b5812799296",
+   "fully_hidden": 0.774,
+   "items": 629
+  },
+  "Logs and config files (Nemotron-PII test split)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.947,
+     "items": 19
+    },
+    "API_KEY": {
+     "fully_hidden": 0.982,
+     "items": 111
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 5
+    },
+    "DATE_OF_BIRTH": {
+     "fully_hidden": 1.0,
+     "items": 5
+    },
+    "EMAIL": {
+     "fully_hidden": 0.989,
+     "items": 88
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 1.0,
+     "items": 18
+    },
+    "IP_ADDRESS": {
+     "fully_hidden": 1.0,
+     "items": 162
+    },
+    "PASSWORD": {
+     "fully_hidden": 0.961,
+     "items": 51
+    },
+    "PERSON": {
+     "fully_hidden": 0.891,
+     "items": 128
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 22
+    },
+    "SSN": {
+     "fully_hidden": 1.0,
+     "items": 2
+    },
+    "USERNAME": {
+     "fully_hidden": 0.821,
+     "items": 140
+    }
+   },
+   "char_precision": 0.971,
+   "fingerprint": "bcf1e5ddfb9e36d6",
+   "fully_hidden": 0.941,
+   "items": 751
+  },
+  "Medical records (Nemotron-PII test split)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.965,
+     "items": 57
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 5
+    },
+    "DATE_OF_BIRTH": {
+     "fully_hidden": 1.0,
+     "items": 88
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 69
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 0.973,
+     "items": 187
+    },
+    "IP_ADDRESS": {
+     "fully_hidden": 1.0,
+     "items": 1
+    },
+    "PASSWORD": {
+     "fully_hidden": 0.846,
+     "items": 13
+    },
+    "PERSON": {
+     "fully_hidden": 0.957,
+     "items": 234
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 73
+    },
+    "SSN": {
+     "fully_hidden": 1.0,
+     "items": 7
+    },
+    "USERNAME": {
+     "fully_hidden": 1.0,
+     "items": 2
+    }
+   },
+   "char_precision": 0.991,
+   "fingerprint": "abb9a728bcc71812",
+   "fully_hidden": 0.974,
+   "items": 736
+  },
+  "Support tickets, emails, transcripts (Nemotron-PII test split)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.907,
+     "items": 43
+    },
+    "API_KEY": {
+     "fully_hidden": 1.0,
+     "items": 1
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 17
+    },
+    "DATE_OF_BIRTH": {
+     "fully_hidden": 1.0,
+     "items": 15
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 159
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 1.0,
+     "items": 12
+    },
+    "IP_ADDRESS": {
+     "fully_hidden": 1.0,
+     "items": 13
+    },
+    "PASSWORD": {
+     "fully_hidden": 0.898,
+     "items": 49
+    },
+    "PERSON": {
+     "fully_hidden": 0.979,
+     "items": 326
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 66
+    },
+    "SSN": {
+     "fully_hidden": 1.0,
+     "items": 14
+    },
+    "USERNAME": {
+     "fully_hidden": 1.0,
+     "items": 63
+    }
+   },
+   "char_precision": 0.995,
+   "fingerprint": "f8f4a72ec0e6e5fe",
+   "fully_hidden": 0.979,
+   "items": 778
+  },
+  "ai4privacy (English)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.924,
+     "items": 66
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 4
+    },
+    "DRIVER_LICENSE": {
+     "fully_hidden": 1.0,
+     "items": 3
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 24
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 1.0,
+     "items": 19
+    },
+    "PASSPORT": {
+     "fully_hidden": 1.0,
+     "items": 5
+    },
+    "PERSON": {
+     "fully_hidden": 1.0,
+     "items": 163
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 39
+    },
+    "SSN": {
+     "fully_hidden": 1.0,
+     "items": 5
+    }
+   },
+   "char_precision": 0.999,
+   "fingerprint": "b1a3558c32167f03",
+   "fully_hidden": 0.985,
+   "items": 328
+  },
+  "ai4privacy (French)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.923,
+     "items": 13
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 2
+    },
+    "DRIVER_LICENSE": {
+     "fully_hidden": 1.0,
+     "items": 3
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 19
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 1.0,
+     "items": 10
+    },
+    "PASSPORT": {
+     "fully_hidden": 1.0,
+     "items": 4
+    },
+    "PERSON": {
+     "fully_hidden": 0.987,
+     "items": 78
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 19
+    },
+    "SSN": {
+     "fully_hidden": 1.0,
+     "items": 1
+    }
+   },
+   "char_precision": 0.998,
+   "fingerprint": "e61ef021b673929c",
+   "fully_hidden": 0.987,
+   "items": 149
+  },
+  "ai4privacy (German)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.871,
+     "items": 31
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 2
+    },
+    "DRIVER_LICENSE": {
+     "fully_hidden": 1.0,
+     "items": 4
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 16
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 1.0,
+     "items": 8
+    },
+    "PASSPORT": {
+     "fully_hidden": 1.0,
+     "items": 6
+    },
+    "PERSON": {
+     "fully_hidden": 0.946,
+     "items": 74
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 16
+    },
+    "SSN": {
+     "fully_hidden": 1.0,
+     "items": 3
+    }
+   },
+   "char_precision": 0.961,
+   "fingerprint": "3d32e265306ad0c8",
+   "fully_hidden": 0.95,
+   "items": 160
+  },
+  "ai4privacy (Italian)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.97,
+     "items": 33
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 1
+    },
+    "DRIVER_LICENSE": {
+     "fully_hidden": 1.0,
+     "items": 2
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 14
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 0.95,
+     "items": 20
+    },
+    "PASSPORT": {
+     "fully_hidden": 1.0,
+     "items": 3
+    },
+    "PERSON": {
+     "fully_hidden": 1.0,
+     "items": 71
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 16
+    }
+   },
+   "char_precision": 0.992,
+   "fingerprint": "8681959138ecbc7e",
+   "fully_hidden": 0.988,
+   "items": 160
+  },
+  "ai4privacy (Spanish)": {
+   "by_type": {
+    "ADDRESS": {
+     "fully_hidden": 0.938,
+     "items": 32
+    },
+    "CREDIT_CARD": {
+     "fully_hidden": 1.0,
+     "items": 4
+    },
+    "DRIVER_LICENSE": {
+     "fully_hidden": 1.0,
+     "items": 6
+    },
+    "EMAIL": {
+     "fully_hidden": 1.0,
+     "items": 9
+    },
+    "ID_NUMBER": {
+     "fully_hidden": 1.0,
+     "items": 8
+    },
+    "PASSPORT": {
+     "fully_hidden": 1.0,
+     "items": 5
+    },
+    "PERSON": {
+     "fully_hidden": 1.0,
+     "items": 75
+    },
+    "PHONE": {
+     "fully_hidden": 1.0,
+     "items": 16
+    },
+    "SSN": {
+     "fully_hidden": 0.4,
+     "items": 5
+    }
+   },
+   "char_precision": 0.997,
+   "fingerprint": "d9dd908d2afbd340",
+   "fully_hidden": 0.969,
+   "items": 160
+  }
+ },
+ "note": "Baseline for training/gate.py. Each score is the lower of the two results GitHub's runners give for the same commit and data (the 8-bit model's ONNX Runtime kernels differ by CPU; the runner's CPU is printed in the gate log). Regenerate with --write only when a drop is intended, and say why in the pull request."
+}

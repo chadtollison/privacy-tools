@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- What this page may talk to. Your files never leave the tab: the only other hosts are code (the AI model, DuckDB, the Parquet and SQLite readers from cdn.jsdelivr.net, and DuckDB's Parquet writer from extensions.duckdb.org) and page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://extensions.duckdb.org https://chadtollison.goatcounter.com">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Drop a CSV, JSON, Parquet or SQLite file and get a column-by-column map of the personal data in it, a re-identification risk score, and the SQL, dbt schema and data contract to protect it. Runs in your browser with DuckDB.">
+  <meta name="theme-color" content="#090d12">
+  <title>Data Map | Find the personal data in every column</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/data-map/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Privacy tools by Michael Chad Tollison">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/data-map/">
+  <meta property="og:title" content="Data Map | Find the personal data in every column">
+  <meta property="og:description" content="Column-by-column personal data inventory for CSV, JSON, Parquet and SQLite, with k-anonymity risk, safe-view SQL, a dbt schema and a data contract. In your browser.">
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-data-map.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../redact.css?v=pt3">
+  <link rel="stylesheet" href="../tools.css?v=pt3">
+  <link rel="stylesheet" href="data-map.css?v=pt4">
+</head>
+<body data-tone="mint">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a href="../pii/">Redact me</a><a href="../prompt-shield/">Prompt Shield</a><a href="../log-scrubber/">Log Scrubber</a><a href="../leak-scanner/">Leak Scanner</a><a href="../data-map/" aria-current="page">Data Map</a><a href="../fake-data/">Fake Data</a><a href="../paste-guard/">Paste Guard</a><a href="../ai-chat/">AI Chat</a><a href="../image-redact/">Image Redactor</a></div>
+    <a class="pt-end" href="../">All tools</a>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">DATA MAP · CSV · JSON · PARQUET · SQLITE</p>
+        <h1>Every column<em>.</em><br>Accounted for<em>.</em></h1>
+        <p class="lead">Drop in a data export or a whole database. Data Map checks every column and tells you which ones hold personal data, how sure it is and why, and how easily people could be picked out from what's left. Then it writes the SQL, the dbt schema and the data contract to protect it. Files are read with DuckDB inside this tab and never uploaded.</p>
+        <div class="hero-actions">
+          <a class="try-btn" href="#data">Map a dataset</a>
+          <button type="button" class="ghost-btn" id="hero-sample">Try the sample: 3 files, 4 tables</button>
+        </div>
+        <ul class="promise"><li>Parquet and SQLite, not just CSV</li><li>No values in any export</li><li>k-anonymity risk score</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="bar3"><i></i><i></i><i></i></div>
+        <div class="maprt">
+          <div class="mrow h"><span>column</span><span>holds</span><span>action</span></div>
+          <div class="mrow" style="--d:0s"><span>customer_id</span><b class="chip key">Key</b><code>hash</code></div>
+          <div class="mrow" style="--d:.25s"><span>email</span><b class="chip direct">Email</b><code>hash</code></div>
+          <div class="mrow" style="--d:.5s"><span>ssn</span><b class="chip direct">SSN</b><code>drop</code></div>
+          <div class="mrow" style="--d:.75s"><span>date_of_birth</span><b class="chip quasi">Quasi</b><code>year</code></div>
+          <div class="mrow" style="--d:1s"><span>zip</span><b class="chip quasi">Quasi</b><code>021**</code></div>
+          <div class="mrow" style="--d:1.25s"><span>notes</span><b class="chip text">Text</b><code>scrub</code></div>
+          <div class="mrow" style="--d:1.5s"><span>plan</span><b class="chip none">None</b><code>keep</code></div>
+        </div>
+        <span class="cap">k = 1 → groups of 5+ after 2 changes</span>
+      </div>
+    </section>
+
+    <section class="bench-area" id="data">
+      <div class="section-title"><b>01</b><h2>Your data</h2></div>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+      <label class="drop" id="drop" for="file-in">
+        <strong>Drop files here, or click to choose</strong>
+        CSV, TSV, JSON or JSON Lines, Parquet, SQLite (.db, .sqlite). Several at once is fine: joins between them are found too. Drop a saved recipe (.json) to reuse your choices.
+        <input id="file-in" type="file" accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.parquet,.sqlite,.sqlite3,.db" multiple hidden>
+      </label>
+      <div class="samples dm-samples"><span>Samples (everyone in them is made up):</span>
+        <button type="button" data-sample="customers.csv">Customers (CSV)</button>
+        <button type="button" data-sample="orders.parquet">Orders (Parquet)</button>
+        <button type="button" data-sample="clinic.sqlite">Clinic (SQLite)</button>
+        <button type="button" data-sample="all">All three</button>
+      </div>
+      <div id="file-chips" class="file-chips"></div>
+      <p id="file-msg" class="small-note" role="alert"></p>
+      <p id="duck-status" class="small-note duck-status" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section id="map-section" hidden>
+      <div class="section-title"><b>02</b><h2>The map</h2></div>
+      <div class="statline dm-tiles" id="tiles"></div>
+      <div class="dm-legend" id="legend"></div>
+      <div id="joins" class="joins" hidden></div>
+      <div id="tables"></div>
+    </section>
+
+    <section id="risk-section" hidden>
+      <div class="section-title"><b>03</b><h2>Could someone be picked out?</h2></div>
+      <p class="sub">Names and emails are the obvious part. A ZIP code, a birth date and a gender together single out most people, so the map also checks how many rows share each combination of those columns (k-anonymity), and whether a group gives away a sensitive value even when nobody in it is named (l-diversity).</p>
+      <div id="risk"></div>
+    </section>
+
+    <section id="export-section" hidden>
+      <div class="section-title"><b>04</b><h2>Take it with you</h2></div>
+      <p class="sub">Change any action in the map above and these update. None of them contain a value from your data, only column names, counts and patterns.</p>
+      <div class="tabs dm-tabs" role="tablist" id="ex-tabs">
+        <button type="button" role="tab" data-ex="sql" aria-selected="true">Safe SQL (DuckDB)</button>
+        <button type="button" role="tab" data-ex="dbt" aria-selected="false">dbt schema.yml</button>
+        <button type="button" role="tab" data-ex="contract" aria-selected="false">Data contract (JSON)</button>
+        <button type="button" role="tab" data-ex="recipe" aria-selected="false">Recipe (scrubpii)</button>
+        <button type="button" role="tab" data-ex="report" aria-selected="false">Report (Markdown)</button>
+      </div>
+      <div class="ex-box">
+        <div class="ex-head"><span id="ex-note" class="small-note"></span><span class="ex-btns"><button type="button" class="ghost-btn small" id="ex-copy">Copy</button><button type="button" class="ghost-btn small" id="ex-dl">Download</button></span></div>
+        <pre id="ex-out" class="ex-out" tabindex="0"></pre>
+      </div>
+      <div class="run-box" id="run-box">
+        <div class="run-head">
+          <div><h3>Run the safe views here</h3><p class="small-note">Runs the SQL above with DuckDB in this tab, shows the result, and lets you download the protected copy. Salt: <input id="salt" type="text" spellcheck="false" autocomplete="off" size="18" aria-label="Salt for hashing"> <button type="button" class="link-btn" id="new-salt">New</button></p></div>
+          <button type="button" class="try-btn small" id="run">Run the safe views</button>
+        </div>
+        <div class="tabs" role="tablist" id="run-tabs"></div>
+        <div class="table-box" id="run-out" tabindex="0" role="region" aria-label="Safe view preview"></div>
+        <div class="pane-foot"><span id="run-note" class="small-note" role="status"></span><span class="dl"><button type="button" class="ghost-btn small" id="dl-csv" disabled>Download CSV</button><button type="button" class="ghost-btn small" id="dl-parquet" disabled>Download Parquet</button></span></div>
+      </div>
+    </section>
+
+    <section id="code">
+      <div class="section-title"><b>05</b><h2>How it decides</h2></div>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>EVIDENCE, NOT GUESSES</small>
+          <h3>Values first, then the name</h3>
+          <p>Up to 300 distinct values per column go through the same rules as every other tool here (checksums for cards and SSNs, real area codes for phones) and, for text, the AI model. A column whose values are emails is an email column whatever it's called; a column called <code>email</code> full of numbers is flagged as low confidence.</p>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>BIG FILES</small>
+          <h3>DuckDB does the counting</h3>
+          <p>CSVs over 25 MB are read by DuckDB in a Web Worker: row counts, empty values and distinct counts cover every row, and the classifier reads a repeatable 20,000-row sample. Parquet files give their row count from the footer and the classifier reads the first 20,000 rows. The page says when a number comes from a sample.</p>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>DATA CONTRACTS</small>
+          <h3>Ready for your pipeline</h3>
+          <p>The dbt schema tags each column and stores its action under <code>meta.scrubpii</code>. The data contract follows a published <a href="contract.schema.json">JSON Schema</a>, so a CI job can fail when a new column shows up that nobody has classified.</p>
+        </article>
+      </div>
+    </section>
+  <p class="csp-note"><b>Locked down.</b> This page's security policy only lets it fetch code (the AI model, DuckDB and the Parquet and SQLite readers from cdn.jsdelivr.net; DuckDB's Parquet writer from extensions.duckdb.org) and count an anonymous page view. It can't send anything anywhere else. Your files have nowhere to go. Check it yourself: View source, top of the page.</p>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free privacy tools · <a href="https://github.com/chadtollison/privacy-tools/blob/main/LICENSE">PolyForm Noncommercial</a> · <a href="../how-it-works/">How it's built</a></span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt3" defer></script>
+  <script type="module" src="app.js?v=pt4"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

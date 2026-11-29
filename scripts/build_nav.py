@@ -14,12 +14,13 @@ TOOLS = [  # (folder, name)
     ("prompt-shield", "Prompt Shield"),
     ("log-scrubber", "Log Scrubber"),
     ("leak-scanner", "Leak Scanner"),
+    ("data-map", "Data Map"),
     ("fake-data", "Fake Data"),
     ("paste-guard", "Paste Guard"),
     ("ai-chat", "AI Chat"),
     ("image-redact", "Image Redactor"),
 ]
-PAGES = ["index.html", "scrubpii/index.html"] + [f"{t}/index.html" for t, _ in TOOLS] + ["fake-data/related/index.html"]
+PAGES = ["index.html", "scrubpii/index.html", "how-it-works/index.html"] + [f"{t}/index.html" for t, _ in TOOLS] + ["fake-data/related/index.html"]
 
 
 def header(page: str) -> str:

@@ -1,0 +1,32 @@
+# The pipeline plug-ins: the dbt package on dbt-duckdb (its output must match
+# `scrubpii recipe run`), the Airflow example's task, pandas/Polars recipes and the
+# pre-commit hook.
+name: plug-ins
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["integrations/**", "python/**", "recipe.js", "tests/fixtures/recipe.json", ".pre-commit-hooks.yaml", "pyproject.toml", ".github/workflows/integrations.yml"]
+  pull_request:
+    paths: ["integrations/**", "python/**", "recipe.js", "tests/fixtures/recipe.json", ".pre-commit-hooks.yaml", "pyproject.toml", ".github/workflows/integrations.yml"]
+permissions:
+  contents: read
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - name: Install
+        run: pip install ./python dbt-duckdb polars pandas pytest pre-commit
+      - name: dbt package, Airflow example, recipes on DataFrames
+        run: python -m pytest -q integrations python/tests/test_recipe.py
+      - name: pre-commit hook fails on a file with an email in it
+        run: |
+          git config --global user.email ci@example.com && git config --global user.name ci
+          d=$(mktemp -d) && cd "$d" && git init -q
+          printf 'id,email\n1,ann@example.com\n' > leak.csv && printf 'hello\n' > ok.txt && git add .
+          if pre-commit try-repo "$GITHUB_WORKSPACE" scrubpii --all-files; then echo "::error::the hook passed a file with an email in it"; exit 1; fi
+          git rm -q --cached leak.csv && rm leak.csv
+          pre-commit try-repo "$GITHUB_WORKSPACE" scrubpii --all-files

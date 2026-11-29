@@ -1,0 +1,64 @@
+# Runs on every push that can change what scrubpii finds: the model, the Python
+# package's rules, or the scorer. It scores scrubpii (no Presidio or spaCy, so it
+# takes minutes, not an hour) on 200 texts from each of the ten public test sets,
+# then fails if "fully hidden" (every character of an item redacted) or character
+# precision fell below benchmarks/gate-baseline.json on any set or common type.
+# An intended trade-off is made visible: rerun gate.py with --write and commit the
+# new baseline in the same pull request.
+name: quality gate
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["models/**", "python/src/**", "python/pyproject.toml", "training/compare.py", "training/pii_data.py",
+            "training/gate.py", "benchmarks/gate-baseline.json", ".github/workflows/quality-gate.yml"]
+  pull_request:
+    paths: ["models/**", "python/src/**", "python/pyproject.toml", "training/compare.py", "training/pii_data.py",
+            "training/gate.py", "benchmarks/gate-baseline.json", ".github/workflows/quality-gate.yml"]
+  workflow_dispatch:
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-gate-datasets-${{ hashFiles('training/pii_data.py') }}
+      - name: Install
+        run: pip install "datasets==3.1.0" "huggingface_hub<1" pytest ./python
+      - name: Gate self-tests
+        run: cd training && python -m pytest -q test_gate.py
+      - name: Dataset revisions and CPU
+        run: |
+          echo "CPU $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs); vnni: $(grep -qm1 avx512_vnni /proc/cpuinfo && echo yes || echo no)"
+          cd training
+          python -c "import pii_data; from huggingface_hub import HfApi; [print('DATASET_REVISION', r, pin or 'latest', HfApi().dataset_info(r, revision=pin).sha) for r, pin in pii_data.REVISIONS.items()]"
+      - name: Score scrubpii on 200 texts per test set
+        run: |
+          cd training
+          export SCRUBPII_MODEL=../models/pii-distilbert-v5
+          python compare.py --rows 200 --out gate --system "scrubpii@onnx:../models/pii-distilbert-v5=scrubpii"
+      - name: Compare with the baseline
+        run: |
+          if [ ! -f benchmarks/gate-baseline.json ]; then
+            python training/gate.py --new benchmarks/gate.json --write /tmp/gate-baseline.json
+            echo "::error::benchmarks/gate-baseline.json is missing. If that is intended, commit this run's baseline (printed below)."
+            python -c "import json; print('BASELINE ' + json.dumps(json.load(open('/tmp/gate-baseline.json')), separators=(',', ':'), sort_keys=True))"
+            exit 1
+          fi
+          python training/gate.py --new benchmarks/gate.json --write /tmp/gate-new.json
+          python -c "import json; print('THIS_RUN ' + json.dumps(json.load(open('/tmp/gate-new.json')), separators=(',', ':'), sort_keys=True))"
+          python training/gate.py --new benchmarks/gate.json --baseline benchmarks/gate-baseline.json --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-report
+          path: benchmarks/gate.*

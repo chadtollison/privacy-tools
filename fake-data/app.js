@@ -1,6 +1,8 @@
 // Fake Data: swap personal data in CSV, JSON or text for consistent stand-ins.
 import { detect, fakeUnique, emailLike, setFakeSeed, typeInfo, esc } from '../engine.js?v=pt4';
 import { $, loadModel, copy, download, readText } from '../ui.js?v=pt4';
+import { generalize, quasiKind, isSensitive } from '../risk.js?v=pt4';
+import { renderRiskPanel } from '../risk-panel.js?v=pt4';
 
 const SAMPLES = [
 `customer_id,full_name,email,phone,card_number,signup_ip,notes
@@ -16,16 +18,51 @@ const SAMPLES = [
 ]`,
 `Ticket #4821 from Sarah Johnson (sarah.johnson@example.com, 415-555-0198): charged twice on card 4111 1111 1111 1111.
 Agent note: called Sarah back, confirmed SSN ending and her new address. Refund sent to IBAN GB82 WEST 1234 5698 7654 32.`,
+`patient_name,email,zip,age,gender,diagnosis
+Hana Patel,hana.patel51@example.com,60622,25,F,Anxiety disorder
+Wei Fischer,wei.fischer75@example.com,60601,83,F,Asthma
+Aisha Murphy,aisha.murphy54@example.com,60601,49,F,Anxiety disorder
+Oliver Okafor,oliver.okafor73@example.com,60601,47,F,Anxiety disorder
+Zara Rahman,zara.rahman7@example.com,60602,24,F,Hypertension
+Oliver Patel,oliver.patel70@example.com,60601,58,F,Asthma
+Zara Haddad,zara.haddad48@example.com,60601,27,F,Anxiety disorder
+Sofia Osei,sofia.osei88@example.com,60614,73,M,Back pain
+Zara Silva,zara.silva47@example.com,60605,50,F,Sprained ankle
+Kwame Chen,kwame.chen74@example.com,60605,82,M,Sprained ankle
+Mei Garcia,mei.garcia78@example.com,60601,34,M,Type 2 diabetes
+Hana Patel,hana.patel63@example.com,60607,24,F,Anxiety disorder
+Zara Sato,zara.sato44@example.com,60622,63,M,Anxiety disorder
+Mei Chen,mei.chen12@example.com,60605,79,F,Asthma
+Noah Silva,noah.silva37@example.com,60622,68,M,Asthma
+Mei Fischer,mei.fischer22@example.com,60614,33,M,Asthma
+Sofia Garcia,sofia.garcia17@example.com,60622,50,M,Back pain
+Diego Chen,diego.chen22@example.com,60607,70,M,Type 2 diabetes
+Oliver Ivanova,oliver.ivanova91@example.com,60607,64,M,Type 2 diabetes
+Priya Chen,priya.chen23@example.com,60602,48,F,Asthma
+Diego Brennan,diego.brennan34@example.com,60605,19,F,Back pain
+Ethan Fischer,ethan.fischer79@example.com,60614,59,F,Sprained ankle
+Amara Okafor,amara.okafor59@example.com,60622,69,M,Back pain
+Fatima Novak,fatima.novak62@example.com,60622,70,F,Type 2 diabetes
+Aisha Haddad,aisha.haddad57@example.com,60602,33,M,Anxiety disorder
+James Novak,james.novak1@example.com,60614,38,F,Hypertension
+Ravi Lopez,ravi.lopez10@example.com,60602,67,F,Sprained ankle
+Elena Fischer,elena.fischer78@example.com,60605,79,F,Asthma
+Diego Silva,diego.silva62@example.com,60607,58,F,Type 2 diabetes
+Wei Sato,wei.sato95@example.com,60605,80,F,Anxiety disorder`,
 ];
-const HINTS = [[/^(full_?)?name$|first_?name|last_?name|customer$|contact$|person/i, 'PERSON'], [/e-?mail/i, 'EMAIL'], [/phone|mobile|cell|tel/i, 'PHONE'],
+const HINTS = [[/^(full_?)?name$|first_?name|last_?name|(patient|customer|client|member|employee|contact)_?name|customer$|contact$|person/i, 'PERSON'], [/e-?mail/i, 'EMAIL'], [/phone|mobile|cell|tel/i, 'PHONE'],
   [/ssn|social/i, 'SSN'], [/card|^cc$|pan$/i, 'CREDIT_CARD'], [/iban/i, 'IBAN'], [/(^|_)ip(_|$)|ip_?addr/i, 'IP_ADDRESS'], [/address|street/i, 'ADDRESS'],
   [/dob|birth/i, 'DATE_OF_BIRTH'], [/user_?name|login/i, 'USERNAME'], [/passw/i, 'PASSWORD'], [/passport/i, 'PASSPORT']];
-const hintFor = (name) => (HINTS.find(([re]) => re.test(name || '')) || [])[1];
+// Gender, age, ZIP code, diagnosis and the like hold no names to swap: keep them, and
+// let the re-identification check below say whether they need coarsening.
+const KEEP_KINDS = new Set(['zip', 'age', 'gender', 'race', 'marital', 'location', 'occupation']);
+const hintFor = (name) => (HINTS.find(([re]) => re.test(name || '')) || [])[1] || (name && (KEEP_KINDS.has(quasiKind(name)) || isSensitive(name)) ? 'KEEP' : undefined);
 // Column types you can pick in the table header. "Find inside" lets the detector read the cells;
 // "Keep" leaves the column as it is.
 const COL_TYPES = [['', 'Find inside'], ['KEEP', 'Keep as is'], ['PERSON', 'Name'], ['EMAIL', 'Email'], ['PHONE', 'Phone'], ['ADDRESS', 'Address'],
   ['DATE_OF_BIRTH', 'Date'], ['SSN', 'SSN'], ['CREDIT_CARD', 'Card number'], ['IBAN', 'IBAN'], ['IP_ADDRESS', 'IP address'], ['USERNAME', 'Username'], ['ID_NUMBER', 'ID number']];
 const overrides = new Map();   // column name -> type the user picked
+let generalized = {};            // column name -> risk.js step, from the re-identification check
 
 const input = $('data-in'), outBox = $('data-out');
 let engine = 'model', ready = false, output = '', kind = 'csv', runId = 0;
@@ -125,6 +162,7 @@ async function run() {
   const id = ++runId, src = input.value, t0 = performance.now();
   swaps.clear(); used.clear();
   const trimmed = src.trim();
+  $('risk-panel').hidden = true;
   const sep = /^[[{]/.test(trimmed) ? null : sniffTable(src);
   if (sep) delim = sep;
   kind = /^[[{]/.test(trimmed) ? 'json' : sep ? 'csv' : 'text';
@@ -161,6 +199,16 @@ async function doCsv(src) {
     swaps.set(real, { fake, type: 'EMAIL' });
     r[mailCol] = { text: fake, marks: [[0, fake.length, 'EMAIL']] };
   });
+  // Columns whose real values are (mostly) still in the output can single people out together.
+  const keptReal = new Set(head.filter((h, j) => {
+    const vals = body.map((r, i) => [r[j] ?? '', cells[i][j]?.text ?? '']).filter(([v]) => v.trim());
+    return vals.length && vals.filter(([v, f]) => v === f).length / vals.length >= 0.5;
+  }));
+  head.forEach((h, j) => { const step = generalized[h]; if (step) cells.forEach((r) => { if (r[j]) r[j] = { text: generalize(r[j].text, step), marks: [] }; }); });
+  renderRiskPanel($('risk-panel'), { cols: head, rows: cells.map((r) => r.map((c) => c?.text ?? '')) }, {
+    kept: (c) => keptReal.has(c), applied: generalized,
+    onApply: (steps) => { generalized = steps; run(); }, onUndo: () => { generalized = {}; run(); },
+  });
   output = [head.map(csvCell).join(delim), ...cells.map((r) => r.map((c) => csvCell(c.text)).join(delim))].join('\n') + '\n';
   outBox.innerHTML = `<table class="ctable"><thead><tr>${head.map((h, j) => `<th>${esc(h)}<select class="col-type" data-col="${esc(h)}" aria-label="What's in ${esc(h)}">${COL_TYPES.map(([v, n]) => `<option value="${v}"${(hints[j] || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>${cells.slice(0, 300).map((r) => `<tr>${r.map((c) => `<td>${markHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   $('in-count').textContent = `${body.length} row${body.length === 1 ? '' : 's'}`;
@@ -188,13 +236,13 @@ async function doJson(src) {
 let timer, fileName = 'test-data';
 const schedule = (ms = 300) => { clearTimeout(timer); timer = setTimeout(run, ms); };
 input.addEventListener('input', () => schedule());
-document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => { input.value = SAMPLES[+b.dataset.sample]; fileName = 'test-data'; run(); }));
+document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => { input.value = SAMPLES[+b.dataset.sample]; fileName = 'test-data'; generalized = {}; run(); }));
 document.querySelectorAll('[data-engine]').forEach((b) => b.addEventListener('click', () => {
   engine = b.dataset.engine;
   document.querySelectorAll('[data-engine]').forEach((x) => x.setAttribute('aria-pressed', x === b));
   run();
 }));
-$('file-in').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; input.value = await readText(f); fileName = f.name.replace(/\.[^.]+$/, '') + '.fake'; run(); });
+$('file-in').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; input.value = await readText(f); fileName = f.name.replace(/\.[^.]+$/, '') + '.fake'; generalized = {}; run(); });
 $('copy-out').addEventListener('click', (e) => copy(e.target, () => output));
 outBox.addEventListener('change', (e) => { const sel = e.target.closest('.col-type'); if (!sel) return; overrides.set(sel.dataset.col, sel.value); run(); });
 // Same seed, same fakes (good for repeatable test data); Shuffle picks a new set.

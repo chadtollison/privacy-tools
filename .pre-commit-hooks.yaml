@@ -1,0 +1,29 @@
+# pre-commit hooks from privacy-tools. In your .pre-commit-config.yaml:
+#
+#   - repo: https://github.com/chadtollison/privacy-tools
+#     rev: main            # or a commit hash
+#     hooks:
+#       - id: scrubpii                 # rules only: emails, cards, SSNs, keys... (fast)
+#       - id: scrubpii-recipe-check    # every column of your exports is in the recipe
+#         args: [scrubpii_recipe.json]
+#         files: ^exports/.*\.csv$
+- id: scrubpii
+  name: scrubpii (personal data and secrets)
+  description: Fails when a staged file holds personal data or secrets. Rules only (no model), so names in prose are not checked; use scrubpii scan for that.
+  entry: scrubpii scan --fail --fast
+  language: python
+  types: [text]
+  require_serial: true
+- id: scrubpii-model
+  name: scrubpii with the AI model (names and addresses too)
+  description: The same check with the model (downloads it once, about 63 MB). Slower.
+  entry: scrubpii scan --fail
+  language: python
+  types: [text]
+  require_serial: true
+- id: scrubpii-recipe-check
+  name: scrubpii recipe check
+  description: Fails when a data file has a column the recipe (from the privacy-tools Data Map) doesn't cover. Pass the recipe as the first argument.
+  entry: scrubpii recipe check
+  language: python
+  files: \.(csv|tsv|json|jsonl|ndjson|parquet)$

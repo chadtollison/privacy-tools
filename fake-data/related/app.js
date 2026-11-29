@@ -3,6 +3,11 @@ import { detect, typeInfo, esc } from '../../engine.js?v=pt4';
 import { $, loadModel, download } from '../../ui.js?v=pt4';
 import { parseCsv, toCsv, guessRole, suggestRelations, transform, validate, blockingFailures, zip, entityResolver, ROLES } from './core.js?v=r2';
 import { SAMPLES } from './samples.js?v=r1';
+import { generalize } from '../../risk.js?v=pt4';
+import { renderRiskPanel } from '../../risk-panel.js?v=pt4';
+
+// Generalization steps from the re-identification check: "table\u0000column" -> step.
+let generalized = {};
 
 let tables = [];          // [{ name, file, cols, rows, delim }]
 let roles = {};           // table -> col -> role
@@ -196,6 +201,10 @@ async function run() {
     const res = await transform(tables, cfg, (text, onProgress) => detect(text, { fast: engine === 'fast' || !ready, onProgress }), (f, where) => { if (id === runId) $('timing').textContent = `Working on ${where}… ${Math.round(f * 100)}%`; });
     if (id !== runId) return;
     if (drill) mergeTwoIds(res);
+    res.tables.forEach((t, ti) => t.cols.forEach((c, j) => {
+      const step = generalized[`${t.name}\u0000${c}`];
+      if (step) t.rows.forEach((r, i) => { const v = generalize(r[j], step); if (v !== r[j]) { r[j] = v; res.changed[ti][i].add(j); if (res.marks[ti][i]) res.marks[ti][i][j] = undefined; } });
+    }));
     res.checks = validate(tables, res.tables, relations, res, cfg);
     result = res;
     const n = res.log.size;
@@ -229,7 +238,17 @@ function renderResult() {
   drawLinks();
   // tabs + preview
   $('tabs').innerHTML = tables.map((t, i) => `<button type="button" role="tab" aria-selected="${i === active}" data-tab="${i}">${esc(t.file)}</button>`).join('');
-  renderPreview(); renderTrace(); renderMap();
+  renderPreview(); renderTrace(); renderMap(); renderRisk();
+}
+function renderRisk() {
+  const el = $('risk-panel'), t = result?.tables[active];
+  if (!t) { el.hidden = true; return; }
+  const name = t.name, mine = Object.fromEntries(Object.entries(generalized).filter(([k]) => k.startsWith(name + '\u0000')).map(([k, v]) => [k.split('\u0000')[1], v]));
+  renderRiskPanel(el, { cols: t.cols, rows: t.rows }, {
+    kept: (c) => result.roleOf(name, c) === 'keep', applied: mine,
+    onApply: (steps) => { for (const [c, st] of Object.entries(steps)) generalized[`${name}\u0000${c}`] = st; run(); },
+    onUndo: () => { for (const k of Object.keys(generalized)) if (k.startsWith(name + '\u0000')) delete generalized[k]; run(); },
+  });
 }
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; active = +b.dataset.tab; renderResult(); });
 $('show-orig').addEventListener('change', renderPreview);

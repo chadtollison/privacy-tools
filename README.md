@@ -9,6 +9,7 @@ Everything runs in the visitor's browser: a fine-tuned DistilBERT model (through
 | [Prompt Shield](https://chadtollison.github.io/privacy-tools/prompt-shield/) | Swaps names, emails, cards and IDs for placeholders or realistic stand-ins before a prompt goes to an AI chat, then puts the real values back into the answer. |
 | [Log Scrubber](https://chadtollison.github.io/privacy-tools/log-scrubber/) | Strips personal data and secrets from log files, with consistent IDs so the story still reads. |
 | [Leak Scanner](https://chadtollison.github.io/privacy-tools/leak-scanner/) | Scans a folder, zip or public GitHub repo (code, logs, exports, Word, Excel, PowerPoint and PDF files) for personal data and secrets, grades it, and lists anything it couldn't check. |
+| [Data Map](https://chadtollison.github.io/privacy-tools/data-map/) | Drop CSV, JSON, Parquet or SQLite files and get a column-by-column map of the personal data in them (with the evidence for each call), a k-anonymity and l-diversity risk check with suggested fixes, and the safe-view SQL, dbt `schema.yml` and [data contract](data-map/contract.schema.json) to protect it. DuckDB-WASM runs the SQL in the browser. |
 | [Fake Data](https://chadtollison.github.io/privacy-tools/fake-data/) | Turns a production CSV, JSON or text export into realistic test data that keeps its shape. |
 | [Private AI Chat](https://chadtollison.github.io/privacy-tools/ai-chat/) | A chat where personal data never reaches the AI: shows the message, the exact masked request, the streamed reply and the answer restored locally. Runs as a recorded replay, an in-browser model (Qwen2.5 0.5B, nothing sent anywhere), or Claude with the visitor's own API key. |
 | [Related files](https://chadtollison.github.io/privacy-tools/fake-data/related/) | Anonymizes several linked CSVs at once (customers, orders, tickets) with one swap map, so keys and joins still work; optional date shifting that keeps intervals; join and leak checks. |
@@ -22,10 +23,12 @@ Plain static files served free by GitHub Pages from the `main` branch root. No b
 `models/pii-distilbert-v5/` is an 8-bit ONNX copy of [ChadTollison/pii-distilbert-v5](https://huggingface.co/ChadTollison/pii-distilbert-v5).
 
 ## Layout
-- `engine.js` detection shared by the tools (model + rules), `english-rules.js` plain-English custom rules, `ui.js` page helpers, `tools.css` tool styles
-- one folder per tool (`prompt-shield/`, `log-scrubber/`, `leak-scanner/`, `fake-data/` with `fake-data/related/`, `paste-guard/`, `pii/`, `ai-chat/`, `image-redact/`)
+- `engine.js` detection shared by the tools (model + rules), `risk.js` k-anonymity and l-diversity (mirrored in `python/src/scrubpii/risk.py`), `english-rules.js` plain-English custom rules, `ui.js` page helpers, `tools.css` tool styles
+- one folder per tool (`prompt-shield/`, `log-scrubber/`, `leak-scanner/`, `data-map/`, `fake-data/` with `fake-data/related/`, `paste-guard/`, `pii/`, `ai-chat/`, `image-redact/`)
 - `extension/` Paste Guard source; `python extension/build.py` bundles the rules from `engine.js` into `extension/detector.js` and zips it to `paste-guard/paste-guard.zip`
 - `benchmarks/` benchmark results on public datasets (strict coverage scores, with Presidio and spaCy run on the same texts)
+- `recipe.js` applies a Data Map recipe in the browser (`scrubpii recipe` does the same in Python), `risk-panel.js` the re-identification check in the test-data tools
+- `integrations/` plug-ins: a dbt package, an Airflow example and (with `.pre-commit-hooks.yaml` and the root `pyproject.toml`) pre-commit hooks
 - `scrubpii/` the package's docs page
 - `python/` the scrubpii Python package (`pip install scrubpii`), and `python/alias/chad-pii` (the old name, kept as an alias)
 - `space/` the Hugging Face Space demo
@@ -34,6 +37,7 @@ Plain static files served free by GitHub Pages from the `main` branch root. No b
 
 ## Tests
 - `node --test tests/*.test.mjs` runs the rules against `tests/fixtures/rules.json` (the same file the Python package tests against, so the two can't drift) and checks the Paste Guard bundle.
+- `python -m pytest tests/test_data_map_sql.py` (needs duckdb) runs the Data Map's safe-view SQL over the sample files in DuckDB.
 - `node tests/smoke.cjs` (needs Playwright) opens every tool in Chromium, uses it like a visitor would with the model loaded, and checks the offline fallback.
 
 Both run on every push in `.github/workflows/test.yml`. `python/tests` (including the same `tests/fixtures/rules.json`) runs in `package.yml`.
@@ -42,6 +46,7 @@ Both run on every push in `.github/workflows/test.yml`. `python/tests` (includin
 | Workflow | When | What |
 | --- | --- | --- |
 | `test.yml` | every push | browser rules, Paste Guard bundle, real-browser pass over every tool |
+| `integrations.yml` | pushes touching the plug-ins or the package | dbt package on dbt-duckdb, Airflow example, recipes on DataFrames, the pre-commit hook |
 | `package.yml` | pushes touching `python/`; manual with "publish" | tests and builds scrubpii; publishes to PyPI (trusted publishing, environment `pypi`) |
 | `alias-package.yml` | manual with "publish" | the `chad-pii` alias on PyPI |
 | `benchmark.yml` | manual | scrubpii vs Microsoft Presidio vs spaCy on ten public test sets; commits `benchmarks/compare.*` |

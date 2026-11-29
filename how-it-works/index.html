@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://chadtollison.goatcounter.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://chadtollison.goatcounter.com">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="How the privacy tools are built: one detection engine shared by the browser tools and the scrubpii Python package, the tests and CI that keep them honest, the model card, a threat model and strict benchmark numbers.">
+  <meta name="theme-color" content="#090d12">
+  <title>How it's built | Privacy tools</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/how-it-works/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Privacy tools by Michael Chad Tollison">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/how-it-works/">
+  <meta property="og:title" content="How it's built | Privacy tools">
+  <meta property="og:description" content="One detection engine, two runtimes, shared test fixtures, a quality gate on every model change, and an honest threat model.">
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-home.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../redact.css?v=pt3">
+  <link rel="stylesheet" href="../tools.css?v=pt3">
+  <link rel="stylesheet" href="how.css?v=pt3">
+</head>
+<body data-tone="sky">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a href="../pii/">Redact me</a><a href="../prompt-shield/">Prompt Shield</a><a href="../log-scrubber/">Log Scrubber</a><a href="../leak-scanner/">Leak Scanner</a><a href="../data-map/">Data Map</a><a href="../fake-data/">Fake Data</a><a href="../paste-guard/">Paste Guard</a><a href="../ai-chat/">AI Chat</a><a href="../image-redact/">Image Redactor</a></div>
+    <a class="pt-end" href="../">All tools</a>
+  </header>
+
+  <main class="how">
+    <section class="tool-hero how-hero">
+      <div>
+        <p class="kicker">ENGINEERING NOTES</p>
+        <h1>How it's built<em>.</em></h1>
+        <p class="lead">Every tool on this site runs the same detection engine: a fine-tuned DistilBERT model plus checksum and format rules. It runs in your browser for the tools and on your machine for the <a href="../scrubpii/">scrubpii</a> Python package. Both share one set of test cases, every model change has to pass a quality gate, and none of it needs a server.</p>
+        <div class="hero-actions">
+          <a class="try-btn" href="#architecture">See the architecture</a>
+          <a class="ghost-btn" href="#threats">What it doesn't protect against ↓</a>
+        </div>
+        <ul class="promise"><li>No server, no account</li><li>Shared test cases for browser and Python</li><li>Strict benchmark, published configs</li></ul>
+      </div>
+      <nav class="how-toc reactive" data-glow aria-label="On this page">
+        <small>ON THIS PAGE</small>
+        <a href="#architecture"><b>01</b>Architecture</a>
+        <a href="#engine"><b>02</b>How one piece of text is handled</a>
+        <a href="#quality"><b>03</b>Tests, CI and the quality gate</a>
+        <a href="#benchmark"><b>04</b>Benchmark, strict scoring</a>
+        <a href="#model"><b>05</b>Model card</a>
+        <a href="#threats"><b>06</b>Threat model</a>
+        <a href="#decisions"><b>07</b>Design decisions</a>
+      </nav>
+    </section>
+
+    <section id="architecture">
+      <div class="section-title"><b>01</b><h2>Architecture</h2></div>
+      <p class="sub">One engine, two runtimes. The browser tools import <code>engine.js</code>; the Python package carries the same rules and the same model, and a shared fixture file keeps the two from drifting apart.</p>
+      <figure class="arch" aria-label="Architecture diagram">
+        <div class="arch-col">
+          <small>WHAT COMES IN</small>
+          <div class="node">Text and prompts</div>
+          <div class="node">Logs, CSV and JSON exports</div>
+          <div class="node">Parquet files and SQLite databases <i>DuckDB-WASM, hyparquet, sql.js</i></div>
+          <div class="node">Word, Excel, PowerPoint, PDF</div>
+          <div class="node">Screenshots and scans <i>OCR: Tesseract.js</i></div>
+          <div class="node">A paste into any website</div>
+        </div>
+        <div class="arch-flow" aria-hidden="true"><span></span></div>
+        <div class="arch-col arch-core">
+          <small>THE ENGINE</small>
+          <div class="node core-node"><b>Model</b>DistilBERT, 66M parameters, 8-bit ONNX (63 MB). Reads text in windows of about 126 tokens.<i>transformers.js (WASM) in the browser · ONNX Runtime in Python</i></div>
+          <div class="node core-node"><b>Rules</b>Luhn for cards, IBAN and SSN checks, NPI and DEA check digits, real area codes, key and token formats.</div>
+          <div class="node core-node"><b>Your rules</b>Plain English like "PO then 3 to 9 digits", compiled to a regular expression you can see.</div>
+          <div class="node core-node"><b>Merge and explain</b>Overlaps resolved, every find carries the reason it was found.</div>
+        </div>
+        <div class="arch-flow" aria-hidden="true"><span></span></div>
+        <div class="arch-col">
+          <small>WHAT GOES OUT</small>
+          <div class="node">Labels <code>[EMAIL]</code> or black bars</div>
+          <div class="node">Reversible tokens <code>&lt;NAME_1&gt;</code> and a key</div>
+          <div class="node">Realistic fake values, consistent across files</div>
+          <div class="node">Reports: grades and where each find is</div>
+          <div class="node">Column maps, risk scores, safe-view SQL, dbt schema, data contract</div>
+          <div class="node">A failed build, from the GitHub Action</div>
+        </div>
+      </figure>
+      <div class="runtimes">
+        <article class="way reactive" data-glow>
+          <small>IN THE BROWSER</small>
+          <h3>Static files on GitHub Pages</h3>
+          <p>No build step and no server. Each page loads <code>engine.js</code> as an ES module and fetches the model once; the browser caches it. If the model can't load (offline, blocked CDN, old browser), the rules keep running and the page says so.</p>
+          <p>Heavy work runs off the main thread: the in-browser chat model runs in a Web Worker, OCR runs in Tesseract's worker, and the Data Map's SQL runs in DuckDB's worker.</p>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>IN PYTHON</small>
+          <h3>scrubpii on PyPI</h3>
+          <p><code>pip install scrubpii</code> gives the same detection with ONNX Runtime (no PyTorch): a <code>redact()</code> function, a logging filter, a command line tool that scans folders and buckets, a local proxy for AI APIs, pandas support and a Presidio plug-in.</p>
+          <p>Published from GitHub Actions with PyPI trusted publishing, so no API token is stored anywhere.</p>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>ONE SOURCE OF TRUTH</small>
+          <h3>Shared test cases</h3>
+          <p><code>tests/fixtures/rules.json</code> and <code>tests/fixtures/english.json</code> hold the expected result for every rule. The browser engine and the Python package both run them, so a rule fixed in one place and not the other fails the build.</p>
+          <p>The Paste Guard extension bundles the rules from <code>engine.js</code>, and CI fails if the bundle is out of date.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="engine">
+      <div class="section-title"><b>02</b><h2>How one piece of text is handled</h2></div>
+      <p class="sub">The order matters: the model proposes, the rules confirm or correct, your rules win, and nothing is shown without a reason.</p>
+      <ol class="steps">
+        <li><b>Split</b><span>Long text is cut into overlapping windows of about 126 word pieces. The model was trained mostly on short texts and finds much more in long documents read this way.</span></li>
+        <li><b>Propose</b><span>The model labels each word piece (names, addresses, emails, phones, IDs and 10 more types) with a score.</span></li>
+        <li><b>Confirm</b><span>Number-shaped finds must pass a real check. A 16-digit number the model calls a card is dropped if it fails Luhn; a 10-digit number with a real US area code is a phone even if the model missed it.</span></li>
+        <li><b>Catch the rest</b><span>Format rules add what the model missed: emails, IPs, API keys, private keys, bearer tokens, passwords in links, MAC addresses, profile links. Every other mention of a name already found is hidden too.</span></li>
+        <li><b>Apply your rules</b><span>Plain-English rules run last and win where they overlap. An allow list keeps values you never want hidden.</span></li>
+        <li><b>Replace</b><span>As a label, a black bar, a fake value in the same format (test card numbers, 555-01xx phones, documentation IP ranges), or a reversible token. Text that already looks like a token is guarded so restoring can't swap in the wrong value.</span></li>
+      </ol>
+    </section>
+
+    <section id="quality">
+      <div class="section-title"><b>03</b><h2>Tests, CI and the quality gate</h2></div>
+      <p class="sub">Every check below runs on GitHub Actions, free for public repositories.</p>
+      <div class="table-wrap"><table class="how-table stack">
+        <thead><tr><th>Check</th><th>When</th><th>What it proves</th></tr></thead>
+        <tbody>
+          <tr><td><b>Rule tests</b> <code>node --test</code></td><td>Every push</td><td>The browser engine gives the expected result on every shared fixture, plus unit tests for the chat gate, the related-files logic, the image layout and the page headers.</td></tr>
+          <tr><td><b>Real-browser pass</b> <code>tests/smoke.cjs</code></td><td>Every push</td><td>Opens every tool in Chromium with the model loaded and uses it like a visitor: pastes, uploads, toggles, downloads. Fails on any page error or a Content-Security-Policy violation. Also checks the offline fallback.</td></tr>
+          <tr><td><b>Failure drills</b></td><td>Every push</td><td>Forces the detector to fail mid-chat and IDs to collide in the related-files workspace, and checks that nothing is sent and nothing broken is downloaded.</td></tr>
+          <tr><td><b>Package tests</b> <code>pytest</code></td><td>Pushes touching <code>python/</code></td><td>The same fixtures, plus the command line, logging filter, proxy, scanner and structured data.</td></tr>
+          <tr class="hl"><td><b>Quality gate</b> <code>training/gate.py</code></td><td>Pushes touching the model, the package rules or the scorer</td><td>Scores the package on 200 texts from each of ten public test sets and fails if <em>fully hidden</em> or character precision drops below the committed baseline on any set, or on any type with 50 or more items. An intended trade-off means committing a new baseline in the same pull request, where it gets reviewed.</td></tr>
+          <tr><td><b>Full benchmark</b></td><td>On demand (about an hour)</td><td>1,000 texts per set against Microsoft Presidio and spaCy. It won't commit a run that hides less than the last one.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="benchmark">
+      <div class="section-title"><b>04</b><h2>Benchmark, strict scoring</h2></div>
+      <p class="sub">A redactor is only useful if the text is safe to share afterwards, so the headline counts an item as hidden only when <b>every character</b> of it is redacted. Redacting whole paragraphs doesn't score well either, because character precision is reported next to it.</p>
+      <!-- bench:start -->
+      <div class="table-wrap bench"><table class="how-table">
+        <thead><tr><th>Test set</th><th class="n">Items</th><th>Fully hidden</th><th class="n"></th><th class="n">Char precision</th><th class="n">Characters left showing</th></tr></thead>
+        <tbody>
+          <tr><td>ai4privacy (English)</td><td class="n">1,637</td><td class="bar"><span class="meter"><i style="width:97.9%"></i></span></td><td class="n"><b>97.9%</b></td><td class="n">99.5%</td><td class="n">146 (0.7%)</td></tr>
+          <tr><td>ai4privacy (Spanish)</td><td class="n">790</td><td class="bar"><span class="meter"><i style="width:97.2%"></i></span></td><td class="n"><b>97.2%</b></td><td class="n">99.5%</td><td class="n">96 (0.9%)</td></tr>
+          <tr><td>ai4privacy (French)</td><td class="n">766</td><td class="bar"><span class="meter"><i style="width:97.5%"></i></span></td><td class="n"><b>97.5%</b></td><td class="n">99.7%</td><td class="n">149 (1.5%)</td></tr>
+          <tr><td>ai4privacy (German)</td><td class="n">797</td><td class="bar"><span class="meter"><i style="width:96.1%"></i></span></td><td class="n"><b>96.1%</b></td><td class="n">98.2%</td><td class="n">180 (1.9%)</td></tr>
+          <tr><td>ai4privacy (Italian)</td><td class="n">753</td><td class="bar"><span class="meter"><i style="width:97.3%"></i></span></td><td class="n"><b>97.3%</b></td><td class="n">99.1%</td><td class="n">79 (0.8%)</td></tr>
+          <tr><td>Gretel PII (English)</td><td class="n">2,933</td><td class="bar"><span class="meter"><i style="width:99.1%"></i></span></td><td class="n"><b>99.1%</b></td><td class="n">98.7%</td><td class="n">207 (0.5%)</td></tr>
+          <tr><td>Gretel finance (English, never trained on)</td><td class="n">3,136</td><td class="bar"><span class="meter"><i style="width:79.0%"></i></span></td><td class="n"><b>79.0%</b></td><td class="n">84.0%</td><td class="n">8,090 (14.4%)</td></tr>
+          <tr><td>Medical records (Nemotron-PII test split)</td><td class="n">3,909</td><td class="bar"><span class="meter"><i style="width:98.2%"></i></span></td><td class="n"><b>98.2%</b></td><td class="n">99.3%</td><td class="n">471 (1.0%)</td></tr>
+          <tr><td>Support tickets, emails, transcripts (Nemotron-PII test split)</td><td class="n">3,995</td><td class="bar"><span class="meter"><i style="width:97.7%"></i></span></td><td class="n"><b>97.7%</b></td><td class="n">99.2%</td><td class="n">787 (1.5%)</td></tr>
+          <tr><td>Logs and config files (Nemotron-PII test split)</td><td class="n">3,723</td><td class="bar"><span class="meter"><i style="width:96.0%"></i></span></td><td class="n"><b>96.0%</b></td><td class="n">97.4%</td><td class="n">1,120 (1.5%)</td></tr>
+        </tbody>
+      </table></div>
+      <p class="bench-meta">The scrubpii package with pii-distilbert-v5 (8-bit ONNX), up to 1,000 texts per set (half that for the four non-English sets), run on 2026-11-29 at commit <code>2abc3cb</code>. Generated from <code>benchmarks/compare.json</code>.</p>
+      <!-- bench:end -->
+      <p class="small-note">How the comparison was set up (datasets, Presidio and spaCy configs, scoring) is on the <a href="https://chadtollison.github.io/pii-benchmark/">benchmark page</a>, and every number is in <a href="https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md">benchmarks/compare.md</a>. Labels in public datasets are imperfect, so differences under a point are noise. The model trained on separate train splits of ai4privacy, Gretel PII and Nemotron-PII, so only Gretel finance is from a dataset it never saw, and that is where it scores lowest.</p>
+    </section>
+
+    <section id="model">
+      <div class="section-title"><b>05</b><h2>Model card</h2></div>
+      <div class="card-grid">
+        <dl class="facts reactive" data-glow>
+          <div><dt>Model</dt><dd><a href="https://huggingface.co/ChadTollison/pii-distilbert-v5">pii-distilbert-v5</a>, DistilBERT (cased), 66M parameters, token classification with BIO labels</dd></div>
+          <div><dt>Shipped as</dt><dd>8-bit ONNX, 63 MB, the same file in the browser and in Python</dd></div>
+          <div><dt>Languages</dt><dd>English, Spanish, French, German, Italian</dd></div>
+          <div><dt>Finds</dt><dd>Names, addresses, emails, phones, SSNs, card numbers, IBANs, passports, driver's licenses, ID numbers, dates of birth, usernames, passwords, IP addresses, API keys. The rules add private keys, MAC addresses, profile links and health IDs (NPI, MBI, DEA).</dd></div>
+          <div><dt>Training data</dt><dd>Train splits of ai4privacy open-pii-masking-500k (CC BY 4.0), Gretel PII (Apache 2.0) and NVIDIA Nemotron-PII (CC BY 4.0), plus generated sentences. About 114,000 texts, 15% of them long documents made by joining short ones.</dd></div>
+          <div><dt>Trained on</dt><dd>A free GitHub Actions CPU runner, from <code>training/train_v3.py</code></dd></div>
+        </dl>
+        <div class="limits reactive" data-glow>
+          <small>KNOWN LIMITS</small>
+          <ul>
+            <li>Most training text is synthetic, so real-world recall will be lower than the benchmark.</li>
+            <li>Weakest on financial documents it never trained on and on addresses written in unusual ways.</li>
+            <li>Not trained on other languages. It may still catch emails and numbers there through the rules, but names and addresses will be missed.</li>
+            <li>The in-browser model needs WebAssembly and downloads 63 MB the first time.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="threats">
+      <div class="section-title"><b>06</b><h2>Threat model</h2></div>
+      <p class="sub">What these tools are for, and where they stop. If you need a guarantee, review the output.</p>
+      <div class="threats">
+        <article class="threat ok">
+          <small>DESIGNED TO STOP</small>
+          <ul>
+            <li><b>Accidental sharing.</b> Personal data pasted into an AI chat, left in a log, attached to a ticket or committed in a fixture.</li>
+            <li><b>The tool itself leaking.</b> Each page's Content-Security-Policy only allows the model's code host and an anonymous page counter, so what you enter has nowhere to be sent. The policy is in the page source.</li>
+            <li><b>Hidden text under a redaction.</b> The Image Redactor downloads flattened pixels; a black box drawn over a PDF's text layer would not be enough.</li>
+            <li><b>Restoring the wrong value.</b> Tokens that already appear in your text are guarded, and the chat blocks sending when the detector isn't ready.</li>
+          </ul>
+        </article>
+        <article class="threat no">
+          <small>NOT DESIGNED TO STOP</small>
+          <ul>
+            <li><b>Every miss.</b> The detector is very good, not perfect: see "fully hidden" above. For high-stakes data, review what it finds.</li>
+            <li><b>Re-identification from what's left.</b> ZIP code, birth date and gender together can still single someone out after names are gone. Fake data keeps those columns unless you change them.</li>
+            <li><b>Deliberate hiding.</b> Someone spelling out "four one one one" or splitting a number across lines on purpose.</li>
+            <li><b>A compromised device.</b> Malware, other browser extensions or a screen recorder can read what you can read.</li>
+            <li><b>What you send on purpose.</b> In Private AI Chat with your own key, the masked request does go to Anthropic. The token key is what turns placeholders back into real values: keep it private.</li>
+            <li><b>Formal anonymization.</b> Nothing here is differential privacy or a legal de-identification standard.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="decisions">
+      <div class="section-title"><b>07</b><h2>Design decisions</h2></div>
+      <div class="ways two">
+        <article class="way reactive" data-glow><small>WHY A MODEL AND RULES</small><h3>Each covers the other's gaps</h3><p>Models are good at names and addresses and bad at telling a card number from an order number. Checksums are the opposite. The model proposes and the rules confirm, so a 16-digit order number that fails Luhn is not called a card.</p></article>
+        <article class="way reactive" data-glow><small>WHY NO SERVER</small><h3>Nothing to breach</h3><p>A privacy tool that uploads your data asks you to trust it. Running in the page removes the question, keeps hosting free, and means the demo works the same for one visitor or ten thousand.</p></article>
+        <article class="way reactive" data-glow><small>WHY STRICT SCORING</small><h3>"Caught" can lie</h3><p>A common benchmark counts a find that touches an item by one character. By that measure, hiding one letter of every email scores perfectly. This site leads with the share of items fully hidden instead, and the scorer has a test that a one-character detector must fail.</p></article>
+        <article class="way reactive" data-glow><small>WHY A GATE</small><h3>Regressions show up in review</h3><p>Rules and models trade off. The gate doesn't forbid a trade-off; it makes one visible, because lowering the baseline is a change in the pull request that someone has to approve.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free privacy tools · <a href="https://github.com/chadtollison/privacy-tools/blob/main/LICENSE">PolyForm Noncommercial</a></span><span><a href="https://chadtollison.github.io/" style="color:var(--accent)">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt3" defer></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,1280 @@
+{
+ "table": {
+  "name": "customers",
+  "cols": [
+   "id",
+   "name",
+   "email",
+   "phone",
+   "card",
+   "ip",
+   "zip",
+   "dob",
+   "age",
+   "notes",
+   "plan",
+   "ssn"
+  ],
+  "rows": [
+   [
+    "C-1001",
+    "Maria Lopez",
+    "Maria.Lopez@Example.com ",
+    "(415) 555-0137",
+    "4111 1111 1111 1111",
+    "203.0.113.42",
+    "94110",
+    "1957-01-14",
+    "67",
+    "Call back at 415-555-0137 or maria@example.com.",
+    "pro",
+    "123-45-6789"
+   ],
+   [
+    "C-1002",
+    "Émile Zola",
+    "emile@example.org",
+    "+1 617 555 0182",
+    "5500-0000-0000-0004",
+    "2001:db8::1",
+    "02139-4307",
+    "03/15/1971",
+    "34.5",
+    "",
+    "free",
+    ""
+   ],
+   [
+    "C-1003",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "not a date",
+    "n/a",
+    "No personal data here.",
+    "team",
+    "987-65-4320"
+   ],
+   [
+    "  ",
+    "O",
+    "a@b@c",
+    "12",
+    "1",
+    "10.0.0.1",
+    "9",
+    "1999",
+    "-3",
+    "Key is AKIAIOSFODNN7EXAMPLE ok",
+    "",
+    "000-00-0000"
+   ]
+  ]
+ },
+ "cases": [
+  {
+   "name": "every action",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "salt-1",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age",
+     "notes",
+     "plan"
+    ],
+    "rows": [
+     [
+      "630689128a6da75559124b090a0d8fed41ea59f4f2c9a0dfb7874abc4c7b2125",
+      "M***",
+      "290e89ba0d536feed428100fa74f9aee7a4e717d5974741dcf43237e9e6a2a64",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "941**",
+      "1957",
+      "60-69",
+      "Call back at [PHONE] or [EMAIL].",
+      "pro"
+     ],
+     [
+      "cc4277170cbb2a2e4f90a2f17a477f7288775253dbe9c0218af369133a550e01",
+      "É***",
+      "898af5477eb8078fca1c14b2a91880da223abcc59cb3f28e098461384c5c59e0",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "021**",
+      "1971",
+      "30-39",
+      "",
+      "free"
+     ],
+     [
+      "440bd3270eb3cfea11ecae952e5a007b8a3814deb067b4aa15cbe1e03663e91c",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "not a date",
+      "n/a",
+      "No personal data here.",
+      "team"
+     ],
+     [
+      "",
+      "O***",
+      "c0f8cdcee65a62d9e094af0419b7bc047f138f5387fb20da132d710719e16d80",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "9",
+      "1999",
+      "-10--1",
+      "Key is [API_KEY] ok",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "every column masked",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "mask",
+        "type": null
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "mask",
+        "type": "EMAIL"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "mask",
+        "type": null
+       },
+       "dob": {
+        "action": "mask",
+        "type": null
+       },
+       "age": {
+        "action": "mask",
+        "type": null
+       },
+       "notes": {
+        "action": "mask",
+        "type": null
+       },
+       "plan": {
+        "action": "mask",
+        "type": null
+       },
+       "ssn": {
+        "action": "mask",
+        "type": "SSN"
+       }
+      }
+     }
+    }
+   },
+   "salt": "",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age",
+     "notes",
+     "plan",
+     "ssn"
+    ],
+    "rows": [
+     [
+      "*-****",
+      "M***",
+      "***@Example.com ",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "*****",
+      "****-**-**",
+      "**",
+      "**** **** ** ***-***-**** ** *****@*******.***.",
+      "***",
+      "****6789"
+     ],
+     [
+      "*-****",
+      "É***",
+      "***@example.org",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "*****-****",
+      "**/**/****",
+      "**.*",
+      "",
+      "****",
+      ""
+     ],
+     [
+      "*-****",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "*** * ****",
+      "*/*",
+      "** ******** **** ****.",
+      "****",
+      "****4320"
+     ],
+     [
+      "",
+      "O***",
+      "***@b",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "*",
+      "****",
+      "-*",
+      "*** ** ******************** **",
+      "",
+      "****0000"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "decade and zip2",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip2"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "decade"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age",
+     "notes",
+     "plan"
+    ],
+    "rows": [
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "M***",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "94***",
+      "1950s",
+      "60-69",
+      "Call back at [PHONE] or [EMAIL].",
+      "pro"
+     ],
+     [
+      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "É***",
+      "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "02***",
+      "1970s",
+      "30-39",
+      "",
+      "free"
+     ],
+     [
+      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "not a date",
+      "n/a",
+      "No personal data here.",
+      "team"
+     ],
+     [
+      "",
+      "O***",
+      "86d58fc34209b461ad6781b62558cdbdea27e0409419f4556fe3e1ef80c8fe21",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "9",
+      "1990s",
+      "-10--1",
+      "Key is [API_KEY] ok",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "month and 5-year bands",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "month"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band5"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age",
+     "notes",
+     "plan"
+    ],
+    "rows": [
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "M***",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "941**",
+      "1957-01",
+      "65-69",
+      "Call back at [PHONE] or [EMAIL].",
+      "pro"
+     ],
+     [
+      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "É***",
+      "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "021**",
+      "1971-03",
+      "30-34",
+      "",
+      "free"
+     ],
+     [
+      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "not a date",
+      "n/a",
+      "No personal data here.",
+      "team"
+     ],
+     [
+      "",
+      "O***",
+      "86d58fc34209b461ad6781b62558cdbdea27e0409419f4556fe3e1ef80c8fe21",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "9",
+      "1999",
+      "-5--1",
+      "Key is [API_KEY] ok",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "unlisted columns are an error",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "error": "columns not in the recipe"
+  },
+  {
+   "name": "unlisted columns kept",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "keep",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age",
+     "notes",
+     "plan"
+    ],
+    "rows": [
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "M***",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "941**",
+      "1957",
+      "60-69",
+      "Call back at 415-555-0137 or maria@example.com.",
+      "pro"
+     ],
+     [
+      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "É***",
+      "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "021**",
+      "1971",
+      "30-39",
+      "",
+      "free"
+     ],
+     [
+      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "not a date",
+      "n/a",
+      "No personal data here.",
+      "team"
+     ],
+     [
+      "",
+      "O***",
+      "86d58fc34209b461ad6781b62558cdbdea27e0409419f4556fe3e1ef80c8fe21",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "9",
+      "1999",
+      "-10--1",
+      "Key is AKIAIOSFODNN7EXAMPLE ok",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "unlisted columns dropped",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "drop",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age"
+    ],
+    "rows": [
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "M***",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "941**",
+      "1957",
+      "60-69"
+     ],
+     [
+      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "É***",
+      "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "021**",
+      "1971",
+      "30-39"
+     ],
+     [
+      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "not a date",
+      "n/a"
+     ],
+     [
+      "",
+      "O***",
+      "86d58fc34209b461ad6781b62558cdbdea27e0409419f4556fe3e1ef80c8fe21",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "9",
+      "1999",
+      "-10--1"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "unlisted columns scrubbed",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "scrub",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age",
+     "notes",
+     "plan"
+    ],
+    "rows": [
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "M***",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "941**",
+      "1957",
+      "60-69",
+      "Call back at [PHONE] or [EMAIL].",
+      "pro"
+     ],
+     [
+      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "É***",
+      "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "021**",
+      "1971",
+      "30-39",
+      "",
+      "free"
+     ],
+     [
+      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "not a date",
+      "n/a",
+      "No personal data here.",
+      "team"
+     ],
+     [
+      "",
+      "O***",
+      "86d58fc34209b461ad6781b62558cdbdea27e0409419f4556fe3e1ef80c8fe21",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "9",
+      "1999",
+      "-10--1",
+      "Key is [API_KEY] ok",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "the only table is used whatever its name",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "people": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "expect": {
+    "cols": [
+     "id",
+     "name",
+     "email",
+     "phone",
+     "card",
+     "ip",
+     "zip",
+     "dob",
+     "age",
+     "notes",
+     "plan"
+    ],
+    "rows": [
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "M***",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "****0137",
+      "****1111",
+      "203.0.113.0",
+      "941**",
+      "1957",
+      "60-69",
+      "Call back at [PHONE] or [EMAIL].",
+      "pro"
+     ],
+     [
+      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "É***",
+      "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
+      "****0182",
+      "****0004",
+      "2001:db8:.0",
+      "021**",
+      "1971",
+      "30-39",
+      "",
+      "free"
+     ],
+     [
+      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "not a date",
+      "n/a",
+      "No personal data here.",
+      "team"
+     ],
+     [
+      "",
+      "O***",
+      "86d58fc34209b461ad6781b62558cdbdea27e0409419f4556fe3e1ef80c8fe21",
+      "****12",
+      "****1",
+      "10.0.0.0",
+      "9",
+      "1999",
+      "-10--1",
+      "Key is [API_KEY] ok",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "two tables and no match is an error",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "orders": {
+      "columns": {
+       "id": {
+        "action": "keep"
+       }
+      }
+     },
+     "people": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "error": "the recipe has no table called \"customers\" (it has orders, people)"
+  },
+  {
+   "name": "bad action",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "encrypt"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "error": "bad recipe"
+  },
+  {
+   "name": "generalize without a step",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "generalize"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "error": "bad recipe"
+  },
+  {
+   "name": "wrong version",
+   "recipe": {
+    "scrubpii_recipe": 2,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "error": "bad recipe"
+  }
+ ]
+}

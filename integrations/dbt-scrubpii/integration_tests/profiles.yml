@@ -1,0 +1,6 @@
+scrubpii_integration_tests:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'scrubpii_test.duckdb') }}"

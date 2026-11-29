@@ -1,0 +1,106 @@
+# Written by the privacy-tools Data Map from seeds/raw_customers.csv.
+version: 2
+
+models:
+  - name: customers
+    description: "Personal data map by privacy-tools; 10 of 13 columns hold personal data."
+    columns:
+      - name: customer_id
+        tags: [key]
+        meta:
+          scrubpii:
+            category: key
+            confidence: high
+            action: hash
+      - name: full_name
+        tags: [pii, direct]
+        meta:
+          scrubpii:
+            category: direct
+            type: PERSON
+            confidence: medium
+            action: drop
+      - name: email
+        tags: [pii, direct]
+        meta:
+          scrubpii:
+            category: direct
+            type: EMAIL
+            confidence: high
+            action: hash
+      - name: phone
+        tags: [pii, direct]
+        meta:
+          scrubpii:
+            category: direct
+            type: PHONE
+            confidence: high
+            action: mask
+      - name: ssn
+        tags: [pii, direct]
+        meta:
+          scrubpii:
+            category: direct
+            type: SSN
+            confidence: high
+            action: drop
+      - name: date_of_birth
+        tags: [pii, quasi]
+        meta:
+          scrubpii:
+            category: quasi
+            kind: birth_date
+            confidence: medium
+            action: drop
+      - name: gender
+        tags: [pii, quasi]
+        meta:
+          scrubpii:
+            category: quasi
+            kind: gender
+            confidence: medium
+            action: drop
+      - name: zip
+        tags: [pii, quasi]
+        meta:
+          scrubpii:
+            category: quasi
+            kind: zip
+            confidence: medium
+            action: generalize
+            step: zip3
+      - name: city
+        tags: [pii, quasi]
+        meta:
+          scrubpii:
+            category: quasi
+            kind: location
+            confidence: medium
+            action: keep
+      - name: signup_date
+        tags: [pii, quasi]
+        meta:
+          scrubpii:
+            category: quasi
+            kind: date
+            confidence: medium
+            action: keep
+      - name: plan
+        meta:
+          scrubpii:
+            category: none
+            confidence: medium
+            action: keep
+      - name: lifetime_value
+        meta:
+          scrubpii:
+            category: none
+            confidence: high
+            action: keep
+      - name: notes
+        tags: [pii, text]
+        meta:
+          scrubpii:
+            category: text
+            confidence: high
+            action: scrub
