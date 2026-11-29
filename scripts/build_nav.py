@@ -19,7 +19,7 @@ TOOLS = [  # (folder, name)
     ("ai-chat", "AI Chat"),
     ("image-redact", "Image Redactor"),
 ]
-PAGES = ["index.html", "scrubpii/index.html"] + [f"{t}/index.html" for t, _ in TOOLS] + ["fake-data/related/index.html"]
+PAGES = ["index.html", "scrubpii/index.html", "how-it-works/index.html"] + [f"{t}/index.html" for t, _ in TOOLS] + ["fake-data/related/index.html"]
 
 
 def header(page: str) -> str:

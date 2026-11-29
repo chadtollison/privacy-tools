@@ -30,6 +30,13 @@
 .pipe span{grid-column:2;font-size:.84rem;line-height:1.55;color:var(--muted)}
 .pipe code{font:500 .78rem ui-monospace,monospace;color:var(--text);background:#111821;border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .pipe-link{display:inline-block;margin-top:4px;font-size:.85rem;font-weight:700;color:var(--accent)}
+.how-link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center;margin-top:14px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px 22px;transition:border-color .2s ease,transform .2s ease}
+.how-link:hover{border-color:#3d5264;transform:translateY(-2px)}
+.how-link small{font:700 .66rem/1 monospace;letter-spacing:.12em;color:var(--accent)}
+.how-link strong{font-size:1.1rem;grid-column:1}
+.how-link span{grid-column:1;color:var(--muted);font-size:.9rem}
+.how-link em{grid-column:2;grid-row:1/4;font-style:normal;font-weight:700;color:var(--accent);white-space:nowrap}
+@media (max-width:560px){.how-link{grid-template-columns:1fr}.how-link em{grid-column:1;grid-row:auto}}
 .pipe-link span{display:inline-block;transition:transform .2s ease}.pipe-link:hover span{transform:translateX(3px)}
   </style>
 </head>
@@ -175,10 +182,11 @@
         <div><b>02 · CHECKED</b><strong>A model plus rules</strong><span>A fine-tuned DistilBERT finds names and addresses; card numbers must pass Luhn and IBANs their checksum.</span></div>
         <div><b>03 · OPEN</b><strong>Free and open source</strong><span>MIT licensed, with the code, model and benchmarks public. No account, no API key, no cost.</span></div>
       </div>
+      <a class="how-link reactive" data-glow href="how-it-works/"><small>ENGINEERING NOTES</small><strong>How it's built</strong><span>Architecture, tests and the quality gate, the model card, strict benchmark numbers and a threat model that says what these tools don't protect against.</span><em>Read it →</em></a>
     </section>
   </main>
 
-  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/" style="color:var(--accent)">Portfolio</a></span></footer>
+  <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT · <a href="how-it-works/" style="color:var(--accent)">How it's built</a></span><span><a href="https://chadtollison.github.io/" style="color:var(--accent)">Portfolio</a></span></footer>
   <script src="site.js?v=pt3" defer></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

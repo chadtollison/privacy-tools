@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const pages = ['index.html', 'scrubpii/index.html', 'pii/index.html', 'prompt-shield/index.html', 'log-scrubber/index.html', 'leak-scanner/index.html',
+const pages = ['index.html', 'scrubpii/index.html', 'how-it-works/index.html', 'pii/index.html', 'prompt-shield/index.html', 'log-scrubber/index.html', 'leak-scanner/index.html',
   'fake-data/index.html', 'paste-guard/index.html', 'ai-chat/index.html', 'image-redact/index.html', 'fake-data/related/index.html'];
 for (const p of pages) test(`nav: ${p}`, () => {
   const html = readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');

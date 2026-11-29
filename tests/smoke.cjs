@@ -62,6 +62,12 @@ async function main() {
   for (const t of ['ai-chat/', 'fake-data/related/', 'image-redact/']) expect((await page.$$(`a[href$="${t}"]`)).length > 0, `home: links to ${t}`);
   noErrors('home');
 
+  await visit('how-it-works/', false);
+  const how = await text('main');
+  expect(/Fully hidden/.test(how) && /Threat model/.test(how) && /Quality gate/.test(how), "how it's built: benchmark, gate and threat model are on the page");
+  expect((await page.$$('.bench tbody tr')).length >= 10, "how it's built: one benchmark row per test set");
+  noErrors("how it's built");
+
   await visit('prompt-shield/');
   await page.waitForTimeout(300);
   let safe = await text('#safe');
