@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2
+- Proxy: personal data inside structured tool calls is scrubbed. A tool call's `input` object (and every
+  field inside it, whatever its name), OpenAI tool-call `arguments` (kept valid JSON), tool results and
+  Responses `function_call_output` are all covered; ids, types and tool names pass through unchanged.
+- Proxy: a request body it can't read is refused locally and never forwarded: malformed JSON (400), a
+  non-JSON body (415), a compressed body (415) or a chunked body with no length (411).
+- Token mode: text that already looks like a token (a literal `<EMAIL_1>`) comes back from `restore()`
+  exactly as written. New tokens skip its number, and one the key already owns becomes its own `<TEXT_n>`.
+
 ## 0.7.1
 - The package's Model link points at the v5 model it actually uses.
 - `scrubpii scan` now tells "checked and found nothing" apart from "couldn't check". A target that doesn't

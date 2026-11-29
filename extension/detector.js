@@ -791,7 +791,7 @@ function load(onProgress = () => {}) {
     id2label = model.config.id2label;
     id2labelTypes = {};
     for (const l of Object.values(id2label)) if (l !== 'O') id2labelTypes[l.replace(/^[BIESLU]-/, '')] = true;
-  })();
+  })().catch((e) => { loading = null; throw e; });   // a failed download can be retried
   return loading;
 }
 
@@ -816,9 +816,16 @@ async function detect(text, { fast = false, threshold = 0.5, onProgress } = {}) 
 
 // Replace each span. how: 'label' -> [EMAIL], 'mask' -> ████, 'fake' -> a
 // realistic stand-in, 'token' -> <EMAIL_1> (reversible with the returned key).
+//
+// Text that already looks like a placeholder (a literal "<EMAIL_1>", "[email_1]" or
+// bare EMAIL_1 the user wrote) comes back from restore() exactly as written: new
+// placeholders skip its number, and one this key already gives a value to becomes
+// a placeholder of its own (<TEXT_1>), whose value is the literal text.
+const TOKEN_LIKE = /\b([A-Za-z]+(?:_[A-Za-z]+)*)_(\d+)\b/g;
 function apply(text, spans, how = 'label', key = new Map()) {
   const counts = {};
   for (const tok of key.keys()) { const m = /^<([A-Z_]+)_(\d+)>$/.exec(tok); if (m) counts[m[1]] = Math.max(counts[m[1]] || 0, +m[2]); }
+  if (how === 'token') spans = guardLiterals(text, spans, key, counts);
   const byValue = new Map([...key].map(([tok, v]) => [v, tok]));
   let out = '', pos = 0;
   for (const s of spans) {
@@ -832,6 +839,20 @@ function apply(text, spans, how = 'label', key = new Map()) {
     out += text.slice(pos, s.start) + rep; pos = s.end;
   }
   return { text: out + text.slice(pos), key };
+}
+
+function guardLiterals(text, spans, key, counts) {
+  const literal = [];
+  let pos = 0;
+  const gaps = [...spans.map((s) => { const g = [pos, s.start]; pos = s.end; return g; }), [pos, text.length]];
+  for (const [a, b] of gaps) {
+    for (const m of text.slice(a, b).matchAll(TOKEN_LIKE)) {
+      const name = m[1].toUpperCase(), tok = `<${name}_${m[2]}>`;
+      if (key.has(tok) && key.get(tok) !== m[0]) literal.push({ type: 'TEXT', text: m[0], start: a + m.index, end: a + m.index + m[0].length, sure: true });
+      else counts[name] = Math.max(counts[name] || 0, +m[2]);
+    }
+  }
+  return literal.length ? [...spans, ...literal].sort((x, y) => x.start - y.start) : spans;
 }
 
 // Put real values back where tokens are. Also copes with tokens an AI model

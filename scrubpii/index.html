@@ -208,13 +208,15 @@ scrubpii --find "My SSN is 123-45-6789"</code></pre></div>
           const rows = Object.entries(systems);
           const best = (k, lowWins) => (lowWins ? Math.min : Math.max)(...rows.map(([, r]) => r[k]));
           const cell = (r, k, f, low) => `<td class="${r[k] === best(k, low) ? 'win' : ''}">${f(r[k])}</td>`;
-          const strict = 'strict_f1' in rows[0][1];
-          html += `<h3>${esc(ds)}</h3><div class="bench-wrap"><table class="bench-table"><thead><tr><th>System</th><th>Fully hidden</th>${strict ? '<th>Char precision</th><th>Strict F1</th>' : ''}<th>Caught (any touch)</th><th>ms/text</th></tr></thead><tbody>`
-            + rows.map(([n, r]) => `<tr><td>${esc(n)}</td>${cell(r, 'fully_hidden', pct)}${strict ? cell(r, 'char_precision', pct) + cell(r, 'strict_f1', (x) => x.toFixed(2)) : ''}${cell(r, 'caught', pct)}${cell(r, 'ms_per_text', (x) => Math.round(x), true)}</tr>`).join('')
+          const exact = 'covered_90' in rows[0][1] && 'fully_hidden' in rows[0][1];
+          if (!exact) continue;   // older reports used a 90% rule under the same name; only exact-coverage runs are shown
+          const n0 = (x) => x.toLocaleString();
+          html += `<h3>${esc(ds)}</h3><div class="bench-wrap"><table class="bench-table"><thead><tr><th>System</th><th>Fully hidden</th><th>Char precision</th><th>Strict F1</th><th>Characters left showing</th><th>90%+ covered</th><th>Caught (any touch)</th><th>ms/text</th></tr></thead><tbody>`
+            + rows.map(([n, r]) => `<tr><td>${esc(n)}</td>${cell(r, 'fully_hidden', pct)}${cell(r, 'char_precision', pct)}${cell(r, 'strict_f1', (x) => x.toFixed(2))}${cell(r, 'exposed_chars', n0, true)}${cell(r, 'covered_90', pct)}${cell(r, 'caught', pct)}${cell(r, 'ms_per_text', (x) => Math.round(x), true)}</tr>`).join('')
             + '</tbody></table></div>';
         }
         document.getElementById('cmp').innerHTML = html;
-        document.getElementById('cmp-lead').innerHTML = `Same texts, same CPU, run on ${esc(meta.date)}. The main score is strict. <strong>Fully hidden</strong> is the share of personal-data items with 90% or more of their characters redacted, since half a card number still leaks. <strong>Char precision</strong> is the share of redacted characters that really were personal data, so redacting whole paragraphs doesn't score well. <strong>Strict F1</strong> combines the two. <strong>Caught</strong> counts any touch, even one character, so on its own it doesn't show that anything was safely hidden. Presidio is shown with its English default and, where the run includes it, with each language's own spaCy model and pattern recognizers. <a href="../benchmarks/compare.md">Full results by type, setups and limits</a>`;
+        document.getElementById('cmp-lead').innerHTML = `Same texts, same CPU, run on ${esc(meta.date)}. The main score is strict. <strong>Fully hidden</strong> is the share of personal-data items with every character redacted (spaces between words aside): one character left showing and the item doesn't count. <strong>Characters left showing</strong> adds up what was missed. <strong>90%+ covered</strong> is the looser measure earlier reports led with, kept for comparison: 16 of an email's 17 characters passes it. <strong>Char precision</strong> is the share of redacted characters that really were personal data, so redacting whole paragraphs doesn't score well. <strong>Strict F1</strong> combines the two. <strong>Caught</strong> counts any touch, even one character, so on its own it doesn't show that anything was safely hidden. Presidio is shown with its English default and, where the run includes it, with each language's own spaCy model and pattern recognizers. <a href="../benchmarks/compare.md">Full results by type, setups and limits</a>`;
       } catch (e) { /* no results yet */ }
     })();
   </script>

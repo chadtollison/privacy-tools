@@ -2,11 +2,11 @@
 
 Run on 2026-11-28 on a GitHub Actions runner (CPU only). Up to 1000 texts per dataset.
 
-**Caught**: share of marked personal-data items that any find touches. **Fully hidden**: share with 90%+ of characters covered. **Was personal**: share of finds that landed on marked personal data. Names given to items don't matter here, only whether the text would be safe to share.
+**Caught**: share of marked personal-data items that any find touches. **90%+ covered**: share with at least 90% of characters covered (called "Fully hidden" when this report was made). **Was personal**: share of finds that landed on marked personal data. Names given to items don't matter here, only whether the text would be safe to share.
 
 ## ai4privacy (English)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 100% | 100% | 100% | **0.996** | 3 |
 | scrubpii v3 (0.5) | 99% | 99% | 99% | 0.993 | 4 |
@@ -28,7 +28,7 @@ Caught, by type:
 
 ## ai4privacy (Spanish)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 99% | 99% | 100% | **0.994** | 5 |
 | scrubpii v3 (0.5) | 99% | 98% | 99% | 0.991 | 5 |
@@ -50,7 +50,7 @@ Caught, by type:
 
 ## ai4privacy (French)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 99% | 99% | 100% | **0.993** | 5 |
 | scrubpii v3 (0.5) | 98% | 96% | 94% | 0.956 | 5 |
@@ -72,7 +72,7 @@ Caught, by type:
 
 ## ai4privacy (German)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 98% | 97% | 99% | **0.984** | 5 |
 | scrubpii v3 (0.5) | 97% | 94% | 66% | 0.788 | 5 |
@@ -94,7 +94,7 @@ Caught, by type:
 
 ## ai4privacy (Italian)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 99% | 99% | 99% | **0.992** | 7 |
 | scrubpii v3 (0.5) | 99% | 97% | 94% | 0.964 | 5 |
@@ -116,7 +116,7 @@ Caught, by type:
 
 ## Gretel PII (English)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 100% | 99% | 99% | 0.991 | 8 |
 | scrubpii v3 (0.5) | 100% | 99% | 99% | **0.992** | 8 |
@@ -141,7 +141,7 @@ Caught, by type:
 
 ## Gretel finance (English, never trained on)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 86% | 78% | 84% | **0.845** | 71 |
 | scrubpii v3 (0.5) | 74% | 67% | 86% | 0.796 | 51 |
@@ -168,7 +168,7 @@ Caught, by type:
 
 ## Medical records (Nemotron-PII test split)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 98% | 98% | 99% | **0.989** | 27 |
 | scrubpii v3 (0.5) | 85% | 79% | 99% | 0.913 | 26 |
@@ -193,7 +193,7 @@ Caught, by type:
 
 ## Support tickets, emails, transcripts (Nemotron-PII test split)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 98% | 98% | 100% | **0.987** | 30 |
 | scrubpii v3 (0.5) | 78% | 74% | 99% | 0.871 | 30 |
@@ -218,7 +218,7 @@ Caught, by type:
 
 ## Logs and config files (Nemotron-PII test split)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii v5 | 96% | 96% | 97% | **0.969** | 36 |
 | scrubpii v3 (0.5) | 81% | 77% | 97% | 0.884 | 36 |

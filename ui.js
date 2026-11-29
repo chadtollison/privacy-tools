@@ -1,25 +1,27 @@
 // Small helpers shared by the tool pages: model status bar, highlighting,
 // copy and download buttons.
-import { load, typeInfo, esc } from './engine.js?v=pt3';
+import { load, typeInfo, esc } from './engine.js?v=pt4';
 
 export const $ = (id) => document.getElementById(id);
 
 // Wire a .status element (dot + #…-text + .bar span) to the model download.
 // Returns a promise that resolves true when the model is ready, false if it failed.
-export function loadModel(statusEl, { onReady } = {}) {
+// fail: a message to fail with instead of loading (the failure drills use it).
+export function loadModel(statusEl, { onReady, fail } = {}) {
   const text = statusEl.querySelector('.status-text'), bar = statusEl.querySelector('.bar span');
   statusEl.classList.remove('ready', 'error', 'off');
   text.textContent = 'Loading the AI model (about 63 MB, only the first time)…';
-  return load((f, l, t) => {
+  const loading = fail ? new Promise((_, reject) => setTimeout(() => reject(new Error(fail)), 300)) : load((f, l, t) => {
     bar.style.width = `${Math.min(100, f * 100).toFixed(1)}%`;
     text.textContent = `Loading the AI model… ${l.toFixed(0)} of ${t.toFixed(0)} MB (only the first time)`;
-  }).then(() => {
+  });
+  return loading.then(() => {
     statusEl.classList.add('ready');
     text.textContent = 'AI model ready. It runs in your browser, so nothing you enter is sent anywhere.';
     onReady?.();
     return true;
   }).catch((e) => {
-    console.error(e);
+    if (fail) console.warn(e.message); else console.error(e);
     statusEl.classList.add('error');
     text.textContent = "The AI model couldn't load (offline, blocked, or an older browser), so only the built-in rules are running: emails, numbers, keys and IDs are still caught, names and addresses may not be.";
     return false;

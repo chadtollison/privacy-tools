@@ -101,3 +101,9 @@ mark.chg{background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--t
 .mapping small{color:var(--muted);margin-left:8px;font-size:.72rem}
 
 @media(max-width:700px){.schema{grid-template-columns:minmax(0,1fr);gap:16px;padding-right:34px}.role{max-width:58%}.rel-list small{margin-left:0;width:100%}}
+
+.drill-banner{margin:8px 0;padding:9px 12px;border-radius:8px;font-size:.85rem;color:#ffe3a8;background:rgba(255,196,92,.08);border:1px solid rgba(255,196,92,.4)}
+.drill-banner a{color:inherit}
+.dl-note{color:#ffb4b4;flex:1 1 220px}
+.delim select{margin-left:4px}
+.dl button:disabled{opacity:.45;cursor:not-allowed}

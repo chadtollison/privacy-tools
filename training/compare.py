@@ -4,11 +4,17 @@ The question for a redactor is "would this text be safe to share after
 redaction?", so the scores ignore what *name* each system gives an item.
 
 Headline (strict) scores:
-  Fully hidden   share of items with at least 90% of their characters covered
-                 (a find that covers half a card number still leaks it)
+  Fully hidden   share of items with every character covered (spaces between
+                 words aside): one character left showing means not hidden
   Char precision share of redacted characters that were marked personal data
                  (so redacting whole paragraphs does not score well)
   Strict F1      of Fully hidden and Char precision
+  Exposed chars  marked characters left showing, in total and per type, with the
+                 number of items per type that weren't fully hidden
+Also reported:
+  90%+ covered   share of items with at least 90% of their characters covered
+                 (the headline before November 2026; 16 of an email's 17
+                 characters counts here, which is why it is no longer the headline)
 Secondary (lenient) scores, kept for comparison with older reports:
   Caught         share of items that any find touches, even by one character
   Was personal   share of finds that touch marked personal data
@@ -122,9 +128,19 @@ def covered(s, e, finds):
     return len(hit) / max(e - s, 1)
 
 
+def exposed(text, s, e, finds):
+    """Characters of the item [s, e) no find covers. Spaces don't count: the gap
+    between a first and last name found separately shows nothing."""
+    hit = set()
+    for fs, fe, _ in finds:
+        hit.update(range(max(s, fs), min(e, fe)))
+    return sum(1 for i in range(s, e) if i not in hit and not text[i].isspace())
+
+
 def score(fn, rows, lang="en"):
     per = {}
-    tot = {"items": 0, "caught": 0, "hidden": 0, "finds": 0, "pii": 0, "find_chars": 0, "pii_chars": 0}
+    tot = {"items": 0, "caught": 0, "hidden": 0, "c90": 0, "exposed": 0, "item_chars": 0,
+           "finds": 0, "pii": 0, "find_chars": 0, "pii_chars": 0}
     t0 = time.time()
     for text, gold in rows:
         finds = [f for f in fn(text, lang) if f[1] > f[0]]
@@ -143,12 +159,18 @@ def score(fn, rows, lang="en"):
         for gs, ge, gt in gold:
             if gt is None:
                 continue
+            ge = min(ge, len(text))     # a few gold spans in the finance set run past the end of the text
             c = covered(gs, ge, finds)
-            p = per.setdefault(gt, {"items": 0, "caught": 0, "hidden": 0})
+            left = exposed(text, gs, ge, finds)
+            chars = sum(1 for i in range(gs, ge) if not text[i].isspace())
+            p = per.setdefault(gt, {"items": 0, "caught": 0, "hidden": 0, "c90": 0, "exposed": 0, "item_chars": 0})
             for d in (p, tot):
                 d["items"] += 1
                 d["caught"] += c > 0
-                d["hidden"] += c >= 0.9
+                d["hidden"] += left == 0
+                d["c90"] += c >= 0.9
+                d["exposed"] += left
+                d["item_chars"] += chars
     ms = (time.time() - t0) * 1000 / max(len(rows), 1)
     return summarize(tot, per, ms)
 
@@ -164,10 +186,15 @@ def summarize(tot, per, ms=0.0):
     cprec = tot["pii_chars"] / max(tot["find_chars"], 1)
     return {"items": tot["items"], "fully_hidden": round(hidden, 3), "char_precision": round(cprec, 3),
             "strict_f1": round(f1(hidden, cprec), 3),
+            "covered_90": round(tot["c90"] / max(tot["items"], 1), 3),
+            "exposed_chars": tot["exposed"], "exposed_share": round(tot["exposed"] / max(tot["item_chars"], 1), 4),
             "caught": round(rec, 3), "was_personal": round(prec, 3), "touch_f1": round(f1(rec, prec), 3),
             "ms_per_text": round(ms, 1),
             "by_type": {t: {"items": p["items"], "caught": round(p["caught"] / p["items"], 3),
-                            "fully_hidden": round(p["hidden"] / p["items"], 3)} for t, p in sorted(per.items())}}
+                            "fully_hidden": round(p["hidden"] / p["items"], 3),
+                            "covered_90": round(p["c90"] / p["items"], 3),
+                            "missed": p["items"] - p["hidden"], "exposed_chars": p["exposed"]}
+                        for t, p in sorted(per.items())}}
 
 
 DATASETS = {   # name -> (language, loader)
@@ -194,8 +221,10 @@ def report(results, stem, meta):
          f"at commit `{meta.get('commit', 'local')}`. Up to {meta['rows']} texts per dataset "
          "(half that for the four non-English sets).", "",
          "**How to read this.** The headline is strict: **Fully hidden** is the share of marked personal-data items "
-         "with at least 90% of their characters redacted, **Char precision** is the share of redacted characters that "
-         "were marked personal data, and **Strict F1** combines the two. **Caught** and **Touch F1** count a find that "
+         "with every character redacted (spaces between words aside), **Char precision** is the share of redacted "
+         "characters that were marked personal data, and **Strict F1** combines the two. **Exposed** counts the marked "
+         "characters left showing. **90%+ covered** is the looser measure earlier reports led with: an item counts once "
+         "at least 90% of its characters are redacted, so 16 of an email's 17 characters passes. **Caught** and **Touch F1** count a find that "
          "touches an item by even one character, so a detector that marks one letter of every email would score 1.0 there; "
          "they are shown only for comparison with older reports. Names given to items don't matter, only whether "
          "the text would be safe to share.", ""]
@@ -208,18 +237,21 @@ def report(results, stem, meta):
             if n in systems else "–" for n in names) + " |")
     L.append("")
     for ds, systems in results.items():
-        L += [f"## {ds}", "", "| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |",
-              "|---|---:|---:|---:|---:|---:|---:|"]
+        L += [f"## {ds}", "", "| System | Fully hidden | Char precision | Strict F1 | Exposed chars | 90%+ covered | "
+              "Caught (any touch) | Touch F1 | ms/text |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         best = max(r["strict_f1"] for r in systems.values())
         for name, r in systems.items():
             sf = f"**{r['strict_f1']:.3f}**" if r["strict_f1"] == best else f"{r['strict_f1']:.3f}"
-            L.append(f"| {name} | {r['fully_hidden']:.1%} | {r['char_precision']:.1%} | {sf} | {r['caught']:.1%} | "
+            L.append(f"| {name} | {r['fully_hidden']:.1%} | {r['char_precision']:.1%} | {sf} | "
+                     f"{r['exposed_chars']:,} ({r['exposed_share']:.1%}) | {r['covered_90']:.1%} | {r['caught']:.1%} | "
                      f"{r['touch_f1']:.3f} | {r['ms_per_text']:.0f} |")
         types = sorted({t for r in systems.values() for t in r["by_type"]})
-        L += ["", "Fully hidden, by type:", "", "| Type | Items | " + " | ".join(systems) + " |", "|---|---:|" + "---:|" * len(systems)]
+        L += ["", "Fully hidden by type, with items not fully hidden and characters left showing:", "",
+              "| Type | Items | " + " | ".join(systems) + " |", "|---|---:|" + "---:|" * len(systems)]
         for t in types:
             items = max(r["by_type"].get(t, {}).get("items", 0) for r in systems.values())
-            L.append(f"| {t} | {items} | " + " | ".join(f"{r['by_type'][t]['fully_hidden']:.0%}" if t in r["by_type"] else "–"
+            cell = lambda b: f"{b['fully_hidden']:.0%} ({b['missed']} missed, {b['exposed_chars']:,} chars)"
+            L.append(f"| {t} | {items} | " + " | ".join(cell(r["by_type"][t]) if t in r["by_type"] else "–"
                                                          for r in systems.values()) + " |")
         L.append("")
     L += ["**Setups.** *Microsoft Presidio (English setup)* is Presidio's default: spaCy en_core_web_lg and every "
@@ -253,7 +285,7 @@ def main():
         for name, fn in systems:
             results[ds][name] = score(fn, rows, lang)
             r = results[ds][name]
-            print(f"{ds} | {name}: hidden {r['fully_hidden']:.1%}, char precision {r['char_precision']:.1%}, "
+            print(f"{ds} | {name}: fully hidden {r['fully_hidden']:.1%} (90%+ covered {r['covered_90']:.1%}), char precision {r['char_precision']:.1%}, "
                   f"strict F1 {r['strict_f1']:.3f} (touch F1 {r['touch_f1']:.3f}), {r['ms_per_text']:.0f} ms", flush=True)
     import os
     report(results, a.out, {"date": date.today().isoformat(), "rows": a.rows, "systems": [n for n, _ in systems],

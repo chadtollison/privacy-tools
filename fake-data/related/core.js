@@ -1,28 +1,66 @@
 // Related-files workspace: the logic, with no DOM so tests/related.test.mjs can run it.
 // Several CSV files that point at each other (customers, orders, tickets) get the same
 // fake value for the same real value everywhere, so IDs, keys and joins keep working.
-import { fakeFor, emailLike, setFakeSeed } from '../../engine.js?v=pt3';
+import { fakeFor, emailLike, setFakeSeed } from '../../engine.js?v=pt4';
 
 // ---------- CSV ----------
-export function parseCsv(src) {
-  src = src.replace(/^﻿/, '');
-  const delim = sniffDelimiter(src);
+export const DELIMITERS = [',', '\t', ';', '|'];
+// Split CSV text into records, quote-aware: a delimiter or line break inside quotes
+// is part of the value. Stops after `max` records when given.
+function records(src, delim, max = Infinity) {
   const rows = []; let row = [], cell = '', q = false, quoted = false;
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (q) { if (c === '"' && src[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
     else if (c === '"' && !cell) { q = true; quoted = true; }
     else if (c === delim) { row.push(cell); cell = ''; quoted = false; }
-    else if (c === '\n' || c === '\r') { if (c === '\r' && src[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; quoted = false; }
-    else cell += c;
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = ''; quoted = false;
+      if (rows.length >= max) return { rows, open: false };
+    } else cell += c;
   }
   if (cell || quoted || row.length) { row.push(cell); rows.push(row); }
+  return { rows, open: q };
+}
+// Which delimiter the file uses: the one that splits the first records (read
+// quote-aware, so "last, first" in a quoted header doesn't count) into the same
+// number of columns, more than one. Ties go to more columns, then to the comma.
+export function sniffDelimiter(src) {
+  let best = { d: ',', score: -1 };
+  for (const d of DELIMITERS) {
+    const { rows } = records(src, d, 25);
+    const sample = rows.filter((r) => !(r.length === 1 && r[0] === ''));
+    if (!sample.length) continue;
+    const n = sample[0].length;
+    if (n < 2) continue;
+    const same = sample.filter((r) => r.length === n).length / sample.length;
+    const score = same * 1000 + Math.min(n, 999);
+    if (score > best.score) best = { d, score };
+  }
+  return best.d;
+}
+// Header names, each unique. A repeat gets the first free "_2", "_3"… checked against
+// every name in the header, so "name,name,name_2" becomes "name,name_3,name_2".
+export function uniqueHeaders(header) {
+  const names = header.map((h, i) => h.trim() || `column_${i + 1}`);
+  const taken = new Set(), firsts = new Set(names), out = [];
+  for (const h of names) {
+    if (!taken.has(h)) { taken.add(h); out.push(h); continue; }
+    let n = 2; while (taken.has(`${h}_${n}`) || firsts.has(`${h}_${n}`)) n++;
+    taken.add(`${h}_${n}`); out.push(`${h}_${n}`);
+  }
+  return out;
+}
+// opts.delim: ',', '\t', ';' or '|' to skip sniffing.
+export function parseCsv(src, opts = {}) {
+  src = src.replace(/^\uFEFF/, '');
+  const delim = DELIMITERS.includes(opts.delim) ? opts.delim : sniffDelimiter(src);
+  const { rows, open } = records(src, delim);
   while (rows.length && rows[rows.length - 1].every((c) => c === '')) rows.pop();
-  if (q) throw new Error('a quoted value never ends');
-  const header = (rows.shift() || []).map((h, i) => h.trim() || `column_${i + 1}`);
+  if (open) throw new Error('a quoted value never ends');
   // Two columns with one name would be ambiguous in relationships: number the repeats.
-  const seen = {};
-  const cols = header.map((h) => { seen[h] = (seen[h] || 0) + 1; return seen[h] > 1 ? `${h}_${seen[h]}` : h; });
+  const cols = uniqueHeaders(rows.shift() || []);
   let ragged = 0;
   const body = rows.map((r) => {
     if (r.length !== cols.length) ragged++;
@@ -31,11 +69,6 @@ export function parseCsv(src) {
     return out;
   });
   return { cols, rows: body, delim, ragged };
-}
-function sniffDelimiter(src) {
-  const first = src.split(/\r?\n/, 1)[0] || '';
-  const count = (d) => first.split(d).length - 1;
-  return [',', '\t', ';', '|'].sort((a, b) => count(b) - count(a))[0];
 }
 const cell = (v, d) => (v.includes(d) || /["\n\r]/.test(v) || /^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 export const toCsv = (t) => [t.cols, ...t.rows].map((r) => r.map((v) => cell(v, t.delim || ',')).join(t.delim || ',')).join('\r\n') + '\r\n';
@@ -154,20 +187,84 @@ function offsetFor(key, seed, min = 20, max = 400) {
 }
 
 // ---------- IDs ----------
-// A new ID with the same shape: digits become digits, letters letters, punctuation stays.
-// "A-48213" -> "A-71904": a leading letter prefix is kept so the ID still reads like one.
-function rekey(v, salt, seed) {
+// A new ID with the same shape: digits become digits, letters letters, punctuation
+// stays, and a leading letter prefix ("A-48213") is kept so the ID still reads like
+// one. A number of two or more digits keeps a nonzero first digit (so 1234 never
+// becomes 0567 and then 567 in a spreadsheet), and a leading zero stays a zero.
+//
+// Every ID of one shape gets its own slot in the space of IDs with that shape, so
+// two different IDs can never get the same new one (the old version hashed each ID
+// and, after 50 collisions, kept the last try, which merged IDs in dense ranges).
+const DIGIT = '0123456789', NONZERO = '123456789', LOWER = 'abcdefghijklmnopqrstuvwxyz', UPPER = LOWER.toUpperCase();
+function idShape(v) {
   const prefix = v.match(/^[A-Za-z]{1,4}(?=[-_]?\d)/)?.[0] || '';
-  let h = 2166136261;
-  for (const c of `${seed}|id|${salt}|${v}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  let first = true;
-  return prefix + v.slice(prefix.length).replace(/[A-Za-z0-9]/g, (c) => {
-    h = Math.imul(h ^ 0x9e37, 16777619) >>> 0;
-    if (/\d/.test(c)) { const d = first && c !== '0' ? 1 + (h % 9) : h % 10; first = false; return String(d); }
-    first = false;
-    const l = String.fromCharCode(97 + (h % 26));
-    return c === c.toUpperCase() ? l.toUpperCase() : l;
-  });
+  const slots = [...prefix].map((c) => c);          // a string is a fixed character
+  const rest = v.slice(prefix.length);
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if (/\d/.test(c)) {
+      const runStart = i === 0 || !/\d/.test(rest[i - 1]);
+      const longRun = /\d/.test(rest[i + 1] || '');
+      slots.push(runStart && longRun ? (c === '0' ? '0' : NONZERO) : DIGIT);
+    } else if (/[a-z]/.test(c)) slots.push(LOWER);
+    else if (/[A-Z]/.test(c)) slots.push(UPPER);
+    else slots.push(c);
+  }
+  const sets = slots.map((x) => (x.length > 1 ? x : null));
+  const size = sets.reduce((n, x) => (x ? n * BigInt(x.length) : n), 1n);
+  return { key: slots.map((x) => (x.length > 1 ? `[${x[0]}${x.length}]` : x)).join(''), slots, size };
+}
+const toIndex = (v, shape) => shape.slots.reduce((n, x, i) => (x.length > 1 ? n * BigInt(x.length) + BigInt(x.indexOf(v[i])) : n), 0n);
+function fromIndex(n, shape) {
+  const out = [];
+  for (let i = shape.slots.length - 1; i >= 0; i--) {
+    const x = shape.slots[i];
+    if (x.length > 1) { const b = BigInt(x.length); out.push(x[Number(n % b)]); n /= b; } else out.push(x);
+  }
+  return out.reverse().join('');
+}
+function hash(s) {
+  let h = 0xcbf29ce484222325n;
+  for (const c of s) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
+  return h;
+}
+// One ID map for a set of distinct (trimmed) IDs: an injective real -> new map where
+// no ID keeps its own value. IDs with no letters or digits (like "-") can't change,
+// so they stay as they are and are reported.
+export function rekeyAll(values, salt, seed) {
+  const map = new Map(), kept = [];
+  const byShape = new Map();
+  for (const v of values) {
+    const sh = idShape(v);
+    if (!byShape.has(sh.key)) byShape.set(sh.key, { sh, vals: [] });
+    byShape.get(sh.key).vals.push(v);
+  }
+  for (const { sh, vals } of byShape.values()) {
+    if (sh.size < 2n) { for (const v of vals) { map.set(v, v); kept.push(v); } continue; }
+    const taken = new Set();   // indexes given out
+    const own = new Map(vals.map((v) => [v, toIndex(v, sh)]));
+    const given = [];
+    for (const v of vals) {
+      let n = hash(`${seed}|id|${salt}|${v}`) % sh.size;
+      // Walk to the next free slot. There always is one: no shape holds more IDs than it has slots.
+      let steps = 0n;
+      while (taken.has(n) || n === own.get(v)) {
+        n = (n + 1n) % sh.size;
+        if (++steps > sh.size) { n = -1n; break; }
+      }
+      if (n === -1n) {
+        // Only this ID's own slot is left (every ID of this shape is in use): swap with an earlier one.
+        const u = given[0];
+        if (!u) throw new Error(`Can't re-key ${JSON.stringify(v)}: it is the only ID of its format, and its format has no other value.`);
+        const nu = own.get(v);
+        n = u.n; u.n = nu; taken.add(nu); map.set(u.v, fromIndex(nu, sh));
+      }
+      taken.add(n); given.push({ v, n }); map.set(v, fromIndex(n, sh));
+    }
+  }
+  // Belt and braces: the map must be one-to-one.
+  if (new Set(map.values()).size !== map.size) throw new Error('Re-keying would merge two IDs, so it was stopped.');
+  return { map, kept };
 }
 
 // Keep the original's capitalization style on an email ("Maria.Lopez@X.com" stays capitalized).
@@ -278,7 +375,23 @@ export async function transform(tables, cfg, detect, onProgress = () => {}) {
   const changed = tables.map((t) => t.rows.map(() => new Set()));
   const marks = tables.map((t) => t.rows.map(() => ({})));
   const idMaps = new Map();   // group -> Map(real -> new)
-  const dateIssues = [];
+  const dateIssues = [], idIssues = [];
+  // Every ID in a group (a key and the columns pointing at it) is known before any is
+  // rewritten, so the new IDs can be handed out one-to-one across all the files.
+  if (rekeyIds) {
+    const vals = new Map();
+    tables.forEach((t) => t.cols.forEach((c, j) => {
+      if (roleOf(t.name, c) !== 'id') return;
+      const g = groupOf(t.name, c);
+      if (!vals.has(g)) vals.set(g, new Set());
+      for (const r of t.rows) if (r[j]?.trim()) vals.get(g).add(r[j].trim());
+    }));
+    for (const [g, set] of vals) {
+      const { map, kept } = rekeyAll([...set], g, seed);
+      idMaps.set(g, map);
+      if (kept.length) idIssues.push(`${kept.length} ID${kept.length === 1 ? '' : 's'} with no letters or digits kept as is: ${kept.slice(0, 3).map((x) => JSON.stringify(x)).join(', ')}`);
+    }
+  }
 
   let done = 0;
   for (const job of jobs) {
@@ -324,17 +437,12 @@ export async function transform(tables, cfg, detect, onProgress = () => {}) {
       out[ti].rows.forEach((r, i) => { const x = result.get(r[j]); if (x && x.s !== r[j]) { r[j] = x.s; changed[ti][i].add(j); marks[ti][i][j] = x.m; } });
     } else if (role === 'id') {
       if (rekeyIds) {
-        const g = groupOf(t.name, c);
-        if (!idMaps.has(g)) idMaps.set(g, new Map());
-        const map = idMaps.get(g), taken = new Set(map.values());
+        const map = idMaps.get(groupOf(t.name, c));
         out[ti].rows.forEach((r, i) => {
-          const v = r[j]; if (!v.trim()) return;
-          if (!map.has(v)) {
-            let n, salt = 0;
-            do { n = rekey(v, `${g}#${salt++}`, seed); } while ((taken.has(n) || n === v) && salt < 50);
-            map.set(v, n); taken.add(n);
-          }
-          r[j] = map.get(v); changed[ti][i].add(j);
+          const v = r[j], k = v.trim(); if (!k) return;
+          const n = map.get(k);
+          if (n === k) return;
+          r[j] = v.replace(k, n); changed[ti][i].add(j);
         });
       }
     } else if (role === 'date') {
@@ -357,7 +465,7 @@ export async function transform(tables, cfg, detect, onProgress = () => {}) {
     done++;
     onProgress(done / jobs.length, where);
   }
-  return { tables: out, changed, marks, log, dateIssues, roleOf, idMaps, entityOf };
+  return { tables: out, changed, marks, log, dateIssues, idIssues, roleOf, idMaps, entityOf };
 }
 
 // Follow relationships from any row up to the root table's row. Returns (table, rowIndex) -> root key.
@@ -454,6 +562,7 @@ export function validate(before, after, relations, result, cfg) {
     checks.push({ kind: 'dates', ok: !broken, label: cfg.dateShift === 'global' ? `Every date moved by the same amount: ${pairs} gaps between dates unchanged` : `Each ${cfg.root ? cfg.root.replace(/s$/, '') : 'record'}'s dates moved together: ${pairs} gaps unchanged${broken ? `, ${broken} changed` : ''}` });
     if (result.dateIssues.length) checks.push({ kind: 'dates', ok: false, warn: true, label: `${result.dateIssues.length} value${result.dateIssues.length === 1 ? '' : 's'} in date columns weren't dates and were left as is: ${result.dateIssues.slice(0, 3).join('; ')}` });
   }
+  if (result.idIssues?.length) for (const m of result.idIssues) checks.push({ kind: 'distinct', ok: false, warn: true, label: m });
   // Leak check: no replaced value appears anywhere in the output.
   // Whole words only, and not a value that is also one of the stand-ins (a real "Morgan" vs the fake "Morgan").
   const outText = after.map((t) => t.rows.map((r) => r.join(' \u0001 ')).join('\n')).join('\n').toLowerCase();
@@ -464,6 +573,10 @@ export function validate(before, after, relations, result, cfg) {
   checks.push({ kind: 'leak', ok: !left.length, label: left.length ? `${left.length} replaced value${left.length === 1 ? '' : 's'} still appear somewhere: ${left.slice(0, 4).join(', ')}` : `None of the ${hidden.length} replaced values appear anywhere in the new files` });
   return checks;
 }
+
+// Whether the new files may be downloaded as they are: every check that isn't only
+// a warning passed. Returns the failed checks (empty when export is fine).
+export const blockingFailures = (checks) => checks.filter((c) => !c.ok && !c.warn);
 
 // ---------- zip (stored, no compression), for "download all" ----------
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();

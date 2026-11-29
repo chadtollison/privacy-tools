@@ -1,10 +1,11 @@
 // Private AI Chat: a support conversation where personal details are masked in the
 // browser, the AI answers in placeholders, and the real values come back on the device.
-import { detect, apply, typeInfo, esc } from '../engine.js?v=pt3';
-import { $, loadModel, typeInto } from '../ui.js?v=pt3';
+import { detect, apply, typeInfo, esc } from '../engine.js?v=pt4';
+import { $, loadModel, typeInto } from '../ui.js?v=pt4';
 import { SCENARIOS, systemPrompt, localPrompt, LOCAL_EXAMPLE } from './scenarios.js?v=c2';
 import { pieces, settled, leaks } from './restore.js?v=c1';
 import * as brains from './brains.js?v=c2';
+import { cloudAllowed, needsReview, findForSend, reservedTokens } from './gate.js?v=g1';
 
 const msg = $('msg'), sendBtn = $('send'), stopBtn = $('stop');
 let scenario = SCENARIOS[0], brain = 'replay', busy = false, controller = null, apiKey = '';
@@ -13,8 +14,38 @@ const types = new Map();        // real value -> type
 const found = new Map();        // real value -> the span that found it (for "why")
 let history = [];               // the masked conversation, exactly as a model sees it
 let turns = [], shown = -1;
+let review = null;              // a cloud request shown for checking before it's sent: { text, turn, prevKey }
 
-const detectorReady = loadModel($('status'), { onReady: () => syncHint() });
+// ---------- failure drills ----------
+// ?drill=detector-down  the detector download fails
+// ?drill=detector-crash the detector throws on the message
+// ?drill=missed-name    the detector misses a name, and the check can't know
+const DRILLS = {
+  'detector-down': 'The privacy detector fails to download.',
+  'detector-crash': 'The privacy detector crashes while reading the message.',
+  'missed-name': 'The privacy detector misses a name.',
+};
+const drill = DRILLS[new URLSearchParams(location.search).get('drill')] ? new URLSearchParams(location.search).get('drill') : '';
+let detector = 'loading';       // 'loading' | 'ready' | 'failed'
+let detectorReady;
+function startDetector() {
+  detector = 'loading';
+  detectorReady = loadModel($('status'), { fail: drill === 'detector-down' ? 'Drill: the detector download was made to fail.' : '' })
+    .then((ok) => { detector = ok ? 'ready' : 'failed'; syncHint(); return ok; });
+}
+startDetector();
+async function detectForDrill(text) {
+  if (drill === 'detector-crash') throw new Error('Drill: the detector was made to crash on this message');
+  const spans = await detect(text);
+  // The drill drops the first name the detector found, as if it had missed it.
+  if (drill === 'missed-name') { const p = spans.find((x) => /NAME|PERSON/.test(x.type)); return spans.filter((x) => x.text !== p?.text); }
+  return spans;
+}
+if (drill) {
+  $('drill-banner').hidden = false;
+  $('drill-what').textContent = DRILLS[drill];
+  document.querySelectorAll('[data-drill]').forEach((a) => a.setAttribute('aria-current', a.dataset.drill === drill ? 'true' : 'false'));
+}
 
 // ---------- scenario picker ----------
 $('scenarios').innerHTML = SCENARIOS.map((s, i) => `<button type="button" class="scenario" data-i="${i}" aria-pressed="${i === 0}"><small>${esc(s.tag)}</small><b>${esc(s.title)}</b></button>`).join('');
@@ -75,16 +106,35 @@ function blocker() {
     if (text !== scenario.message.trim()) return 'Replays are recorded for the original message. Pick a live AI for your own text, or reset the case.';
   }
   if (brain === 'local' && !brains.localReady()) return 'Download the in-browser model first.';
+  if (brain === 'claude' && !cloudAllowed(brain, detector)) {
+    return detector === 'loading' ? 'Waiting for the privacy detector to load before anything can go to Anthropic.'
+      : 'The privacy detector didn\'t load, so names and addresses might not be hidden. Sending to Anthropic is off until it loads. The replay and the in-browser AI still work, because nothing leaves this tab.';
+  }
   if (brain === 'claude' && !/^sk-ant-/.test(apiKey)) return 'Paste an Anthropic API key (it starts with sk-ant-).';
   return '';
 }
 function syncHint() {
   const why = blocker();
-  $('composer-hint').innerHTML = why ? esc(why) + (why.includes('reset the case') ? ' <button type="button" class="link-btn" id="reset-case">Reset</button>' : '') : brain === 'replay' ? 'Ready: plays the recorded answer.' : 'Ready.';
+  const retry = detector === 'failed' ? ` <button type="button" class="link-btn" id="retry-detector">${drill === 'detector-down' ? 'End the drill' : 'Try loading it again'}</button>` : '';
+  $('composer-hint').innerHTML = why ? esc(why) + (why.includes('reset the case') ? ' <button type="button" class="link-btn" id="reset-case">Reset</button>' : '') + (why.includes('detector didn') ? retry : '')
+    : review ? 'Check step 2 below: that is exactly what will go to Anthropic. Anything personal left in it? Edit the message. Otherwise press Send to Anthropic.'
+    : brain === 'replay' ? 'Ready: plays the recorded answer.' : 'Ready.';
   sendBtn.disabled = busy || !!why;
+  sendBtn.textContent = review ? 'Send to Anthropic' : 'Send privately';
 }
-$('composer-hint').addEventListener('click', (e) => { if (e.target.id === 'reset-case') { msg.value = scenario.message; syncHint(); } });
-msg.addEventListener('input', syncHint);
+$('composer-hint').addEventListener('click', (e) => {
+  if (e.target.id === 'reset-case') { msg.value = scenario.message; dropReview(); syncHint(); }
+  if (e.target.id === 'retry-detector') { if (drill) location.href = location.pathname; else { startDetector(); syncHint(); } }
+});
+// Editing the message after a review means the reviewed request no longer applies.
+function dropReview() {
+  if (!review) return;
+  turns = turns.filter((t) => t !== review.turn);
+  key = review.prevKey;
+  review = null;
+  show(turns.length - 1); renderKey(); renderTranscript();
+}
+msg.addEventListener('input', () => { if (review && msg.value.trim() !== review.text) dropReview(); syncHint(); });
 msg.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!sendBtn.disabled) send(); } });
 
 // ---------- masking ----------
@@ -102,6 +152,7 @@ const tokHtml = (s) => esc(s).replace(/&lt;([A-Z_]+_\d+)&gt;/g, (m, n) => { cons
 
 function renderOriginal(t) {
   if (!t) { $('orig').innerHTML = '<span class="empty">Pick a case and press Send.</span>'; $('why-list').innerHTML = ''; $('m1').textContent = ''; return; }
+  if (t.error && !t.req) { $('orig').innerHTML = `${esc(t.text)}<span class="err">${esc(t.error)}</span>`; $('why-list').innerHTML = ''; $('m1').textContent = 'not checked'; return; }
   let h = '', pos = 0;
   for (const s of t.spans) { h += esc(t.text.slice(pos, s.start)) + `${chip(s.text)}${esc(s.text)}</button>`; pos = s.end; }
   $('orig').innerHTML = h + esc(t.text.slice(pos));
@@ -136,20 +187,24 @@ function renderRequest(t) {
   const cut = pretty.indexOf('"messages"');
   $('req').innerHTML = `<span class="req-head">${esc(head)}</span>${cut > 0 ? esc(pretty.slice(0, cut)) + tokHtml(pretty.slice(cut)) : tokHtml(pretty)}`;
   const bytes = new TextEncoder().encode(req.body).length;
-  const where = req.network ? `${(bytes / 1024).toFixed(1)} KB sent to Anthropic` : req.label;
+  const where = t.review ? `${(bytes / 1024).toFixed(1)} KB, not sent yet` : req.network ? (t.sent ? `${(bytes / 1024).toFixed(1)} KB sent to Anthropic` : `${(bytes / 1024).toFixed(1)} KB, not sent`) : req.label;
   $('m2').textContent = where;
-  const hidden = [...new Set([...key.values()])];
+  const hidden = [...new Set([...key.values()])].filter((v) => !types.has(v) || types.get(v) !== 'TEXT');
   const bad = leaks(req.body, hidden);
   leak.hidden = false;
-  leak.className = `leak ${bad.length ? 'fail' : 'pass'}`;
+  // This only proves the values the detector found are gone. It can't see what it missed.
+  const scope = t.rulesOnly
+    ? ' Only the built-in rules ran (the AI detector isn\'t loaded), so names and addresses may not have been found or checked.'
+    : ' It can\'t vouch for anything the detector missed, so read the request too.';
+  leak.className = `leak ${bad.length ? 'fail' : t.rulesOnly ? 'warn' : 'pass'}`;
   leak.innerHTML = bad.length
-    ? `✗ ${bad.length} private value${bad.length === 1 ? '' : 's'} found in this request: ${bad.map(esc).join(', ')}`
-    : `✓ Checked: none of the ${hidden.length} private value${hidden.length === 1 ? '' : 's'} in this conversation appear in this request.${req.network ? '' : ` ${esc(req.note)}`}`;
+    ? `✗ ${bad.length} detected value${bad.length === 1 ? '' : 's'} found in this request: ${bad.map(esc).join(', ')}`
+    : `${t.rulesOnly ? '⚠' : '✓'} None of the ${hidden.length} value${hidden.length === 1 ? '' : 's'} the detector found in this conversation appear in this request.${esc(scope)}${req.network ? '' : ` ${esc(req.note)}`}${t.missed ? `<span class="drill-note">Drill: the detector was made to miss <b>${esc(t.missed)}</b>. It is still in the request above, and this check can't know. That's why it says "found" and why your own messages get a review before a cloud send.</span>` : ''}`;
 }
 
 function renderAnswer(t) {
   if (!t || !t.raw) {
-    $('raw').innerHTML = t?.pending ? '<span class="typing"><i></i><i></i><i></i></span>' : '<span class="empty">The AI\'s reply, still in placeholders, appears here as it streams.</span>';
+    $('raw').innerHTML = t?.pending ? '<span class="typing"><i></i><i></i><i></i></span>' : t?.review ? '<span class="empty">Not sent yet. Check the request in step 2, then press Send to Anthropic.</span>' : '<span class="empty">The AI\'s reply, still in placeholders, appears here as it streams.</span>';
     $('restored').innerHTML = '<span class="empty">The answer, with the real details put back here on your device.</span>';
     $('m3').textContent = $('m4').textContent = '';
     if (t?.error) $('raw').innerHTML = `<span class="err">${esc(t.error)}</span>`;
@@ -193,34 +248,80 @@ $('pipeline').addEventListener('click', (e) => {
 
 // ---------- sending ----------
 async function send() {
-  const why = blocker(); if (why || busy) return;
+  if (busy || blocker()) return;
   busy = true; syncHint();
   const text = msg.value.trim();
+  let turn;
+  try {
+    if (review && review.text === text) {
+      turn = review.turn; review = null;                 // reviewed: send exactly what was shown
+    } else {
+      turn = await prepare(text);
+      if (!turn || turn.error) return;
+      if (needsReview(brain, text, scenario.message, history.length)) {
+        review = { text, turn: turn, prevKey: turn.prevKey };
+        turn.pending = false; turn.review = true;
+        show(turns.length - 1);
+        return;
+      }
+    }
+    turn.review = false; turn.pending = true;
+    await stream(turn);
+  } catch (e) {
+    console.error(e);
+    if (turn) turn.error = `Something went wrong, so nothing more was sent: ${e.message || e}`;
+  } finally {
+    busy = false; stopBtn.hidden = true; controller = null;
+    if (turn && turns[shown] === turn) show(shown);
+    renderTranscript(); renderKey();
+    syncHint();
+  }
+}
+
+// Detect and mask the message. Returns the turn, or a turn with .error when the
+// detector couldn't be used, in which case nothing is built and nothing is sent.
+async function prepare(text) {
   const turn = { text, spans: [], raw: '', pending: true, brainName: { replay: 'replay', local: 'in-browser model', claude: $('claude-model').selectedOptions[0].textContent }[brain] };
   turns.push(turn); show(turns.length - 1);
   $('orig').innerHTML = '<span class="empty">Finding personal details on your device…</span>';
-  await detectorReady;
-  turn.spans = await detect(text);
-  for (const s of turn.spans) { types.set(s.text, s.type); found.set(s.text, s); }
+  const found1 = await findForSend(text, { brain, detectorReady, detect: detectForDrill });
+  if (found1.blocked) {
+    turn.pending = false;
+    turn.error = found1.blocked === 'detector'
+      ? 'Not sent: the privacy detector didn\'t load, so this message can\'t go to a cloud AI.'
+      : `Not sent: the privacy detector failed on this message (${found1.error?.message || found1.error}). Nothing left this tab. Try again, or use the replay.`;
+    if (found1.error) console.warn(found1.error);
+    $('orig').innerHTML = `<span class="err">${esc(turn.error)}</span>`;
+    return turn;
+  }
+  turn.spans = found1.spans; turn.rulesOnly = found1.rulesOnly;
+  if (drill === 'missed-name') turn.missed = (await detect(text)).find((x) => /NAME|PERSON/.test(x.type))?.text || '';
+  for (const sp of turn.spans) { types.set(sp.text, sp.type); found.set(sp.text, sp); }
   // A placeholder the AI made up earlier (say <CARD_NUMBER_2>) must never be handed to a
   // real value later, or that old answer would suddenly "restore" to it.
-  const reserved = new Set(history.flatMap((m) => m.content.match(/<[A-Z_]+_\d+>/g) || []).filter((t) => !key.has(t)));
+  const reserved = reservedTokens(history, key);
   const work = new Map([...key, ...[...reserved].map((t) => [t, `\u0000${t}`])]);
   const masked = apply(text, turn.spans, 'token', work).text;
-  for (const [t, v] of work) if (!reserved.has(t)) key.set(t, v);
+  turn.prevKey = new Map(key);
+  for (const [t, v] of work) if (!reserved.has(t)) { key.set(t, v); if (!types.has(v)) types.set(v, 'TEXT'); }
   renderKey(); renderOriginal(turn);
 
   const system = brain === 'local' ? localPrompt(scenario.company) : systemPrompt(scenario.company);
   const messages = [...(brain === 'local' ? LOCAL_EXAMPLE : []), ...history, { role: 'user', content: masked }];
   const model = brain === 'claude' ? $('claude-model').value : brain === 'local' ? brains.LOCAL_MODEL : 'claude-opus-5-5';
   const body = JSON.stringify(brains.messagesBody({ model, system, messages }));
-  turn.req = brain === 'claude' ? { network: true, url: 'https://api.anthropic.com/v1/messages', headers: {}, body } : {
+  Object.assign(turn, { system, messages, model });
+  turn.req = brain === 'claude' ? { network: true, url: 'https://api.anthropic.com/v1/messages', headers: {}, body, label: 'not sent yet' } : {
     network: false, body,
     label: brain === 'replay' ? 'replay: nothing sent' : 'handed to the in-browser model',
     note: brain === 'replay' ? 'This is the request a live model gets. For the replay nothing was sent: the answer below was recorded.' : 'It stayed on your device: the model runs in this tab.',
   };
   renderRequest(turn);
+  return turn;
+}
 
+async function stream(turn) {
+  const { system, messages, model } = turn;
   controller = new AbortController();
   stopBtn.hidden = false;
   turn.t0 = performance.now();
@@ -237,23 +338,19 @@ async function send() {
     } else if (brain === 'local') {
       await brains.local({ system, messages, onText, signal: controller.signal });
     } else {
-      const res = await brains.claude({ apiKey, model, system, messages, onText, signal: controller.signal, onRequest: (seen) => { turn.req = { network: true, ...seen }; if (turns[shown] === turn) renderRequest(turn); } });
+      const res = await brains.claude({ apiKey, model, system, messages, onText, signal: controller.signal, onRequest: (seen) => { turn.sent = true; turn.req = { network: true, ...seen }; if (turns[shown] === turn) renderRequest(turn); } });
       turn.req = { network: true, url: res.url, headers: res.headers, body: res.body };
       if (res.stop === 'max_tokens') turn.raw += '\n\n[Cut off at the length limit.]';
     }
   } catch (e) {
     console.error(e);
     turn.error = brain === 'claude' ? brains.explainError(e) : e?.name === 'AbortError' ? 'Stopped.' : `The AI stopped: ${e.message || e}`;
+  } finally {
+    cancelAnimationFrame(frame);
+    turn.pending = false; turn.t1 = performance.now();
   }
-  cancelAnimationFrame(frame);
-  turn.pending = false; turn.t1 = performance.now();
   // A turn that failed before any answer leaves the conversation as it was.
-  if (turn.raw.trim()) history = [...messages, { role: 'assistant', content: turn.raw }];
-  busy = false; stopBtn.hidden = true; controller = null;
-  if (turns[shown] === turn) show(shown);
-  renderTranscript(); renderKey();
-  if (turn.raw.trim()) msg.value = '';
-  syncHint();
+  if (turn.raw.trim()) { history = [...messages, { role: 'assistant', content: turn.raw }]; msg.value = ''; }
 }
 sendBtn.addEventListener('click', send);
 stopBtn.addEventListener('click', () => controller?.abort());
@@ -263,7 +360,7 @@ function resetConversation() {
   key = new Map(); types.clear(); found.clear(); history = []; turns = []; shown = -1;
   renderOriginal(null); renderRequest(null); renderAnswer(null); renderTranscript(); renderKey();
 }
-$('new-chat').addEventListener('click', () => { if (busy) return; resetConversation(); msg.value = scenario.message; syncHint(); msg.focus(); });
+$('new-chat').addEventListener('click', () => { if (busy) return; review = null; resetConversation(); msg.value = scenario.message; syncHint(); msg.focus(); });
 
 // ---------- the 60-second replay ----------
 async function play() {
