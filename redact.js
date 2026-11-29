@@ -7,7 +7,7 @@ const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 let Tensor;
 
 import { ruleSpans, isAllowed } from './english-rules.js?v=pt3';
-import { rulesPanelHTML, mountRules } from './rules-ui.js?v=pt3';
+import { rulesPanelHTML, mountRules } from './rules-ui.js?v=pt4';
 
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
@@ -654,11 +654,12 @@ render();
     const data = await res.json();
     const sets = Object.keys(data.results);
     const systems = Object.keys(data.results[sets[0]]).filter((n) => !/v2/.test(n));
+    if (!('covered_90' in data.results[sets[0]][systems[0]])) return;
     const short = (n) => n.replace(/^scrubpii( v3| \d[\d.]*)?$/, 'This model').replace(/ \(.*\)$/, '');
     $('bench-head').innerHTML = `<tr><th>Dataset</th>${systems.map((n) => `<th>${esc(short(n))}</th>`).join('')}</tr>`;
     $('bench-rows').innerHTML = sets.map((ds) => {
-      // Strict score: items fully hidden x share of redacted characters that were personal.
-      const sc = (x) => x?.strict_f1 ?? x?.fully_hidden;
+      // Strict score: items fully hidden (every character) x share of redacted characters that were personal.
+      const sc = (x) => (x && 'covered_90' in x ? x.strict_f1 : undefined);   // exact-coverage runs only
       const r = data.results[ds], best = Math.max(...systems.map((n) => sc(r[n]) ?? 0));
       return `<tr><td>${esc(ds)}</td>${systems.map((n) => r[n] ? `<td>${sc(r[n]) === best ? '<strong>' : ''}${sc(r[n]).toFixed(2)}${sc(r[n]) === best ? '</strong>' : ''}</td>` : '<td class="na">–</td>').join('')}</tr>`;
     }).join('');

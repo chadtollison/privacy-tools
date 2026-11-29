@@ -14,6 +14,9 @@ sees normal text while the AI provider never sees the personal data.
 It understands OpenAI Chat Completions and Responses, Anthropic Messages and
 anything shaped like them (Azure OpenAI, OpenRouter, Ollama, vLLM...). Your API
 key is passed through untouched. Only the standard library is used.
+
+A body it can't read and scrub (malformed JSON, another content type, a
+compressed or chunked body) is refused with an error and never forwarded.
 """
 from __future__ import annotations
 
@@ -27,9 +30,11 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import MODEL_ID, _apply, find
 
-# String fields that hold prompt text. Everything else (model, role, type, ids,
-# settings) is passed through as is.
-PROMPT_KEYS = {"content", "text", "system", "prompt", "input", "instructions", "arguments", "query"}
+# Fields that hold prompt text. A string under one of these keys is scrubbed; an
+# object under one (a tool call's "input", say) is free-form data, so every string
+# inside it is scrubbed, whatever its own key ("email", "name", ...). Everything
+# else (model, role, type, ids, tool names, settings) is passed through as is.
+PROMPT_KEYS = {"content", "text", "system", "prompt", "input", "instructions", "arguments", "query", "output"}
 _TOKEN = re.compile(r"<[A-Z_]+_\d+>")
 _PARTIAL = re.compile(r"<[A-Z_]*\d*$")          # the end of a chunk that may be the start of a token
 PASS_HEADERS = {"authorization", "x-api-key", "api-key", "anthropic-version", "anthropic-beta", "openai-organization",
@@ -50,12 +55,23 @@ class Scrubber:
             self.found[e.type] = self.found.get(e.type, 0) + 1
         return _apply(text, ents, "token", self.key)[0]
 
-    def scrub(self, obj: Any, key: Optional[str] = None) -> Any:
+    def scrub(self, obj: Any, key: Optional[str] = None, free: bool = False) -> Any:
+        """Scrub a request body. `free` marks free-form data (a tool call's input),
+        where every string is scrubbed, not only the ones under prompt keys."""
         if isinstance(obj, dict):
-            return {k: self.scrub(v, k) for k, v in obj.items()}
+            return {k: self.scrub(v, k, free or (k in PROMPT_KEYS and isinstance(v, dict))) for k, v in obj.items()}
         if isinstance(obj, list):
-            return [self.scrub(v, key) for v in obj]
-        if isinstance(obj, str) and key in PROMPT_KEYS:
+            return [self.scrub(v, key, free) for v in obj]
+        if isinstance(obj, str) and (free or key in PROMPT_KEYS):
+            if key == "arguments":
+                # OpenAI-style tool calls carry their arguments as a JSON string: scrub it
+                # as data so the result stays valid JSON.
+                try:
+                    parsed = json.loads(obj)
+                except ValueError:
+                    parsed = None
+                if isinstance(parsed, (dict, list)):
+                    return json.dumps(self.scrub(parsed, None, True), ensure_ascii=False)
             return self.scrub_text(obj)
         return obj
 
@@ -172,14 +188,31 @@ def make_handler(upstream: str, fast: bool = False, min_score: float = 0.5, mode
             pass
 
         def _forward(self, method: str):
+            if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+                log(f"{method} {self.path}: refused a chunked body (nothing sent)")
+                return self._send(411, {"error": {"type": "scrubpii_proxy", "message":
+                                  "scrubpii proxy needs a Content-Length body to scrub it, so this request was not sent."}})
             n = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(n) if n else b""
             s = Scrubber(fast, min_score, model)
-            if body and "json" in (self.headers.get("Content-Type") or "json"):
+            if body:
+                # Anything that can't be read and scrubbed is refused here, never forwarded.
+                ctype = self.headers.get("Content-Type") or "application/json"
+                if (self.headers.get("Content-Encoding") or "identity").lower() != "identity":
+                    log(f"{method} {self.path}: refused a compressed body (nothing sent)")
+                    return self._send(415, {"error": {"type": "scrubpii_proxy", "message":
+                                      "scrubpii proxy can't scrub a compressed request body, so it was not sent."}})
+                if "json" not in ctype.lower():
+                    log(f"{method} {self.path}: refused a {ctype.split(';')[0]} body (nothing sent)")
+                    return self._send(415, {"error": {"type": "scrubpii_proxy", "message":
+                                      f"scrubpii proxy only forwards JSON bodies it can scrub; this one was {ctype.split(';')[0]}, so it was not sent."}})
                 try:
-                    body = json.dumps(s.scrub(json.loads(body)), ensure_ascii=False).encode()
-                except ValueError:
-                    pass
+                    parsed = json.loads(body)
+                except ValueError as e:
+                    log(f"{method} {self.path}: refused malformed JSON (nothing sent)")
+                    return self._send(400, {"error": {"type": "scrubpii_proxy", "message":
+                                      f"scrubpii proxy could not parse the request body as JSON ({e.__class__.__name__}), so it was not sent."}})
+                body = json.dumps(s.scrub(parsed), ensure_ascii=False).encode()
             headers = {k: v for k, v in self.headers.items() if k.lower() in PASS_HEADERS}
             headers["Accept-Encoding"] = "identity"
             req = urllib.request.Request(upstream + self.path, data=body if method != "GET" else None,

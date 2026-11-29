@@ -129,7 +129,7 @@
         <h2>How it compares</h2>
         <p class="use-lead" id="bench-lead"></p>
         <div class="bench-wrap"><table class="bench-table"><thead id="bench-head"></thead><tbody id="bench-rows"></tbody></table></div>
-        <p class="bench-note">Each score is a strict F1 (0 to 1, higher is better) of <strong>fully hidden</strong> (share of marked personal-data items with at least 90% of their characters redacted, since half a card number still leaks) and <strong>character precision</strong> (share of redacted characters that really were personal data). A looser F1 that counts any touch of an item can reach 1.0 without hiding anything completely, so it isn't used here. These are scores for the full model in the Python package; this page runs an 8-bit copy of it. Labels in public datasets are imperfect, so differences under a point are noise. <a href="../benchmarks/compare.md" target="_blank" rel="noreferrer">Full results, by type</a></p>
+        <p class="bench-note">Each score is a strict F1 (0 to 1, higher is better) of <strong>fully hidden</strong> (share of marked personal-data items with every character redacted, spaces between words aside, since even part of a card number leaks) and <strong>character precision</strong> (share of redacted characters that really were personal data). A looser F1 that counts any touch of an item can reach 1.0 without hiding anything completely, so it isn't used here. These are scores for the full model in the Python package; this page runs an 8-bit copy of it. Labels in public datasets are imperfect, so differences under a point are noise. <a href="../benchmarks/compare.md" target="_blank" rel="noreferrer">Full results, by type</a></p>
       </div>
 
       <div class="use">
@@ -176,7 +176,7 @@ True</code></pre></div>
   </main>
 
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
-  <script type="module" src="../redact.js?v=pt3"></script>
+  <script type="module" src="../redact.js?v=pt4"></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

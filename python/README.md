@@ -26,9 +26,9 @@ dates right after "born" or "DOB".
 
 ## How it compares
 
-Strict F1 on public test data: an item counts only when at least 90% of its
-characters are hidden, and redacting text that isn't personal data costs
-precision. Same texts and CPU for every system; full results, per-type numbers
+Strict F1 on public test data: an item counts only when every one of its
+characters is hidden (spaces between words aside), and redacting text that
+isn't personal data costs precision. Same texts and CPU for every system; full results, per-type numbers
 and the Presidio setups are in
 [benchmarks/compare.md](https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md).
 

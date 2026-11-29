@@ -44,7 +44,7 @@ Try it in the browser (nothing leaves the page): https://chadtollison.github.io/
 | Nemotron-PII tickets, emails, transcripts (test split) | 0.99 | 0.75 | 0.55 |
 | Nemotron-PII logs and config files (test split) | 0.97 | 0.66 | 0.30 |
 
-Strict F1 combines "fully hidden" (share of marked items with at least 90% of their characters redacted) and
+Strict F1 here combines "at least 90% covered" (share of marked items with at least 90% of their characters redacted; these numbers predate the exact "fully hidden" measure) and
 character precision (share of redacted characters that were marked personal data). Presidio's column is the
 better of its English default and each language's own setup. v5 trained on the train splits of ai4privacy,
 Gretel PII and Nemotron-PII, so those scores are on separate test splits of the same sources; the Gretel finance

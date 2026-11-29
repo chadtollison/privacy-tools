@@ -1,9 +1,9 @@
 // Prompt Shield: hide personal data in a prompt in the browser, restore the AI's answer.
 // Two ways to hide: placeholders (<NAME_1>) or realistic stand-ins ("Jordan Brooks"),
 // which read naturally to the AI and still map back to the real values.
-import { detect, fakeFor, emailLike, tokName, typeInfo, esc, setRules } from '../engine.js?v=pt3';
-import { rulesPanelHTML, mountRules } from '../rules-ui.js?v=pt3';
-import { $, loadModel, copy, typeInto, legend, readText } from '../ui.js?v=pt3';
+import { detect, fakeFor, emailLike, tokName, typeInfo, esc, setRules } from '../engine.js?v=pt4';
+import { rulesPanelHTML, mountRules } from '../rules-ui.js?v=pt4';
+import { $, loadModel, copy, typeInto, legend, readText } from '../ui.js?v=pt4';
 import { DOC_RE, docText } from '../leak-scanner/office.js?v=pt3';
 
 const SAMPLES = [

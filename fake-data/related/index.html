@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="../../styles.css?v=pt3">
   <link rel="stylesheet" href="../../redact.css?v=pt3">
   <link rel="stylesheet" href="../../tools.css?v=pt3">
-  <link rel="stylesheet" href="related.css?v=r1">
+  <link rel="stylesheet" href="related.css?v=r2">
 </head>
 <body data-tone="sky">
   <div id="scroll-progress"></div>
@@ -57,6 +57,9 @@
 
     <section class="bench-area" id="workspace">
       <div class="section-title"><b>01</b><h2>Your files</h2></div>
+      <div class="drill-banner" id="drill-banner" role="note" hidden>
+        <b>Drill:</b> after re-keying, two customer IDs are forced onto the same new ID, the bug an earlier version of this page had. Watch the checks below catch it and the downloads switch off. <a href="./">End the drill</a>
+      </div>
       <div id="status" class="status" role="status" aria-live="polite">
         <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
       </div>
@@ -65,6 +68,7 @@
         <div class="files-actions">
           <label class="upload ghost-btn small" for="file-in">Open CSV files</label><input id="file-in" type="file" accept=".csv,.tsv,.txt,text/csv" multiple hidden>
           <button type="button" class="link-btn" id="load-sample">Load the sample (customers, orders, tickets)</button>
+          <label class="delim small-note" for="delim">Delimiter <select id="delim"><option value="auto">Detect</option><option value=",">Comma</option><option value=";">Semicolon</option><option value="&#9;">Tab</option><option value="|">Pipe</option></select></label>
         </div>
         <p class="small-note drop-note">Drop several CSV files here. They're read in this tab and never uploaded.</p>
       </div>
@@ -104,7 +108,7 @@
       <div class="preview">
         <div class="tabs" role="tablist" id="tabs"></div>
         <div class="table-box" id="preview" tabindex="0" role="region" aria-label="New file preview"></div>
-        <div class="pane-foot"><label class="show-orig"><input type="checkbox" id="show-orig"> Show the original values</label><span class="dl"><button type="button" class="ghost-btn small" id="dl-one">Download this file</button><button type="button" class="try-btn small" id="dl-all">Download all (.zip)</button></span></div>
+        <div class="pane-foot"><label class="show-orig"><input type="checkbox" id="show-orig"> Show the original values</label><span id="dl-note" class="small-note dl-note" role="alert"></span><span class="dl"><button type="button" class="ghost-btn small" id="dl-one">Download this file</button><button type="button" class="try-btn small" id="dl-all">Download all (.zip)</button></span></div>
       </div>
 
       <details class="keybox" id="mapbox">
@@ -132,7 +136,7 @@
 
   <footer><span>Michael Chad Tollison</span><span>Free, open-source privacy tools · MIT</span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
   <script src="../../site.js?v=pt3" defer></script>
-  <script type="module" src="app.js?v=r1"></script>
+  <script type="module" src="app.js?v=r2"></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

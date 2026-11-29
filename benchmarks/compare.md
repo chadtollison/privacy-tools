@@ -21,7 +21,7 @@ Run on 2026-11-28 on a GitHub Actions runner (CPU only), scorer `training/compar
 
 ## ai4privacy (English)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 98.0% | 99.5% | **0.987** | 98.2% | 0.988 | 6 |
 | Microsoft Presidio (English setup) | 66.8% | 88.5% | 0.761 | 74.0% | 0.814 | 7 |
@@ -29,7 +29,7 @@ Run on 2026-11-28 on a GitHub Actions runner (CPU only), scorer `training/compar
 | Presidio + scrubpii plug-in | 98.2% | 94.5% | 0.963 | 98.5% | 0.966 | 18 |
 | spaCy (en_core_web_lg) | 46.2% | 96.3% | 0.624 | 51.7% | 0.676 | 6 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -45,7 +45,7 @@ Fully hidden, by type:
 
 ## ai4privacy (Spanish)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 97.3% | 99.5% | **0.984** | 97.6% | 0.986 | 9 |
 | Microsoft Presidio (English setup) | 51.5% | 44.4% | 0.477 | 60.8% | 0.629 | 7 |
@@ -53,7 +53,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 97.8% | 91.3% | 0.945 | 98.1% | 0.947 | 20 |
 | spaCy (en_core_web_lg) | 34.1% | 35.4% | 0.347 | 41.3% | 0.461 | 6 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -69,7 +69,7 @@ Fully hidden, by type:
 
 ## ai4privacy (French)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 97.5% | 99.7% | **0.986** | 97.9% | 0.988 | 10 |
 | Microsoft Presidio (English setup) | 57.7% | 52.4% | 0.549 | 65.8% | 0.690 | 7 |
@@ -77,7 +77,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 98.4% | 92.9% | 0.956 | 98.8% | 0.960 | 21 |
 | spaCy (en_core_web_lg) | 33.4% | 38.4% | 0.357 | 37.9% | 0.457 | 6 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -93,7 +93,7 @@ Fully hidden, by type:
 
 ## ai4privacy (German)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 96.1% | 98.1% | **0.971** | 97.0% | 0.977 | 9 |
 | Microsoft Presidio (English setup) | 65.2% | 36.3% | 0.467 | 75.0% | 0.602 | 7 |
@@ -101,7 +101,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 96.2% | 91.0% | 0.935 | 97.1% | 0.947 | 20 |
 | spaCy (en_core_web_lg) | 41.7% | 24.7% | 0.310 | 47.2% | 0.381 | 6 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -117,7 +117,7 @@ Fully hidden, by type:
 
 ## ai4privacy (Italian)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 97.3% | 99.1% | **0.982** | 97.9% | 0.985 | 9 |
 | Microsoft Presidio (English setup) | 58.0% | 40.9% | 0.480 | 68.3% | 0.638 | 7 |
@@ -125,7 +125,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 97.5% | 89.5% | 0.933 | 98.1% | 0.940 | 20 |
 | spaCy (en_core_web_lg) | 35.2% | 30.9% | 0.329 | 42.0% | 0.434 | 6 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -141,7 +141,7 @@ Fully hidden, by type:
 
 ## Gretel PII (English)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 99.2% | 98.7% | **0.989** | 99.4% | 0.989 | 15 |
 | Microsoft Presidio (English setup) | 75.0% | 80.5% | 0.777 | 87.2% | 0.852 | 13 |
@@ -149,7 +149,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 99.4% | 87.4% | 0.930 | 99.7% | 0.939 | 36 |
 | spaCy (en_core_web_lg) | 14.2% | 86.7% | 0.244 | 22.5% | 0.356 | 11 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -168,7 +168,7 @@ Fully hidden, by type:
 
 ## Gretel finance (English, never trained on)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 79.9% | 84.1% | **0.820** | 87.6% | 0.864 | 96 |
 | Microsoft Presidio (English setup) | 56.4% | 42.1% | 0.482 | 80.8% | 0.521 | 59 |
@@ -176,7 +176,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 81.0% | 43.4% | 0.565 | 89.2% | 0.515 | 166 |
 | spaCy (en_core_web_lg) | 34.0% | 60.6% | 0.436 | 55.2% | 0.580 | 50 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -197,7 +197,7 @@ Fully hidden, by type:
 
 ## Medical records (Nemotron-PII test split)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 98.4% | 99.3% | **0.988** | 98.7% | 0.990 | 49 |
 | Microsoft Presidio (English setup) | 78.1% | 70.3% | 0.740 | 87.6% | 0.816 | 33 |
@@ -205,7 +205,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 98.6% | 74.7% | 0.850 | 98.9% | 0.887 | 96 |
 | spaCy (en_core_web_lg) | 30.1% | 88.4% | 0.449 | 31.7% | 0.474 | 29 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -224,7 +224,7 @@ Fully hidden, by type:
 
 ## Support tickets, emails, transcripts (Nemotron-PII test split)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 97.7% | 99.2% | **0.985** | 98.1% | 0.987 | 58 |
 | Microsoft Presidio (English setup) | 76.2% | 74.0% | 0.751 | 82.3% | 0.783 | 39 |
@@ -232,7 +232,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 97.7% | 78.1% | 0.868 | 98.1% | 0.870 | 111 |
 | spaCy (en_core_web_lg) | 39.0% | 93.1% | 0.550 | 40.2% | 0.568 | 34 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -251,7 +251,7 @@ Fully hidden, by type:
 
 ## Logs and config files (Nemotron-PII test split)
 
-| System | Fully hidden | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
+| System | 90%+ covered | Char precision | Strict F1 | Caught (any touch) | Touch F1 | ms/text |
 |---|---:|---:|---:|---:|---:|---:|
 | scrubpii | 96.0% | 97.5% | **0.967** | 97.1% | 0.968 | 68 |
 | Microsoft Presidio (English setup) | 59.6% | 72.9% | 0.656 | 70.0% | 0.717 | 35 |
@@ -259,7 +259,7 @@ Fully hidden, by type:
 | Presidio + scrubpii plug-in | 97.6% | 79.9% | 0.879 | 98.4% | 0.871 | 117 |
 | spaCy (en_core_web_lg) | 18.2% | 82.6% | 0.298 | 19.0% | 0.313 | 30 |
 
-Fully hidden, by type:
+90%+ covered, by type:
 
 | Type | Items | scrubpii | Microsoft Presidio (English setup) | Microsoft Presidio (each language's own setup) | Presidio + scrubpii plug-in | spaCy (en_core_web_lg) |
 |---|---:|---:|---:|---:|---:|---:|

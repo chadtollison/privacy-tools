@@ -5,6 +5,7 @@ import logging
 import sys
 import threading
 import types
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -206,11 +207,15 @@ class _Upstream(BaseHTTPRequestHandler):
 
     def log_message(self, *a): pass
 
+    raw = []
+
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        data = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        _Upstream.raw.append(data)                     # the exact bytes the provider got
+        body = json.loads(data)
         _Upstream.seen.append((self.path, self.headers.get("Authorization"), body))
         prompt = body["messages"][-1]["content"]
-        tok = prompt[prompt.index("<"):prompt.index(">") + 1]
+        tok = prompt[prompt.index("<"):prompt.index(">") + 1] if isinstance(prompt, str) and "<" in prompt else "ok"
         if body.get("stream"):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -265,6 +270,101 @@ def test_proxy_streaming(proxy):
                    if l.startswith("data: ") and '"content_block_delta"' in l)
     assert text == "Sure, 4111 1111 1111 1111 is noted."
     assert "message_stop" in raw
+
+
+# The tool-use request from the November 2026 review: the email and name sat
+# inside a structured "input" whose own keys aren't prompt keys, and went out as is.
+REVIEW_TOOL_USE = {"model": "m", "messages": [{"role": "assistant", "content": [{
+    "type": "tool_use", "id": "toolu_test", "name": "lookup_customer",
+    "input": {"email": "alice@example.org", "name": "Eleanor Whitcombe"}}]}]}
+
+
+def _fake_find(names):
+    """A stand-in detector that finds emails (rules) plus the given names, so tests
+    of the walking don't need the model download."""
+    import scrubpii as cp
+    from scrubpii import proxy as px
+
+    def find(text, *a, **k):
+        ents = [e for e in cp.find(text, fast=True)]
+        for n in names:
+            i = text.find(n)
+            if i >= 0:
+                ents.append(cp.Entity("PERSON", n, i, i + len(n), 1.0))
+        return sorted(ents, key=lambda e: e.start)
+    return px, find
+
+
+def test_scrubber_scrubs_every_field_of_a_tool_input(monkeypatch):
+    px, find = _fake_find(["Eleanor Whitcombe"])
+    monkeypatch.setattr(px, "find", find)
+    s = Scrubber(fast=True)
+    out = s.scrub(REVIEW_TOOL_USE)
+    sent = json.dumps(out)
+    assert "alice@example.org" not in sent and "Eleanor Whitcombe" not in sent
+    block = out["messages"][0]["content"][0]
+    assert block["type"] == "tool_use" and block["id"] == "toolu_test" and block["name"] == "lookup_customer"
+    assert block["input"] == {"email": "<EMAIL_1>", "name": "<PERSON_1>"}
+    assert s.key == {"<EMAIL_1>": "alice@example.org", "<PERSON_1>": "Eleanor Whitcombe"}
+    # OpenAI tool calls carry arguments as a JSON string: still valid JSON afterwards.
+    call = {"tool_calls": [{"id": "call_1", "type": "function", "function": {
+        "name": "lookup", "arguments": json.dumps({"customer": {"email": "bo@acme.com", "tags": ["vip"]}})}}]}
+    args = json.loads(s.scrub(call)["tool_calls"][0]["function"]["arguments"])
+    assert args == {"customer": {"email": "<EMAIL_2>", "tags": ["vip"]}}
+    # Tool results going back in (Anthropic tool_result, Responses function_call_output).
+    res = s.scrub({"messages": [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_test",
+                                                              "content": [{"type": "text", "text": "alice@example.org"}]}]}],
+                   "input": [{"type": "function_call_output", "call_id": "call_1", "output": "bo@acme.com"}]})
+    assert "alice@example.org" not in json.dumps(res) and "bo@acme.com" not in json.dumps(res)
+    assert res["messages"][0]["content"][0]["tool_use_id"] == "toolu_test" and res["input"][0]["call_id"] == "call_1"
+
+
+def test_proxy_sends_no_tool_input_values(proxy):
+    base, _ = proxy
+    _Upstream.raw.clear()
+    _post(base + "/v1/messages", REVIEW_TOOL_USE).read()
+    assert len(_Upstream.raw) == 1
+    out = _Upstream.raw[0]
+    assert b"alice@example.org" not in out
+    assert json.loads(out)["messages"][0]["content"][0]["input"]["email"] == "<EMAIL_1>"
+    assert b'"id": "toolu_test"' in out and b'"name": "lookup_customer"' in out
+
+
+def _raw_post(url, data, ctype="application/json", **headers):
+    req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": ctype, **headers})
+    try:
+        return urllib.request.urlopen(req, timeout=10)
+    except urllib.error.HTTPError as e:
+        return e
+
+
+def test_proxy_refuses_what_it_cannot_scrub(proxy):
+    base, logs = proxy
+    _Upstream.raw.clear()
+    bad = b'{"messages": [{"role": "user", "content": "mail alice@example.org"}'      # malformed JSON
+    r = _raw_post(base + "/v1/messages", bad)
+    assert r.status == 400 and "not sent" in json.loads(r.read())["error"]["message"]
+    r = _raw_post(base + "/v1/messages", b"alice@example.org", ctype="text/plain")
+    assert r.status == 415
+    r = _raw_post(base + "/v1/messages", b"\x1f\x8b...", **{"Content-Encoding": "gzip"})
+    assert r.status == 415
+    assert _Upstream.raw == []                                   # zero upstream calls
+    assert not any("alice@example.org" in line for line in logs)
+
+
+def test_literal_placeholders_survive_a_round_trip():
+    import scrubpii as cp
+    s = Scrubber(fast=True)
+    text = "Discuss <EMAIL_1> with alice@example.org."
+    masked = s.scrub_text(text)
+    assert "alice@example.org" not in masked and masked.count("<EMAIL_1>") == 1
+    assert s.restore_text(masked) == text
+    # A later message that types a token this conversation already gave out.
+    later = "Is <EMAIL_2> the same as alice@example.org?"
+    assert s.restore_text(s.scrub_text(later)) == later
+    # Same for the package's own token mode and restore().
+    m, key = cp._apply(text, cp.find(text, fast=True), "token")
+    assert cp.restore(m, key) == text
 
 
 def test_fakes_keep_format_stay_unique_and_follow_the_person():

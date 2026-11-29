@@ -2,11 +2,11 @@
 
 Run on 2026-11-27 on a GitHub Actions runner (CPU only). Up to 1000 texts per dataset.
 
-**Caught**: share of marked personal-data items that any find touches. **Fully hidden**: share with 90%+ of characters covered. **Was personal**: share of finds that landed on marked personal data. Names given to items don't matter here, only whether the text would be safe to share.
+**Caught**: share of marked personal-data items that any find touches. **90%+ covered**: share with at least 90% of characters covered (called "Fully hidden" when this report was made). **Was personal**: share of finds that landed on marked personal data. Names given to items don't matter here, only whether the text would be safe to share.
 
 ## ai4privacy (English)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii 0.4 (ONNX 8-bit) | 99% | 99% | 99% | 0.992 | 12 |
 | scrubpii (PyTorch) | 99% | 99% | 100% | **0.993** | 37 |
@@ -28,7 +28,7 @@ Caught, by type:
 
 ## ai4privacy (Spanish)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii 0.4 (ONNX 8-bit) | 99% | 98% | 100% | **0.992** | 17 |
 | scrubpii (PyTorch) | 99% | 98% | 99% | 0.991 | 47 |
@@ -50,7 +50,7 @@ Caught, by type:
 
 ## Gretel PII (English)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii 0.4 (ONNX 8-bit) | 100% | 99% | 99% | **0.992** | 30 |
 | scrubpii (PyTorch) | 100% | 99% | 99% | **0.992** | 72 |
@@ -75,7 +75,7 @@ Caught, by type:
 
 ## Gretel finance (English, never trained on)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii 0.4 (ONNX 8-bit) | 74% | 67% | 86% | 0.796 | 195 |
 | scrubpii (PyTorch) | 76% | 69% | 84% | **0.798** | 415 |

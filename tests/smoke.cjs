@@ -34,6 +34,7 @@ async function main() {
     await ctx.route(/cdn\.jsdelivr\.net\/npm\//, (route) => {
       let p = route.request().url().replace(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, '').split('?')[0].replace(/^(@[^/]+\/[^@/]+|[^@/]+)@[^/]+/, '$1');
       if (/^@huggingface\/transformers\/?$/.test(p)) p = '@huggingface/transformers/dist/transformers.js';
+      p = p.replace(/\/\+esm$/, '/index.mjs');     // jsdelivr's bundled entry -> the package's ES module
       const f = path.join(process.env.TRANSFORMERS_DIR, p);
       if (!fs.existsSync(f)) return route.abort();
       return route.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' });
@@ -142,12 +143,60 @@ async function main() {
   expect(await page.$('#leak.pass'), 'ai chat: leak check passes');
   noErrors('ai chat');
 
+  // Failure drills and the cloud guard. Requests to Anthropic are answered here and
+  // counted, so the checks can say exactly how many would have left the browser.
+  let cloudCalls = 0;
+  await ctx.route(/api\.anthropic\.com/, (r) => { cloudCalls++; r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) }); });
+  const useClaude = async () => { await page.click('[data-brain="claude"]'); await page.fill('#api-key', 'sk-ant-test-not-a-real-key'); };
+
+  await visit('ai-chat/?drill=detector-down', false);
+  await page.waitForSelector('.status.error', { timeout: 10000 });
+  await useClaude();
+  expect(await page.$eval('#send', (b) => b.disabled) && /didn't load/.test(await text('#composer-hint')), 'drill, detector down: sending to Anthropic is off');
+  await page.click('[data-brain="replay"]');
+  await page.click('#play');
+  await until(() => document.querySelector('#stop').hidden && !document.querySelector('#leak').hidden && document.querySelector('#restored .back'), 60000);
+  expect(await page.$('#leak.warn') && !(await page.$('#leak.pass')), 'drill, detector down: the replay still works and the check says rules only');
+  expect(cloudCalls === 0, `drill, detector down: no request to Anthropic (${cloudCalls})`);
+  noErrors('drill detector down');
+
+  await visit('ai-chat/?drill=detector-crash');
+  await useClaude();
+  await page.click('#send');
+  await until(() => document.querySelector('#orig .err'), 10000);
+  expect(/failed on this message/.test(await text('#orig')) && cloudCalls === 0, `drill, detector crash: nothing sent (${cloudCalls})`);
+  expect(!(await page.$eval('#send', (b) => b.disabled)) && await page.$eval('#stop', (b) => b.hidden), 'drill, detector crash: the page recovers (Send works again)');
+  noErrors('drill detector crash');
+
+  await visit('ai-chat/');
+  await useClaude();
+  await page.fill('#msg', 'Please email alice@example.org about order 5512.');
+  await page.click('#send');
+  await until(() => /Send to Anthropic/.test(document.querySelector('#send').textContent), 10000);
+  const pending = await text('#req');
+  expect(/<EMAIL_1>/.test(pending) && !/alice@example\.org/.test(pending) && cloudCalls === 0, 'cloud review: your own message is shown masked first, nothing sent yet');
+  await page.click('#send');
+  await until(() => cloudCalls > 0 && document.querySelector('#stop').hidden, 30000);
+  expect(cloudCalls === 1 && !(await page.$eval('#send', (b) => b.disabled)), `cloud review: one request after the second press, page usable again (${cloudCalls})`);
+  noErrors('cloud review');
+
+  await visit('fake-data/related/?drill=merged-ids');
+  await until(() => /replaced across/.test(document.querySelector('#timing').textContent), 60000);
+  await page.waitForTimeout(500);
+  expect(await page.$('#checks li.bad') && await page.$eval('#dl-all', (b) => b.disabled) && /Downloads are off/.test(await text('#dl-note')), 'drill, merged IDs: the checks fail and downloads are off');
+  noErrors('drill merged ids');
+
   await visit('fake-data/related/');
   await until(() => /replaced across/.test(document.querySelector('#timing').textContent), 60000);
   await page.click('[data-ids="rekey"]');
   await page.click('[data-shift="entity"]');
   await page.waitForTimeout(1500);
   expect((await page.$$('#checks li.ok')).length >= 3 && !(await page.$('#checks li.bad')), 'related files: every join and leak check passes');
+  expect(!(await page.$eval('#dl-all', (b) => b.disabled)), 'related files: downloads are on when every check passes');
+  await page.setInputFiles('#file-in', { name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from('"last, first, middle";email\n"Whitcombe, Eleanor, A";eleanor@example.org\n') });
+  await page.waitForTimeout(1500);
+  const head = await page.$$eval('#preview th', (ths) => ths.map((t) => t.firstChild.textContent));
+  expect(head.join('|') === 'last, first, middle|email', `related files: a semicolon file with commas in a quoted header reads as two columns (${head.join('|')})`);
   noErrors('related files');
 
   await visit('image-redact/');

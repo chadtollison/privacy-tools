@@ -1,7 +1,7 @@
 // Related-files workspace: the page. The logic lives in core.js.
-import { detect, typeInfo, esc } from '../../engine.js?v=pt3';
-import { $, loadModel, download } from '../../ui.js?v=pt3';
-import { parseCsv, toCsv, guessRole, suggestRelations, transform, validate, zip, entityResolver, ROLES } from './core.js?v=r1';
+import { detect, typeInfo, esc } from '../../engine.js?v=pt4';
+import { $, loadModel, download } from '../../ui.js?v=pt4';
+import { parseCsv, toCsv, guessRole, suggestRelations, transform, validate, blockingFailures, zip, entityResolver, ROLES } from './core.js?v=r2';
 import { SAMPLES } from './samples.js?v=r1';
 
 let tables = [];          // [{ name, file, cols, rows, delim }]
@@ -10,19 +10,25 @@ let relations = [];       // [{ from: [t, c], to: [t, c], auto }]
 let removed = new Set();  // auto links the user turned off, "t.c>t.c"
 let engine = 'model', ready = false, ids = 'keep', shift = 'off', root = '', active = 0, result = null, runId = 0;
 
+let delimChoice = 'auto';  // or ',', '\t', ';', '|'
+// ?drill=merged-ids: after re-keying, two customer IDs are forced onto one new ID (the
+// bug an earlier version had), so you can watch the checks catch it and block the download.
+const drill = new URLSearchParams(location.search).get('drill') === 'merged-ids' ? 'merged-ids' : '';
+if (drill) { ids = 'rekey'; $('drill-banner').hidden = false; }
+
 const status = $('status');
 loadModel(status, { onReady: () => { ready = true; schedule(0); } });
 
 // ---------- loading files ----------
 const MAX_BYTES = 15 * 1024 * 1024, MAX_ROWS = 50000;
 function addTable(fileName, text) {
-  const t = parseCsv(text);
+  const t = parseCsv(text, { delim: delimChoice === 'auto' ? undefined : delimChoice });
   if (!t.cols.length) throw new Error('no header row');
   if (t.rows.length > MAX_ROWS) throw new Error(`${t.rows.length.toLocaleString()} rows; this page handles up to ${MAX_ROWS.toLocaleString()} (the Python package handles any size)`);
   let name = fileName.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'file';
   const base = name; let n = 2;
   while (tables.some((x) => x.name === name)) name = `${base}_${n++}`;
-  tables.push({ name, file: fileName, ...t });
+  tables.push({ name, file: fileName, src: text, ...t });
   roles[name] = Object.fromEntries(t.cols.map((c, j) => [c, guessRole(c, t.rows.map((r) => r[j]))]));
   return t;
 }
@@ -54,6 +60,16 @@ async function readFiles(list) {
   $('file-msg').textContent = msgs.join(' ');
   relink(); active = Math.min(active, Math.max(0, tables.length - 1)); renderAll(); schedule(0);
 }
+// Read every open file again with the delimiter picked by hand (or sniffed again).
+$('delim').addEventListener('change', (e) => {
+  delimChoice = e.target.value;
+  const files = tables.map((t) => [t.file, t.src]);
+  tables = []; roles = {}; relations = []; root = '';
+  const msgs = [];
+  for (const [f, src] of files) { try { const t = addTable(f, src); if (t.ragged) msgs.push(`${f}: ${t.ragged} row${t.ragged === 1 ? '' : 's'} had a different number of cells than the header.`); } catch (err) { msgs.push(`Couldn't read ${f}: ${err.message || err}`); } }
+  $('file-msg').textContent = msgs.join(' ');
+  relink(); active = Math.min(active, Math.max(0, tables.length - 1)); renderAll(); schedule(0);
+});
 function loadSample() {
   tables = []; roles = {}; relations = []; removed.clear(); root = '';
   for (const [n, s] of Object.entries(SAMPLES)) addTable(n, s);
@@ -156,6 +172,7 @@ $('rel-add').addEventListener('click', () => {
 const press = (attr, b) => document.querySelectorAll(`[${attr}]`).forEach((x) => x.setAttribute('aria-pressed', x === b));
 document.querySelectorAll('[data-engine]').forEach((b) => b.addEventListener('click', () => { engine = b.dataset.engine; press('data-engine', b); schedule(0); }));
 document.querySelectorAll('[data-ids]').forEach((b) => b.addEventListener('click', () => { ids = b.dataset.ids; press('data-ids', b); schedule(0); }));
+if (drill) press('data-ids', document.querySelector('[data-ids="rekey"]'));
 document.querySelectorAll('[data-shift]').forEach((b) => b.addEventListener('click', () => { shift = b.dataset.shift; press('data-shift', b); $('root-pick').hidden = shift !== 'entity'; shiftNote(); schedule(0); }));
 $('root').addEventListener('change', (e) => { root = e.target.value; pickRoot(); shiftNote(); schedule(0); });
 function shiftNote() {
@@ -178,6 +195,7 @@ async function run() {
   try {
     const res = await transform(tables, cfg, (text, onProgress) => detect(text, { fast: engine === 'fast' || !ready, onProgress }), (f, where) => { if (id === runId) $('timing').textContent = `Working on ${where}… ${Math.round(f * 100)}%`; });
     if (id !== runId) return;
+    if (drill) mergeTwoIds(res);
     res.checks = validate(tables, res.tables, relations, res, cfg);
     result = res;
     const n = res.log.size;
@@ -190,8 +208,23 @@ async function run() {
   renderResult();
 }
 
+function mergeTwoIds(res) {
+  for (const map of res.idMaps.values()) {
+    const moved = [...map].filter(([a, b]) => a !== b);
+    if (moved.length < 2) continue;
+    const keep = moved[0][1], lose = moved[1][1];
+    res.tables.forEach((t) => t.cols.forEach((c, j) => { if (res.roleOf(t.name, c) === 'id') t.rows.forEach((r) => { if (r[j].trim() === lose) r[j] = r[j].replace(lose, keep); }); }));
+    return;
+  }
+}
+
 function renderResult() {
   const checks = result?.checks || [];
+  const blocked = result ? blockingFailures(checks) : [];
+  $('dl-one').disabled = $('dl-all').disabled = !result || blocked.length > 0;
+  $('dl-note').textContent = blocked.length
+    ? `Downloads are off: ${blocked.length} check${blocked.length === 1 ? '' : 's'} failed, so these files could break joins, merge records or still hold a real value. Fix the column types or links above${drill ? ', or end the drill' : ''}.`
+    : '';
   $('checks').innerHTML = checks.length ? checks.map((c) => `<li class="${c.ok ? 'ok' : c.warn ? 'warn' : 'bad'}"><span class="mark">${c.ok ? '✓' : c.warn ? '!' : '✗'}</span><span>${esc(c.label)}${c.detail ? `<small>${esc(c.detail)}</small>` : ''}</span></li>`).join('') : '<li class="pending">Load files to see the checks.</li>';
   drawLinks();
   // tabs + preview
@@ -257,8 +290,10 @@ function renderMap() {
 
 // ---------- downloads ----------
 const outName = (t) => t.file.replace(/(\.[^.]+)?$/, (m) => `.fake${m || '.csv'}`);
-$('dl-one').addEventListener('click', () => { const t = result?.tables[active]; if (t) download(outName(t), toCsv(t), 'text/csv'); });
-$('dl-all').addEventListener('click', () => { if (!result) return; download('test-data.zip', zip(result.tables.map((t) => ({ name: outName(t), data: toCsv(t) })))); });
+// Files that failed a check are never downloaded (the buttons are off too).
+const exportable = () => result && !blockingFailures(result.checks || []).length;
+$('dl-one').addEventListener('click', () => { const t = result?.tables[active]; if (t && exportable()) download(outName(t), toCsv(t), 'text/csv'); });
+$('dl-all').addEventListener('click', () => { if (!exportable()) return; download('test-data.zip', zip(result.tables.map((t) => ({ name: outName(t), data: toCsv(t) })))); });
 
 loadSample();
 shiftNote();

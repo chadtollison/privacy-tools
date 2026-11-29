@@ -2,11 +2,11 @@
 
 Run on 2026-11-27 on a GitHub Actions runner (CPU only). Up to 1000 texts per dataset.
 
-**Caught**: share of marked personal-data items that any find touches. **Fully hidden**: share with 90%+ of characters covered. **Was personal**: share of finds that landed on marked personal data. Names given to items don't matter here, only whether the text would be safe to share.
+**Caught**: share of marked personal-data items that any find touches. **90%+ covered**: share with at least 90% of characters covered (called "Fully hidden" when this report was made). **Was personal**: share of finds that landed on marked personal data. Names given to items don't matter here, only whether the text would be safe to share.
 
 ## ai4privacy (English)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii-v3 | 99% | 99% | 100% | 0.993 | 26 |
 | v4-long-documents | 100% | 99% | 100% | **0.996** | 25 |
@@ -30,7 +30,7 @@ Caught, by type:
 
 ## ai4privacy (Spanish)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii-v3 | 99% | 98% | 99% | 0.991 | 33 |
 | v4-long-documents | 99% | 99% | 100% | **0.996** | 33 |
@@ -54,7 +54,7 @@ Caught, by type:
 
 ## Gretel PII (English)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii-v3 | 100% | 99% | 99% | 0.992 | 51 |
 | v4-long-documents | 100% | 100% | 99% | **0.993** | 52 |
@@ -81,7 +81,7 @@ Caught, by type:
 
 ## Gretel finance (English, never trained on)
 
-| System | Caught | Fully hidden | Was personal | F1 | ms/text |
+| System | Caught | 90%+ covered | Was personal | F1 | ms/text |
 |---|---:|---:|---:|---:|---:|
 | scrubpii-v3 | 70% | 63% | 84% | **0.761** | 291 |
 | v4-long-documents | 70% | 65% | 81% | 0.755 | 300 |

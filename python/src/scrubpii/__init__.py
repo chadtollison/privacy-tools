@@ -899,6 +899,36 @@ class _Fakes:
         return fake
 
 
+_TOKEN_LIKE = re.compile(r"<([A-Z_]+)_(\d+)>")
+
+
+def _guard_literal_tokens(text, ents, key, counts, tokens):
+    """Text that already looks like a token (a literal "<EMAIL_1>" the user wrote)
+    must come back from restore() exactly as written. A fresh one is reserved, so
+    no new token reuses its number. One that a key entry already owns can't be left
+    as is, or restore() would turn it into that value: it becomes its own token,
+    whose value is the literal text. A reserved one is kept in the key mapped to
+    itself, so later calls that share the key skip it too."""
+    gaps, pos = [], 0
+    for e in ents:
+        gaps.append((pos, e.start))
+        pos = e.end
+    gaps.append((pos, len(text)))
+    owned = set(key)
+    literal = []
+    for a, b in gaps:
+        for m in _TOKEN_LIKE.finditer(text, a, b):
+            if m.group() in owned and key[m.group()] != m.group():
+                literal.append(Entity("TEXT", m.group(), m.start(), m.end(), 1.0))
+            else:
+                key[m.group()] = m.group()
+                owned.add(m.group())
+                counts[m[1]] = max(counts.get(m[1], 0), int(m[2]))
+    if literal:
+        ents = sorted(list(ents) + literal, key=lambda e: e.start)
+    return text, ents
+
+
 def _apply(text: str, ents: List[Entity], mode: str, key: Optional[Dict[str, str]] = None) -> Tuple[str, Dict[str, str]]:
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
@@ -910,6 +940,8 @@ def _apply(text: str, ents: List[Entity], mode: str, key: Optional[Dict[str, str
         if m:
             tokens[(m[1], val)] = tok
             counts[m[1]] = max(counts.get(m[1], 0), int(m[2]))
+    if mode == "token":
+        text, ents = _guard_literal_tokens(text, ents, key, counts, tokens)
     out, pos = [], 0
     fakes = _Fakes()
     # People first, so their emails and first-name mentions can follow their stand-in.
