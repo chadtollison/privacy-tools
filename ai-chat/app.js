@@ -5,7 +5,7 @@ import { $, loadModel, typeInto } from '../ui.js?v=pt4';
 import { SCENARIOS, systemPrompt, localPrompt, LOCAL_EXAMPLE } from './scenarios.js?v=c2';
 import { pieces, settled, leaks } from './restore.js?v=c1';
 import * as brains from './brains.js?v=c2';
-import { cloudAllowed, needsReview, findForSend, reservedTokens } from './gate.js?v=g1';
+import { cloudAllowed, cloudSendAllowed, needsReview, findForSend, reservedTokens } from './gate.js?v=g2';
 
 const msg = $('msg'), sendBtn = $('send'), stopBtn = $('stop');
 let scenario = SCENARIOS[0], brain = 'replay', busy = false, controller = null, apiKey = '';
@@ -70,6 +70,10 @@ const NOTES = {
 $('claude-model').innerHTML = brains.CLAUDE_MODELS.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('');
 document.querySelectorAll('[data-brain]').forEach((b) => b.addEventListener('click', () => setBrain(b.dataset.brain)));
 function setBrain(name) {
+  // A turn in progress keeps the AI it started with: switching mid-turn is refused,
+  // and a request waiting for review is dropped (it was built for the old choice).
+  if (busy) return;
+  if (review && name !== brain) dropReview();
   brain = name;
   document.querySelectorAll('[data-brain]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.brain === name));
   $('brain-note').textContent = NOTES[name];
@@ -94,8 +98,9 @@ $('load-local').addEventListener('click', async () => {
   }
   syncHint();
 });
-$('api-key').addEventListener('input', (e) => { apiKey = e.target.value.trim(); syncHint(); });
-$('forget-key').addEventListener('click', () => { apiKey = ''; $('api-key').value = ''; syncHint(); });
+$('api-key').addEventListener('input', (e) => { apiKey = e.target.value.trim(); dropReview(); syncHint(); });
+$('forget-key').addEventListener('click', () => { apiKey = ''; $('api-key').value = ''; dropReview(); syncHint(); });
+$('claude-model').addEventListener('change', () => { dropReview(); syncHint(); });
 
 // Can this message be sent with this AI right now? Returns a reason when it can't.
 function blocker() {
@@ -120,6 +125,9 @@ function syncHint() {
     : review ? 'Check step 2 below: that is exactly what will go to Anthropic. Anything personal left in it? Edit the message. Otherwise press Send to Anthropic.'
     : brain === 'replay' ? 'Ready: plays the recorded answer.' : 'Ready.';
   sendBtn.disabled = busy || !!why;
+  // While a turn runs, its AI, model and key are fixed.
+  document.querySelectorAll('[data-brain]').forEach((b) => { b.disabled = busy; });
+  $('claude-model').disabled = $('api-key').disabled = $('forget-key').disabled = busy;
   sendBtn.textContent = review ? 'Send to Anthropic' : 'Send privately';
 }
 $('composer-hint').addEventListener('click', (e) => {
@@ -256,9 +264,12 @@ async function send() {
     if (review && review.text === text) {
       turn = review.turn; review = null;                 // reviewed: send exactly what was shown
     } else {
-      turn = await prepare(text);
+      // One AI, model and key for the whole turn, fixed now: detection, review and
+      // sending all use this, never the page's current choice.
+      const cfg = Object.freeze({ brain, model: $('claude-model').value, modelName: $('claude-model').selectedOptions[0].textContent, apiKey });
+      turn = await prepare(text, cfg);
       if (!turn || turn.error) return;
-      if (needsReview(brain, text, scenario.message, history.length)) {
+      if (needsReview(cfg.brain, text, scenario.message, history.length)) {
         review = { text, turn: turn, prevKey: turn.prevKey };
         turn.pending = false; turn.review = true;
         show(turns.length - 1);
@@ -280,8 +291,9 @@ async function send() {
 
 // Detect and mask the message. Returns the turn, or a turn with .error when the
 // detector couldn't be used, in which case nothing is built and nothing is sent.
-async function prepare(text) {
-  const turn = { text, spans: [], raw: '', pending: true, brainName: { replay: 'replay', local: 'in-browser model', claude: $('claude-model').selectedOptions[0].textContent }[brain] };
+async function prepare(text, cfg) {
+  const brain = cfg.brain;
+  const turn = { text, cfg, spans: [], raw: '', pending: true, brainName: { replay: 'replay', local: 'in-browser model', claude: cfg.modelName }[brain] };
   turns.push(turn); show(turns.length - 1);
   $('orig').innerHTML = '<span class="empty">Finding personal details on your device…</span>';
   const found1 = await findForSend(text, { brain, detectorReady, detect: detectForDrill });
@@ -294,7 +306,7 @@ async function prepare(text) {
     $('orig').innerHTML = `<span class="err">${esc(turn.error)}</span>`;
     return turn;
   }
-  turn.spans = found1.spans; turn.rulesOnly = found1.rulesOnly;
+  turn.spans = found1.spans; turn.rulesOnly = found1.rulesOnly; turn.checkedFor = brain;
   if (drill === 'missed-name') turn.missed = (await detect(text)).find((x) => /NAME|PERSON/.test(x.type))?.text || '';
   for (const sp of turn.spans) { types.set(sp.text, sp.type); found.set(sp.text, sp); }
   // A placeholder the AI made up earlier (say <CARD_NUMBER_2>) must never be handed to a
@@ -308,7 +320,7 @@ async function prepare(text) {
 
   const system = brain === 'local' ? localPrompt(scenario.company) : systemPrompt(scenario.company);
   const messages = [...(brain === 'local' ? LOCAL_EXAMPLE : []), ...history, { role: 'user', content: masked }];
-  const model = brain === 'claude' ? $('claude-model').value : brain === 'local' ? brains.LOCAL_MODEL : 'claude-opus-5-5';
+  const model = brain === 'claude' ? cfg.model : brain === 'local' ? brains.LOCAL_MODEL : 'claude-opus-5-5';
   const body = JSON.stringify(brains.messagesBody({ model, system, messages }));
   Object.assign(turn, { system, messages, model });
   turn.req = brain === 'claude' ? { network: true, url: 'https://api.anthropic.com/v1/messages', headers: {}, body, label: 'not sent yet' } : {
@@ -322,6 +334,14 @@ async function prepare(text) {
 
 async function stream(turn) {
   const { system, messages, model } = turn;
+  const { brain, apiKey } = turn.cfg;
+  // Last check before anything can leave the tab: a cloud turn must have been read by
+  // the full detector, for this AI, and the detector must still be ready.
+  if (brain === 'claude' && !cloudSendAllowed(turn, detector)) {
+    turn.pending = false;
+    turn.error = 'Not sent: this message wasn\'t checked by the full privacy detector for a cloud AI, so it stayed in this tab.';
+    return;
+  }
   controller = new AbortController();
   stopBtn.hidden = false;
   turn.t0 = performance.now();

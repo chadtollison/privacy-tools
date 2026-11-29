@@ -6,6 +6,12 @@ import { TOKEN_LIKE } from '../engine.js?v=pt4';
 // Without it only the rules run, and names and addresses would go out as written.
 export const cloudAllowed = (brain, detector) => brain !== 'claude' || detector === 'ready';
 
+// The check right before a cloud request is made. The turn must have been prepared for
+// the cloud AI (its frozen cfg), checked for it, with the full detector (not rules only),
+// and the detector must be ready now. Anything else never reaches the cloud transport.
+export const cloudSendAllowed = (turn, detector) =>
+  !!turn && turn.cfg?.brain === 'claude' && turn.checkedFor === 'claude' && turn.rulesOnly === false && detector === 'ready';
+
 // Messages the visitor wrote (not a vetted case) are shown masked before a cloud send.
 export const needsReview = (brain, text, caseMessage, turnsSoFar) =>
   brain === 'claude' && (turnsSoFar > 0 || text.trim() !== caseMessage.trim());
