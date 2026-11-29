@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chadtollison.github.io/privacy-tools/data-map/contract.schema.json",
+  "title": "Personal data contract",
+  "description": "What each column of a dataset holds, how sure the map is, and what to do with it. Written by the privacy-tools Data Map. Holds column names, counts and patterns only, never values.",
+  "type": "object",
+  "required": ["version", "generated_at", "generator", "relations", "datasets"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "generated_at": { "type": "string" },
+    "generator": { "type": "string" },
+    "note": { "type": "string" },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "$ref": "#/$defs/columnRef" },
+          "to": { "$ref": "#/$defs/columnRef" }
+        }
+      }
+    },
+    "datasets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "format", "rows", "columns"],
+        "properties": {
+          "name": { "type": "string" },
+          "format": { "enum": ["csv", "json", "parquet", "sqlite"] },
+          "rows": { "type": "integer", "minimum": 0 },
+          "sampled_rows": { "type": "integer", "minimum": 0 },
+          "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } },
+          "risk": {
+            "type": ["object", "null"],
+            "required": ["quasi_identifiers", "k_target", "k", "rows_at_risk", "unique_rows"],
+            "properties": {
+              "quasi_identifiers": { "type": "array", "items": { "type": "string" } },
+              "sensitive": { "type": ["string", "null"] },
+              "k_target": { "type": "integer", "minimum": 1 },
+              "k": { "type": "integer", "minimum": 0 },
+              "rows_at_risk": { "type": "integer", "minimum": 0 },
+              "unique_rows": { "type": "integer", "minimum": 0 },
+              "l": { "type": ["integer", "null"] },
+              "computed_on": { "enum": ["all rows", "sample"] }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "columnRef": {
+      "type": "object",
+      "required": ["table", "column"],
+      "properties": { "table": { "type": "string" }, "column": { "type": "string" } }
+    },
+    "column": {
+      "type": "object",
+      "required": ["name", "pii", "profile", "join_key", "action"],
+      "properties": {
+        "name": { "type": "string" },
+        "pii": {
+          "type": "object",
+          "required": ["category", "confidence", "reasons", "evidence"],
+          "properties": {
+            "category": { "enum": ["direct", "quasi", "sensitive", "secret", "text", "key", "none"] },
+            "type": { "type": ["string", "null"] },
+            "kind": { "type": ["string", "null"] },
+            "types_inside": { "type": "array", "items": { "type": "string" } },
+            "confidence": { "enum": ["high", "medium", "low"] },
+            "reasons": { "type": "array", "items": { "type": "string" } },
+            "evidence": {
+              "type": "object",
+              "required": ["values_sampled", "values_matched", "values_containing"],
+              "properties": {
+                "values_sampled": { "type": "integer", "minimum": 0 },
+                "values_matched": { "type": "integer", "minimum": 0 },
+                "values_containing": { "type": "integer", "minimum": 0 },
+                "name_hint": { "type": ["string", "null"] }
+              }
+            }
+          }
+        },
+        "profile": {
+          "type": "object",
+          "required": ["non_empty", "distinct"],
+          "properties": {
+            "non_empty": { "type": "integer", "minimum": 0 },
+            "distinct": { "type": "integer", "minimum": 0 },
+            "pattern": { "type": ["string", "null"], "description": "Shape of the values (9 = digit, a/A = letter), given only for columns with no personal data." }
+          }
+        },
+        "join_key": { "type": "boolean" },
+        "action": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "enum": ["keep", "drop", "hash", "mask", "generalize", "scrub"] },
+            "step": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  }
+}

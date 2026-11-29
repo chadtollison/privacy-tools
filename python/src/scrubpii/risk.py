@@ -36,7 +36,7 @@ QI_HINTS = [
     ("location", re.compile(r"(^|_)(city|town|county|state|province|region|country|nationality)($|_)", _I)),
     ("occupation", re.compile(r"occupation|job_?title|(^|_)title$|profession|employer", _I)),
     ("marital", re.compile(r"marital|married", _I)),
-    ("date", re.compile(r"(^|_)(date|dt)($|_)|_at$|_on$|admitted|discharged|visit", _I)),
+    ("date", re.compile(r"(^|_)(date|dt)($|_)|_at$|_on$|admitted|discharged|visit_?(date|dt|day|time)", _I)),
 ]
 SENSITIVE_HINTS = re.compile(r"diagnos|condition|disease|illness|icd|medication|drug|treatment|procedure|salary|income|wage|"
                              r"religio|politic|orientation|disabilit|hiv|pregnan|criminal|conviction|credit_?score|debt", _I)

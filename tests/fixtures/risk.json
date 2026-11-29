@@ -164,6 +164,16 @@
    "date"
   ],
   [
+   "visit_id",
+   [],
+   null
+  ],
+  [
+   "visit_date",
+   [],
+   "date"
+  ],
+  [
    "ship_city",
    [],
    "location"

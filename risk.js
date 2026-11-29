@@ -21,7 +21,7 @@ const QI_HINTS = [
   ['location', /(^|_)(city|town|county|state|province|region|country|nationality)($|_)/i],
   ['occupation', /occupation|job_?title|(^|_)title$|profession|employer/i],
   ['marital', /marital|married/i],
-  ['date', /(^|_)(date|dt)($|_)|_at$|_on$|admitted|discharged|visit/i],
+  ['date', /(^|_)(date|dt)($|_)|_at$|_on$|admitted|discharged|visit_?(date|dt|day|time)/i],
 ];
 const SENSITIVE_HINTS = /diagnos|condition|disease|illness|icd|medication|drug|treatment|procedure|salary|income|wage|religio|politic|orientation|disabilit|hiv|pregnan|criminal|conviction|credit_?score|debt/i;
 

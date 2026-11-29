@@ -24,10 +24,11 @@ jobs:
           git diff --exit-code -- extension/detector.js || { echo "::error::Run python extension/build.py and commit extension/detector.js"; exit 1; }
       - name: Rules engine and Paste Guard
         run: node --test tests/*.test.mjs
-      - name: Generated pages match their sources, quality gate self-tests
+      - name: Generated pages match their sources, Data Map SQL in DuckDB, quality gate self-tests
         run: |
           python scripts/build_how.py --check
-          pip install -q pytest
+          pip install -q pytest duckdb
+          python -m pytest -q tests/test_data_map_sql.py
           cd training && python -m pytest -q test_gate.py
   browser:
     runs-on: ubuntu-latest

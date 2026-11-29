@@ -28,7 +28,7 @@
   <div class="cursor-glow" aria-hidden="true"></div>
   <header>
     <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
-    <div class="pt-nav" aria-label="Tools"><a href="../pii/">Redact me</a><a href="../prompt-shield/">Prompt Shield</a><a href="../log-scrubber/">Log Scrubber</a><a href="../leak-scanner/">Leak Scanner</a><a href="../fake-data/">Fake Data</a><a href="../paste-guard/">Paste Guard</a><a href="../ai-chat/">AI Chat</a><a href="../image-redact/">Image Redactor</a></div>
+    <div class="pt-nav" aria-label="Tools"><a href="../pii/">Redact me</a><a href="../prompt-shield/">Prompt Shield</a><a href="../log-scrubber/">Log Scrubber</a><a href="../leak-scanner/">Leak Scanner</a><a href="../data-map/">Data Map</a><a href="../fake-data/">Fake Data</a><a href="../paste-guard/">Paste Guard</a><a href="../ai-chat/">AI Chat</a><a href="../image-redact/">Image Redactor</a></div>
     <a class="pt-end" href="../">All tools</a>
   </header>
 
@@ -64,6 +64,7 @@
           <small>WHAT COMES IN</small>
           <div class="node">Text and prompts</div>
           <div class="node">Logs, CSV and JSON exports</div>
+          <div class="node">Parquet files and SQLite databases <i>DuckDB-WASM, hyparquet, sql.js</i></div>
           <div class="node">Word, Excel, PowerPoint, PDF</div>
           <div class="node">Screenshots and scans <i>OCR: Tesseract.js</i></div>
           <div class="node">A paste into any website</div>
@@ -83,6 +84,7 @@
           <div class="node">Reversible tokens <code>&lt;NAME_1&gt;</code> and a key</div>
           <div class="node">Realistic fake values, consistent across files</div>
           <div class="node">Reports: grades and where each find is</div>
+          <div class="node">Column maps, risk scores, safe-view SQL, dbt schema, data contract</div>
           <div class="node">A failed build, from the GitHub Action</div>
         </div>
       </figure>
@@ -91,7 +93,7 @@
           <small>IN THE BROWSER</small>
           <h3>Static files on GitHub Pages</h3>
           <p>No build step and no server. Each page loads <code>engine.js</code> as an ES module and fetches the model once; the browser caches it. If the model can't load (offline, blocked CDN, old browser), the rules keep running and the page says so.</p>
-          <p>Heavy work runs off the main thread: the in-browser chat model runs in a Web Worker, and OCR runs in Tesseract's worker.</p>
+          <p>Heavy work runs off the main thread: the in-browser chat model runs in a Web Worker, OCR runs in Tesseract's worker, and the Data Map's SQL runs in DuckDB's worker.</p>
         </article>
         <article class="way reactive" data-glow>
           <small>IN PYTHON</small>

@@ -14,6 +14,7 @@ TOOLS = [  # (folder, name)
     ("prompt-shield", "Prompt Shield"),
     ("log-scrubber", "Log Scrubber"),
     ("leak-scanner", "Leak Scanner"),
+    ("data-map", "Data Map"),
     ("fake-data", "Fake Data"),
     ("paste-guard", "Paste Guard"),
     ("ai-chat", "AI Chat"),
