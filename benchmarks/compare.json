@@ -1,6 +1,6 @@
 {
   "meta": {
-    "date": "2026-11-28",
+    "date": "2026-11-29",
     "rows": 1000,
     "systems": [
       "scrubpii",
@@ -9,292 +9,442 @@
       "Presidio + scrubpii plug-in",
       "spaCy (en_core_web_lg)"
     ],
-    "commit": "d2447b5"
+    "commit": "2abc3cb"
   },
   "results": {
     "ai4privacy (English)": {
       "scrubpii": {
         "items": 1637,
-        "covered_90": 0.98,
+        "fully_hidden": 0.979,
         "char_precision": 0.995,
-        "strict_f1_90": 0.987,
+        "strict_f1": 0.987,
+        "covered_90": 0.98,
+        "exposed_chars": 146,
+        "exposed_share": 0.0073,
         "caught": 0.982,
         "was_personal": 0.995,
         "touch_f1": 0.988,
-        "ms_per_text": 6.3,
+        "ms_per_text": 12.0,
         "by_type": {
           "ADDRESS": {
             "items": 319,
             "caught": 0.922,
-            "covered_90": 0.915
+            "fully_hidden": 0.912,
+            "covered_90": 0.915,
+            "missed": 28,
+            "exposed_chars": 94
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 0.923,
-            "covered_90": 0.923
+            "fully_hidden": 0.923,
+            "covered_90": 0.923,
+            "missed": 1,
+            "exposed_chars": 16
           },
           "DRIVER_LICENSE": {
             "items": 12,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 123,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 109,
             "caught": 0.991,
-            "covered_90": 0.991
+            "fully_hidden": 0.991,
+            "covered_90": 0.991,
+            "missed": 1,
+            "exposed_chars": 11
           },
           "PASSPORT": {
             "items": 24,
             "caught": 0.958,
-            "covered_90": 0.958
+            "fully_hidden": 0.958,
+            "covered_90": 0.958,
+            "missed": 1,
+            "exposed_chars": 9
           },
           "PERSON": {
             "items": 848,
             "caught": 1.0,
-            "covered_90": 0.998
+            "fully_hidden": 0.998,
+            "covered_90": 0.998,
+            "missed": 2,
+            "exposed_chars": 6
           },
           "PHONE": {
             "items": 171,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 18,
             "caught": 0.944,
-            "covered_90": 0.944
+            "fully_hidden": 0.944,
+            "covered_90": 0.944,
+            "missed": 1,
+            "exposed_chars": 10
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 1637,
-        "covered_90": 0.668,
+        "fully_hidden": 0.663,
         "char_precision": 0.885,
-        "strict_f1_90": 0.761,
+        "strict_f1": 0.758,
+        "covered_90": 0.668,
+        "exposed_chars": 5496,
+        "exposed_share": 0.2746,
         "caught": 0.74,
         "was_personal": 0.905,
         "touch_f1": 0.814,
-        "ms_per_text": 7.1,
+        "ms_per_text": 9.0,
         "by_type": {
           "ADDRESS": {
             "items": 319,
             "caught": 0.661,
-            "covered_90": 0.448
+            "fully_hidden": 0.426,
+            "covered_90": 0.448,
+            "missed": 183,
+            "exposed_chars": 1683
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 0.615,
-            "covered_90": 0.615
+            "fully_hidden": 0.615,
+            "covered_90": 0.615,
+            "missed": 5,
+            "exposed_chars": 95
           },
           "DRIVER_LICENSE": {
             "items": 12,
             "caught": 0.667,
-            "covered_90": 0.5
+            "fully_hidden": 0.5,
+            "covered_90": 0.5,
+            "missed": 6,
+            "exposed_chars": 63
           },
           "EMAIL": {
             "items": 123,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 109,
             "caught": 0.495,
-            "covered_90": 0.495
+            "fully_hidden": 0.495,
+            "covered_90": 0.495,
+            "missed": 55,
+            "exposed_chars": 533
           },
           "PASSPORT": {
             "items": 24,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 848,
             "caught": 0.776,
-            "covered_90": 0.748
+            "fully_hidden": 0.746,
+            "covered_90": 0.748,
+            "missed": 215,
+            "exposed_chars": 2068
           },
           "PHONE": {
             "items": 171,
             "caught": 0.626,
-            "covered_90": 0.485
+            "fully_hidden": 0.485,
+            "covered_90": 0.485,
+            "missed": 88,
+            "exposed_chars": 1054
           },
           "SSN": {
             "items": 18,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 1637,
-        "covered_90": 0.633,
+        "fully_hidden": 0.632,
         "char_precision": 0.88,
-        "strict_f1_90": 0.736,
+        "strict_f1": 0.736,
+        "covered_90": 0.633,
+        "exposed_chars": 6847,
+        "exposed_share": 0.3421,
         "caught": 0.692,
         "was_personal": 0.901,
         "touch_f1": 0.783,
-        "ms_per_text": 6.9,
+        "ms_per_text": 8.9,
         "by_type": {
           "ADDRESS": {
             "items": 319,
             "caught": 0.42,
-            "covered_90": 0.279
+            "fully_hidden": 0.279,
+            "covered_90": 0.279,
+            "missed": 230,
+            "exposed_chars": 3007
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 0.615,
-            "covered_90": 0.615
+            "fully_hidden": 0.615,
+            "covered_90": 0.615,
+            "missed": 5,
+            "exposed_chars": 95
           },
           "DRIVER_LICENSE": {
             "items": 12,
             "caught": 0.667,
-            "covered_90": 0.5
+            "fully_hidden": 0.5,
+            "covered_90": 0.5,
+            "missed": 6,
+            "exposed_chars": 63
           },
           "EMAIL": {
             "items": 123,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 109,
             "caught": 0.495,
-            "covered_90": 0.495
+            "fully_hidden": 0.495,
+            "covered_90": 0.495,
+            "missed": 55,
+            "exposed_chars": 533
           },
           "PASSPORT": {
             "items": 24,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 848,
             "caught": 0.774,
-            "covered_90": 0.744
+            "fully_hidden": 0.743,
+            "covered_90": 0.744,
+            "missed": 218,
+            "exposed_chars": 2095
           },
           "PHONE": {
             "items": 171,
             "caught": 0.626,
-            "covered_90": 0.485
+            "fully_hidden": 0.485,
+            "covered_90": 0.485,
+            "missed": 88,
+            "exposed_chars": 1054
           },
           "SSN": {
             "items": 18,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 1637,
-        "covered_90": 0.982,
+        "fully_hidden": 0.982,
         "char_precision": 0.945,
-        "strict_f1_90": 0.963,
+        "strict_f1": 0.963,
+        "covered_90": 0.982,
+        "exposed_chars": 100,
+        "exposed_share": 0.005,
         "caught": 0.985,
         "was_personal": 0.947,
         "touch_f1": 0.966,
-        "ms_per_text": 17.7,
+        "ms_per_text": 26.6,
         "by_type": {
           "ADDRESS": {
             "items": 319,
             "caught": 0.922,
-            "covered_90": 0.915
+            "fully_hidden": 0.912,
+            "covered_90": 0.915,
+            "missed": 28,
+            "exposed_chars": 94
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 12,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 123,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 109,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 24,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 848,
             "caught": 1.0,
-            "covered_90": 0.998
+            "fully_hidden": 0.998,
+            "covered_90": 0.998,
+            "missed": 2,
+            "exposed_chars": 6
           },
           "PHONE": {
             "items": 171,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 18,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 1637,
-        "covered_90": 0.462,
+        "fully_hidden": 0.456,
         "char_precision": 0.963,
-        "strict_f1_90": 0.624,
+        "strict_f1": 0.619,
+        "covered_90": 0.462,
+        "exposed_chars": 10091,
+        "exposed_share": 0.5041,
         "caught": 0.517,
         "was_personal": 0.978,
         "touch_f1": 0.676,
-        "ms_per_text": 6.0,
+        "ms_per_text": 7.8,
         "by_type": {
           "ADDRESS": {
             "items": 319,
             "caught": 0.608,
-            "covered_90": 0.398
+            "fully_hidden": 0.379,
+            "covered_90": 0.398,
+            "missed": 198,
+            "exposed_chars": 1877
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 13,
+            "exposed_chars": 223
           },
           "DRIVER_LICENSE": {
             "items": 12,
             "caught": 0.167,
-            "covered_90": 0.167
+            "fully_hidden": 0.167,
+            "covered_90": 0.167,
+            "missed": 10,
+            "exposed_chars": 118
           },
           "EMAIL": {
             "items": 123,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 123,
+            "exposed_chars": 1896
           },
           "ID_NUMBER": {
             "items": 109,
             "caught": 0.037,
-            "covered_90": 0.037
+            "fully_hidden": 0.037,
+            "covered_90": 0.037,
+            "missed": 105,
+            "exposed_chars": 1074
           },
           "PASSPORT": {
             "items": 24,
             "caught": 0.042,
-            "covered_90": 0.042
+            "fully_hidden": 0.042,
+            "covered_90": 0.042,
+            "missed": 23,
+            "exposed_chars": 207
           },
           "PERSON": {
             "items": 848,
             "caught": 0.757,
-            "covered_90": 0.73
+            "fully_hidden": 0.729,
+            "covered_90": 0.73,
+            "missed": 230,
+            "exposed_chars": 2216
           },
           "PHONE": {
             "items": 171,
             "caught": 0.018,
-            "covered_90": 0.018
+            "fully_hidden": 0.006,
+            "covered_90": 0.018,
+            "missed": 170,
+            "exposed_chars": 2294
           },
           "SSN": {
             "items": 18,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 18,
+            "exposed_chars": 186
           }
         }
       }
@@ -302,286 +452,436 @@
     "ai4privacy (Spanish)": {
       "scrubpii": {
         "items": 790,
-        "covered_90": 0.973,
+        "fully_hidden": 0.972,
         "char_precision": 0.995,
-        "strict_f1_90": 0.984,
+        "strict_f1": 0.984,
+        "covered_90": 0.973,
+        "exposed_chars": 96,
+        "exposed_share": 0.0095,
         "caught": 0.976,
         "was_personal": 0.996,
         "touch_f1": 0.986,
-        "ms_per_text": 9.0,
+        "ms_per_text": 18.1,
         "by_type": {
           "ADDRESS": {
             "items": 169,
             "caught": 0.911,
-            "covered_90": 0.911
+            "fully_hidden": 0.905,
+            "covered_90": 0.911,
+            "missed": 16,
+            "exposed_chars": 44
           },
           "CREDIT_CARD": {
             "items": 14,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 58,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 56,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 26,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 365,
             "caught": 1.0,
-            "covered_90": 0.995
+            "fully_hidden": 0.995,
+            "covered_90": 0.995,
+            "missed": 2,
+            "exposed_chars": 4
           },
           "PHONE": {
             "items": 79,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 12,
             "caught": 0.667,
-            "covered_90": 0.667
+            "fully_hidden": 0.667,
+            "covered_90": 0.667,
+            "missed": 4,
+            "exposed_chars": 48
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 790,
-        "covered_90": 0.515,
+        "fully_hidden": 0.513,
         "char_precision": 0.444,
-        "strict_f1_90": 0.477,
+        "strict_f1": 0.476,
+        "covered_90": 0.515,
+        "exposed_chars": 4325,
+        "exposed_share": 0.4271,
         "caught": 0.608,
         "was_personal": 0.653,
         "touch_f1": 0.629,
-        "ms_per_text": 7.0,
+        "ms_per_text": 9.1,
         "by_type": {
           "ADDRESS": {
             "items": 169,
             "caught": 0.355,
-            "covered_90": 0.172
+            "fully_hidden": 0.172,
+            "covered_90": 0.172,
+            "missed": 140,
+            "exposed_chars": 1798
           },
           "CREDIT_CARD": {
             "items": 14,
             "caught": 0.643,
-            "covered_90": 0.643
+            "fully_hidden": 0.643,
+            "covered_90": 0.643,
+            "missed": 5,
+            "exposed_chars": 92
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 0.455,
-            "covered_90": 0.455
+            "fully_hidden": 0.455,
+            "covered_90": 0.455,
+            "missed": 6,
+            "exposed_chars": 60
           },
           "EMAIL": {
             "items": 58,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 0.983,
+            "covered_90": 1.0,
+            "missed": 1,
+            "exposed_chars": 1
           },
           "ID_NUMBER": {
             "items": 56,
             "caught": 0.696,
-            "covered_90": 0.696
+            "fully_hidden": 0.696,
+            "covered_90": 0.696,
+            "missed": 17,
+            "exposed_chars": 170
           },
           "PASSPORT": {
             "items": 26,
             "caught": 0.654,
-            "covered_90": 0.654
+            "fully_hidden": 0.654,
+            "covered_90": 0.654,
+            "missed": 9,
+            "exposed_chars": 81
           },
           "PERSON": {
             "items": 365,
             "caught": 0.627,
-            "covered_90": 0.553
+            "fully_hidden": 0.551,
+            "covered_90": 0.553,
+            "missed": 164,
+            "exposed_chars": 1637
           },
           "PHONE": {
             "items": 79,
             "caught": 0.646,
-            "covered_90": 0.456
+            "fully_hidden": 0.456,
+            "covered_90": 0.456,
+            "missed": 43,
+            "exposed_chars": 486
           },
           "SSN": {
             "items": 12,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 790,
-        "covered_90": 0.676,
+        "fully_hidden": 0.665,
         "char_precision": 0.962,
-        "strict_f1_90": 0.794,
+        "strict_f1": 0.786,
+        "covered_90": 0.676,
+        "exposed_chars": 2147,
+        "exposed_share": 0.212,
         "caught": 0.752,
         "was_personal": 0.972,
         "touch_f1": 0.848,
-        "ms_per_text": 6.0,
+        "ms_per_text": 7.8,
         "by_type": {
           "ADDRESS": {
             "items": 169,
             "caught": 0.775,
-            "covered_90": 0.604
+            "fully_hidden": 0.556,
+            "covered_90": 0.604,
+            "missed": 75,
+            "exposed_chars": 361
           },
           "CREDIT_CARD": {
             "items": 14,
             "caught": 0.5,
-            "covered_90": 0.5
+            "fully_hidden": 0.5,
+            "covered_90": 0.5,
+            "missed": 7,
+            "exposed_chars": 122
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 0.455,
-            "covered_90": 0.455
+            "fully_hidden": 0.455,
+            "covered_90": 0.455,
+            "missed": 6,
+            "exposed_chars": 60
           },
           "EMAIL": {
             "items": 58,
             "caught": 1.0,
-            "covered_90": 0.983
+            "fully_hidden": 0.983,
+            "covered_90": 0.983,
+            "missed": 1,
+            "exposed_chars": 7
           },
           "ID_NUMBER": {
             "items": 56,
             "caught": 0.429,
-            "covered_90": 0.429
+            "fully_hidden": 0.429,
+            "covered_90": 0.429,
+            "missed": 32,
+            "exposed_chars": 313
           },
           "PASSPORT": {
             "items": 26,
             "caught": 0.808,
-            "covered_90": 0.808
+            "fully_hidden": 0.808,
+            "covered_90": 0.808,
+            "missed": 5,
+            "exposed_chars": 45
           },
           "PERSON": {
             "items": 365,
             "caught": 0.797,
-            "covered_90": 0.77
+            "fully_hidden": 0.767,
+            "covered_90": 0.77,
+            "missed": 85,
+            "exposed_chars": 659
           },
           "PHONE": {
             "items": 79,
             "caught": 0.57,
-            "covered_90": 0.316
+            "fully_hidden": 0.316,
+            "covered_90": 0.316,
+            "missed": 54,
+            "exposed_chars": 580
           },
           "SSN": {
             "items": 12,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 790,
-        "covered_90": 0.978,
+        "fully_hidden": 0.977,
         "char_precision": 0.913,
-        "strict_f1_90": 0.945,
+        "strict_f1": 0.944,
+        "covered_90": 0.978,
+        "exposed_chars": 48,
+        "exposed_share": 0.0047,
         "caught": 0.981,
         "was_personal": 0.915,
         "touch_f1": 0.947,
-        "ms_per_text": 20.5,
+        "ms_per_text": 33.1,
         "by_type": {
           "ADDRESS": {
             "items": 169,
             "caught": 0.911,
-            "covered_90": 0.911
+            "fully_hidden": 0.905,
+            "covered_90": 0.911,
+            "missed": 16,
+            "exposed_chars": 44
           },
           "CREDIT_CARD": {
             "items": 14,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 58,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 56,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 26,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 365,
             "caught": 1.0,
-            "covered_90": 0.995
+            "fully_hidden": 0.995,
+            "covered_90": 0.995,
+            "missed": 2,
+            "exposed_chars": 4
           },
           "PHONE": {
             "items": 79,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 12,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 790,
-        "covered_90": 0.341,
+        "fully_hidden": 0.341,
         "char_precision": 0.354,
-        "strict_f1_90": 0.347,
+        "strict_f1": 0.347,
+        "covered_90": 0.341,
+        "exposed_chars": 6337,
+        "exposed_share": 0.6258,
         "caught": 0.413,
         "was_personal": 0.522,
         "touch_f1": 0.461,
-        "ms_per_text": 6.0,
+        "ms_per_text": 7.7,
         "by_type": {
           "ADDRESS": {
             "items": 169,
             "caught": 0.32,
-            "covered_90": 0.16
+            "fully_hidden": 0.16,
+            "covered_90": 0.16,
+            "missed": 142,
+            "exposed_chars": 1872
           },
           "CREDIT_CARD": {
             "items": 14,
             "caught": 0.143,
-            "covered_90": 0.143
+            "fully_hidden": 0.143,
+            "covered_90": 0.143,
+            "missed": 12,
+            "exposed_chars": 200
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 0.182,
-            "covered_90": 0.182
+            "fully_hidden": 0.182,
+            "covered_90": 0.182,
+            "missed": 9,
+            "exposed_chars": 87
           },
           "EMAIL": {
             "items": 58,
             "caught": 0.121,
-            "covered_90": 0.103
+            "fully_hidden": 0.103,
+            "covered_90": 0.103,
+            "missed": 52,
+            "exposed_chars": 852
           },
           "ID_NUMBER": {
             "items": 56,
             "caught": 0.25,
-            "covered_90": 0.25
+            "fully_hidden": 0.25,
+            "covered_90": 0.25,
+            "missed": 42,
+            "exposed_chars": 411
           },
           "PASSPORT": {
             "items": 26,
             "caught": 0.385,
-            "covered_90": 0.385
+            "fully_hidden": 0.385,
+            "covered_90": 0.385,
+            "missed": 16,
+            "exposed_chars": 144
           },
           "PERSON": {
             "items": 365,
             "caught": 0.603,
-            "covered_90": 0.534
+            "fully_hidden": 0.534,
+            "covered_90": 0.534,
+            "missed": 170,
+            "exposed_chars": 1762
           },
           "PHONE": {
             "items": 79,
             "caught": 0.177,
-            "covered_90": 0.127
+            "fully_hidden": 0.127,
+            "covered_90": 0.127,
+            "missed": 69,
+            "exposed_chars": 913
           },
           "SSN": {
             "items": 12,
             "caught": 0.25,
-            "covered_90": 0.25
+            "fully_hidden": 0.25,
+            "covered_90": 0.25,
+            "missed": 9,
+            "exposed_chars": 96
           }
         }
       }
@@ -589,286 +889,436 @@
     "ai4privacy (French)": {
       "scrubpii": {
         "items": 766,
-        "covered_90": 0.975,
+        "fully_hidden": 0.975,
         "char_precision": 0.997,
-        "strict_f1_90": 0.986,
+        "strict_f1": 0.986,
+        "covered_90": 0.975,
+        "exposed_chars": 149,
+        "exposed_share": 0.0153,
         "caught": 0.979,
         "was_personal": 0.997,
         "touch_f1": 0.988,
-        "ms_per_text": 9.5,
+        "ms_per_text": 18.8,
         "by_type": {
           "ADDRESS": {
             "items": 111,
             "caught": 0.937,
-            "covered_90": 0.919
+            "fully_hidden": 0.919,
+            "covered_90": 0.919,
+            "missed": 9,
+            "exposed_chars": 38
           },
           "CREDIT_CARD": {
             "items": 18,
             "caught": 0.944,
-            "covered_90": 0.944
+            "fully_hidden": 0.944,
+            "covered_90": 0.944,
+            "missed": 1,
+            "exposed_chars": 14
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 46,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 18,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 375,
             "caught": 0.995,
-            "covered_90": 0.992
+            "fully_hidden": 0.992,
+            "covered_90": 0.992,
+            "missed": 3,
+            "exposed_chars": 14
           },
           "PHONE": {
             "items": 95,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 12,
             "caught": 0.5,
-            "covered_90": 0.5
+            "fully_hidden": 0.5,
+            "covered_90": 0.5,
+            "missed": 6,
+            "exposed_chars": 83
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 766,
-        "covered_90": 0.577,
+        "fully_hidden": 0.576,
         "char_precision": 0.524,
-        "strict_f1_90": 0.549,
+        "strict_f1": 0.549,
+        "covered_90": 0.577,
+        "exposed_chars": 3564,
+        "exposed_share": 0.3661,
         "caught": 0.658,
         "was_personal": 0.725,
         "touch_f1": 0.69,
-        "ms_per_text": 7.4,
+        "ms_per_text": 9.5,
         "by_type": {
           "ADDRESS": {
             "items": 111,
             "caught": 0.369,
-            "covered_90": 0.162
+            "fully_hidden": 0.153,
+            "covered_90": 0.162,
+            "missed": 94,
+            "exposed_chars": 1104
           },
           "CREDIT_CARD": {
             "items": 18,
             "caught": 0.889,
-            "covered_90": 0.889
+            "fully_hidden": 0.889,
+            "covered_90": 0.889,
+            "missed": 2,
+            "exposed_chars": 37
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 0.545,
-            "covered_90": 0.182
+            "fully_hidden": 0.182,
+            "covered_90": 0.182,
+            "missed": 9,
+            "exposed_chars": 104
           },
           "EMAIL": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 46,
             "caught": 0.717,
-            "covered_90": 0.652
+            "fully_hidden": 0.652,
+            "covered_90": 0.652,
+            "missed": 16,
+            "exposed_chars": 164
           },
           "PASSPORT": {
             "items": 18,
             "caught": 0.556,
-            "covered_90": 0.556
+            "fully_hidden": 0.556,
+            "covered_90": 0.556,
+            "missed": 8,
+            "exposed_chars": 72
           },
           "PERSON": {
             "items": 375,
             "caught": 0.651,
-            "covered_90": 0.621
+            "fully_hidden": 0.621,
+            "covered_90": 0.621,
+            "missed": 142,
+            "exposed_chars": 1485
           },
           "PHONE": {
             "items": 95,
             "caught": 0.663,
-            "covered_90": 0.453
+            "fully_hidden": 0.453,
+            "covered_90": 0.453,
+            "missed": 52,
+            "exposed_chars": 572
           },
           "SSN": {
             "items": 12,
             "caught": 0.917,
-            "covered_90": 0.833
+            "fully_hidden": 0.833,
+            "covered_90": 0.833,
+            "missed": 2,
+            "exposed_chars": 26
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 766,
-        "covered_90": 0.606,
+        "fully_hidden": 0.604,
         "char_precision": 0.949,
-        "strict_f1_90": 0.74,
+        "strict_f1": 0.739,
+        "covered_90": 0.606,
+        "exposed_chars": 3123,
+        "exposed_share": 0.3208,
         "caught": 0.715,
         "was_personal": 0.975,
         "touch_f1": 0.825,
-        "ms_per_text": 7.9,
+        "ms_per_text": 9.7,
         "by_type": {
           "ADDRESS": {
             "items": 111,
             "caught": 0.793,
-            "covered_90": 0.55
+            "fully_hidden": 0.541,
+            "covered_90": 0.55,
+            "missed": 51,
+            "exposed_chars": 463
           },
           "CREDIT_CARD": {
             "items": 18,
             "caught": 0.722,
-            "covered_90": 0.722
+            "fully_hidden": 0.722,
+            "covered_90": 0.722,
+            "missed": 5,
+            "exposed_chars": 86
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 0.727,
-            "covered_90": 0.364
+            "fully_hidden": 0.364,
+            "covered_90": 0.364,
+            "missed": 7,
+            "exposed_chars": 84
           },
           "EMAIL": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 46,
             "caught": 0.739,
-            "covered_90": 0.717
+            "fully_hidden": 0.717,
+            "covered_90": 0.717,
+            "missed": 13,
+            "exposed_chars": 145
           },
           "PASSPORT": {
             "items": 18,
             "caught": 0.556,
-            "covered_90": 0.556
+            "fully_hidden": 0.556,
+            "covered_90": 0.556,
+            "missed": 8,
+            "exposed_chars": 72
           },
           "PERSON": {
             "items": 375,
             "caught": 0.685,
-            "covered_90": 0.589
+            "fully_hidden": 0.589,
+            "covered_90": 0.589,
+            "missed": 154,
+            "exposed_chars": 1500
           },
           "PHONE": {
             "items": 95,
             "caught": 0.547,
-            "covered_90": 0.379
+            "fully_hidden": 0.379,
+            "covered_90": 0.379,
+            "missed": 59,
+            "exposed_chars": 682
           },
           "SSN": {
             "items": 12,
             "caught": 0.5,
-            "covered_90": 0.5
+            "fully_hidden": 0.5,
+            "covered_90": 0.5,
+            "missed": 6,
+            "exposed_chars": 91
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 766,
-        "covered_90": 0.984,
+        "fully_hidden": 0.984,
         "char_precision": 0.929,
-        "strict_f1_90": 0.956,
+        "strict_f1": 0.956,
+        "covered_90": 0.984,
+        "exposed_chars": 52,
+        "exposed_share": 0.0053,
         "caught": 0.988,
         "was_personal": 0.934,
         "touch_f1": 0.96,
-        "ms_per_text": 21.3,
+        "ms_per_text": 34.3,
         "by_type": {
           "ADDRESS": {
             "items": 111,
             "caught": 0.937,
-            "covered_90": 0.919
+            "fully_hidden": 0.919,
+            "covered_90": 0.919,
+            "missed": 9,
+            "exposed_chars": 38
           },
           "CREDIT_CARD": {
             "items": 18,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 46,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 18,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 375,
             "caught": 0.995,
-            "covered_90": 0.992
+            "fully_hidden": 0.992,
+            "covered_90": 0.992,
+            "missed": 3,
+            "exposed_chars": 14
           },
           "PHONE": {
             "items": 95,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 12,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 766,
-        "covered_90": 0.334,
+        "fully_hidden": 0.334,
         "char_precision": 0.384,
-        "strict_f1_90": 0.357,
+        "strict_f1": 0.357,
+        "covered_90": 0.334,
+        "exposed_chars": 6397,
+        "exposed_share": 0.6572,
         "caught": 0.379,
         "was_personal": 0.576,
         "touch_f1": 0.457,
-        "ms_per_text": 6.3,
+        "ms_per_text": 8.2,
         "by_type": {
           "ADDRESS": {
             "items": 111,
             "caught": 0.324,
-            "covered_90": 0.144
+            "fully_hidden": 0.144,
+            "covered_90": 0.144,
+            "missed": 95,
+            "exposed_chars": 1165
           },
           "CREDIT_CARD": {
             "items": 18,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 18,
+            "exposed_chars": 287
           },
           "DRIVER_LICENSE": {
             "items": 11,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 11,
+            "exposed_chars": 190
           },
           "EMAIL": {
             "items": 80,
             "caught": 0.087,
-            "covered_90": 0.087
+            "fully_hidden": 0.087,
+            "covered_90": 0.087,
+            "missed": 73,
+            "exposed_chars": 1190
           },
           "ID_NUMBER": {
             "items": 46,
             "caught": 0.065,
-            "covered_90": 0.065
+            "fully_hidden": 0.065,
+            "covered_90": 0.065,
+            "missed": 43,
+            "exposed_chars": 469
           },
           "PASSPORT": {
             "items": 18,
             "caught": 0.056,
-            "covered_90": 0.056
+            "fully_hidden": 0.056,
+            "covered_90": 0.056,
+            "missed": 17,
+            "exposed_chars": 148
           },
           "PERSON": {
             "items": 375,
             "caught": 0.637,
-            "covered_90": 0.608
+            "fully_hidden": 0.608,
+            "covered_90": 0.608,
+            "missed": 147,
+            "exposed_chars": 1528
           },
           "PHONE": {
             "items": 95,
             "caught": 0.042,
-            "covered_90": 0.011
+            "fully_hidden": 0.011,
+            "covered_90": 0.011,
+            "missed": 94,
+            "exposed_chars": 1266
           },
           "SSN": {
             "items": 12,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 12,
+            "exposed_chars": 154
           }
         }
       }
@@ -876,286 +1326,436 @@
     "ai4privacy (German)": {
       "scrubpii": {
         "items": 797,
-        "covered_90": 0.961,
-        "char_precision": 0.981,
-        "strict_f1_90": 0.971,
+        "fully_hidden": 0.961,
+        "char_precision": 0.982,
+        "strict_f1": 0.971,
+        "covered_90": 0.962,
+        "exposed_chars": 180,
+        "exposed_share": 0.0191,
         "caught": 0.97,
         "was_personal": 0.984,
         "touch_f1": 0.977,
-        "ms_per_text": 9.1,
+        "ms_per_text": 18.2,
         "by_type": {
           "ADDRESS": {
             "items": 129,
             "caught": 0.891,
-            "covered_90": 0.876
+            "fully_hidden": 0.884,
+            "covered_90": 0.884,
+            "missed": 15,
+            "exposed_chars": 77
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 15,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 61,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 73,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 27,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 384,
             "caught": 0.977,
-            "covered_90": 0.964
+            "fully_hidden": 0.961,
+            "covered_90": 0.964,
+            "missed": 15,
+            "exposed_chars": 91
           },
           "PHONE": {
             "items": 83,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 12,
             "caught": 0.917,
-            "covered_90": 0.917
+            "fully_hidden": 0.917,
+            "covered_90": 0.917,
+            "missed": 1,
+            "exposed_chars": 12
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 797,
-        "covered_90": 0.652,
+        "fully_hidden": 0.65,
         "char_precision": 0.363,
-        "strict_f1_90": 0.467,
+        "strict_f1": 0.466,
+        "covered_90": 0.652,
+        "exposed_chars": 2749,
+        "exposed_share": 0.2919,
         "caught": 0.75,
         "was_personal": 0.503,
         "touch_f1": 0.602,
-        "ms_per_text": 6.8,
+        "ms_per_text": 8.8,
         "by_type": {
           "ADDRESS": {
             "items": 129,
             "caught": 0.581,
-            "covered_90": 0.395
+            "fully_hidden": 0.38,
+            "covered_90": 0.395,
+            "missed": 80,
+            "exposed_chars": 676
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 0.923,
-            "covered_90": 0.923
+            "fully_hidden": 0.923,
+            "covered_90": 0.923,
+            "missed": 1,
+            "exposed_chars": 19
           },
           "DRIVER_LICENSE": {
             "items": 15,
             "caught": 0.933,
-            "covered_90": 0.667
+            "fully_hidden": 0.667,
+            "covered_90": 0.667,
+            "missed": 5,
+            "exposed_chars": 54
           },
           "EMAIL": {
             "items": 61,
             "caught": 1.0,
-            "covered_90": 0.984
+            "fully_hidden": 0.984,
+            "covered_90": 0.984,
+            "missed": 1,
+            "exposed_chars": 5
           },
           "ID_NUMBER": {
             "items": 73,
             "caught": 0.89,
-            "covered_90": 0.849
+            "fully_hidden": 0.849,
+            "covered_90": 0.849,
+            "missed": 11,
+            "exposed_chars": 118
           },
           "PASSPORT": {
             "items": 27,
             "caught": 0.593,
-            "covered_90": 0.593
+            "fully_hidden": 0.593,
+            "covered_90": 0.593,
+            "missed": 11,
+            "exposed_chars": 99
           },
           "PERSON": {
             "items": 384,
             "caught": 0.76,
-            "covered_90": 0.701
+            "fully_hidden": 0.701,
+            "covered_90": 0.701,
+            "missed": 115,
+            "exposed_chars": 1155
           },
           "PHONE": {
             "items": 83,
             "caught": 0.699,
-            "covered_90": 0.482
+            "fully_hidden": 0.482,
+            "covered_90": 0.482,
+            "missed": 43,
+            "exposed_chars": 475
           },
           "SSN": {
             "items": 12,
             "caught": 0.417,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 12,
+            "exposed_chars": 148
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 797,
-        "covered_90": 0.66,
+        "fully_hidden": 0.655,
         "char_precision": 0.864,
-        "strict_f1_90": 0.748,
+        "strict_f1": 0.745,
+        "covered_90": 0.66,
+        "exposed_chars": 2572,
+        "exposed_share": 0.2731,
         "caught": 0.742,
         "was_personal": 0.954,
         "touch_f1": 0.834,
-        "ms_per_text": 6.0,
+        "ms_per_text": 7.8,
         "by_type": {
           "ADDRESS": {
             "items": 129,
             "caught": 0.667,
-            "covered_90": 0.473
+            "fully_hidden": 0.45,
+            "covered_90": 0.473,
+            "missed": 71,
+            "exposed_chars": 485
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 0.692,
-            "covered_90": 0.692
+            "fully_hidden": 0.692,
+            "covered_90": 0.692,
+            "missed": 4,
+            "exposed_chars": 66
           },
           "DRIVER_LICENSE": {
             "items": 15,
             "caught": 0.933,
-            "covered_90": 0.667
+            "fully_hidden": 0.667,
+            "covered_90": 0.667,
+            "missed": 5,
+            "exposed_chars": 55
           },
           "EMAIL": {
             "items": 61,
             "caught": 1.0,
-            "covered_90": 0.967
+            "fully_hidden": 0.967,
+            "covered_90": 0.967,
+            "missed": 2,
+            "exposed_chars": 13
           },
           "ID_NUMBER": {
             "items": 73,
             "caught": 0.877,
-            "covered_90": 0.836
+            "fully_hidden": 0.836,
+            "covered_90": 0.836,
+            "missed": 12,
+            "exposed_chars": 134
           },
           "PASSPORT": {
             "items": 27,
             "caught": 0.593,
-            "covered_90": 0.593
+            "fully_hidden": 0.593,
+            "covered_90": 0.593,
+            "missed": 11,
+            "exposed_chars": 99
           },
           "PERSON": {
             "items": 384,
             "caught": 0.758,
-            "covered_90": 0.711
+            "fully_hidden": 0.708,
+            "covered_90": 0.711,
+            "missed": 112,
+            "exposed_chars": 992
           },
           "PHONE": {
             "items": 83,
             "caught": 0.554,
-            "covered_90": 0.446
+            "fully_hidden": 0.446,
+            "covered_90": 0.446,
+            "missed": 46,
+            "exposed_chars": 564
           },
           "SSN": {
             "items": 12,
             "caught": 0.333,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 12,
+            "exposed_chars": 164
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 797,
-        "covered_90": 0.962,
+        "fully_hidden": 0.962,
         "char_precision": 0.91,
-        "strict_f1_90": 0.935,
+        "strict_f1": 0.935,
+        "covered_90": 0.964,
+        "exposed_chars": 176,
+        "exposed_share": 0.0187,
         "caught": 0.971,
         "was_personal": 0.925,
         "touch_f1": 0.947,
-        "ms_per_text": 20.4,
+        "ms_per_text": 33.1,
         "by_type": {
           "ADDRESS": {
             "items": 129,
             "caught": 0.899,
-            "covered_90": 0.884
+            "fully_hidden": 0.891,
+            "covered_90": 0.891,
+            "missed": 14,
+            "exposed_chars": 73
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 15,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 61,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 73,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 27,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 384,
             "caught": 0.977,
-            "covered_90": 0.964
+            "fully_hidden": 0.961,
+            "covered_90": 0.964,
+            "missed": 15,
+            "exposed_chars": 91
           },
           "PHONE": {
             "items": 83,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 12,
             "caught": 0.917,
-            "covered_90": 0.917
+            "fully_hidden": 0.917,
+            "covered_90": 0.917,
+            "missed": 1,
+            "exposed_chars": 12
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 797,
-        "covered_90": 0.417,
+        "fully_hidden": 0.414,
         "char_precision": 0.247,
-        "strict_f1_90": 0.31,
+        "strict_f1": 0.31,
+        "covered_90": 0.417,
+        "exposed_chars": 5404,
+        "exposed_share": 0.5739,
         "caught": 0.472,
         "was_personal": 0.319,
         "touch_f1": 0.381,
-        "ms_per_text": 5.8,
+        "ms_per_text": 7.6,
         "by_type": {
           "ADDRESS": {
             "items": 129,
             "caught": 0.488,
-            "covered_90": 0.357
+            "fully_hidden": 0.341,
+            "covered_90": 0.357,
+            "missed": 85,
+            "exposed_chars": 793
           },
           "CREDIT_CARD": {
             "items": 13,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 13,
+            "exposed_chars": 210
           },
           "DRIVER_LICENSE": {
             "items": 15,
             "caught": 0.2,
-            "covered_90": 0.133
+            "fully_hidden": 0.133,
+            "covered_90": 0.133,
+            "missed": 13,
+            "exposed_chars": 146
           },
           "EMAIL": {
             "items": 61,
             "caught": 0.049,
-            "covered_90": 0.049
+            "fully_hidden": 0.049,
+            "covered_90": 0.049,
+            "missed": 58,
+            "exposed_chars": 1005
           },
           "ID_NUMBER": {
             "items": 73,
             "caught": 0.137,
-            "covered_90": 0.137
+            "fully_hidden": 0.137,
+            "covered_90": 0.137,
+            "missed": 63,
+            "exposed_chars": 584
           },
           "PASSPORT": {
             "items": 27,
             "caught": 0.074,
-            "covered_90": 0.074
+            "fully_hidden": 0.074,
+            "covered_90": 0.074,
+            "missed": 25,
+            "exposed_chars": 212
           },
           "PERSON": {
             "items": 384,
             "caught": 0.742,
-            "covered_90": 0.69
+            "fully_hidden": 0.69,
+            "covered_90": 0.69,
+            "missed": 119,
+            "exposed_chars": 1209
           },
           "PHONE": {
             "items": 83,
             "caught": 0.12,
-            "covered_90": 0.048
+            "fully_hidden": 0.048,
+            "covered_90": 0.048,
+            "missed": 79,
+            "exposed_chars": 1061
           },
           "SSN": {
             "items": 12,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 12,
+            "exposed_chars": 184
           }
         }
       }
@@ -1163,286 +1763,436 @@
     "ai4privacy (Italian)": {
       "scrubpii": {
         "items": 753,
-        "covered_90": 0.973,
+        "fully_hidden": 0.973,
         "char_precision": 0.991,
-        "strict_f1_90": 0.982,
+        "strict_f1": 0.982,
+        "covered_90": 0.973,
+        "exposed_chars": 79,
+        "exposed_share": 0.0084,
         "caught": 0.979,
         "was_personal": 0.992,
         "touch_f1": 0.985,
-        "ms_per_text": 8.6,
+        "ms_per_text": 17.2,
         "by_type": {
           "ADDRESS": {
             "items": 160,
             "caught": 0.931,
-            "covered_90": 0.925
+            "fully_hidden": 0.925,
+            "covered_90": 0.925,
+            "missed": 12,
+            "exposed_chars": 32
           },
           "CREDIT_CARD": {
             "items": 8,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 55,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 59,
             "caught": 0.983,
-            "covered_90": 0.983
+            "fully_hidden": 0.983,
+            "covered_90": 0.983,
+            "missed": 1,
+            "exposed_chars": 8
           },
           "PASSPORT": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 361,
             "caught": 0.992,
-            "covered_90": 0.983
+            "fully_hidden": 0.983,
+            "covered_90": 0.983,
+            "missed": 6,
+            "exposed_chars": 28
           },
           "PHONE": {
             "items": 83,
             "caught": 0.988,
-            "covered_90": 0.988
+            "fully_hidden": 0.988,
+            "covered_90": 0.988,
+            "missed": 1,
+            "exposed_chars": 11
           },
           "SSN": {
             "items": 4,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 753,
-        "covered_90": 0.58,
+        "fully_hidden": 0.574,
         "char_precision": 0.409,
-        "strict_f1_90": 0.48,
+        "strict_f1": 0.478,
+        "covered_90": 0.58,
+        "exposed_chars": 3379,
+        "exposed_share": 0.3585,
         "caught": 0.683,
         "was_personal": 0.6,
         "touch_f1": 0.638,
-        "ms_per_text": 6.7,
+        "ms_per_text": 8.6,
         "by_type": {
           "ADDRESS": {
             "items": 160,
             "caught": 0.525,
-            "covered_90": 0.325
+            "fully_hidden": 0.294,
+            "covered_90": 0.325,
+            "missed": 113,
+            "exposed_chars": 1187
           },
           "CREDIT_CARD": {
             "items": 8,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 55,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 59,
             "caught": 0.881,
-            "covered_90": 0.831
+            "fully_hidden": 0.831,
+            "covered_90": 0.831,
+            "missed": 10,
+            "exposed_chars": 108
           },
           "PASSPORT": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 361,
             "caught": 0.634,
-            "covered_90": 0.571
+            "fully_hidden": 0.571,
+            "covered_90": 0.571,
+            "missed": 155,
+            "exposed_chars": 1653
           },
           "PHONE": {
             "items": 83,
             "caught": 0.747,
-            "covered_90": 0.518
+            "fully_hidden": 0.518,
+            "covered_90": 0.518,
+            "missed": 40,
+            "exposed_chars": 385
           },
           "SSN": {
             "items": 4,
             "caught": 0.25,
-            "covered_90": 0.25
+            "fully_hidden": 0.25,
+            "covered_90": 0.25,
+            "missed": 3,
+            "exposed_chars": 46
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 753,
-        "covered_90": 0.672,
+        "fully_hidden": 0.671,
         "char_precision": 0.946,
-        "strict_f1_90": 0.786,
+        "strict_f1": 0.785,
+        "covered_90": 0.672,
+        "exposed_chars": 2187,
+        "exposed_share": 0.232,
         "caught": 0.758,
         "was_personal": 0.956,
         "touch_f1": 0.846,
-        "ms_per_text": 5.8,
+        "ms_per_text": 7.5,
         "by_type": {
           "ADDRESS": {
             "items": 160,
             "caught": 0.762,
-            "covered_90": 0.562
+            "fully_hidden": 0.556,
+            "covered_90": 0.562,
+            "missed": 71,
+            "exposed_chars": 438
           },
           "CREDIT_CARD": {
             "items": 8,
             "caught": 0.875,
-            "covered_90": 0.875
+            "fully_hidden": 0.875,
+            "covered_90": 0.875,
+            "missed": 1,
+            "exposed_chars": 15
           },
           "DRIVER_LICENSE": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 55,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 59,
             "caught": 0.644,
-            "covered_90": 0.61
+            "fully_hidden": 0.61,
+            "covered_90": 0.61,
+            "missed": 23,
+            "exposed_chars": 241
           },
           "PASSPORT": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 361,
             "caught": 0.751,
-            "covered_90": 0.72
+            "fully_hidden": 0.72,
+            "covered_90": 0.72,
+            "missed": 101,
+            "exposed_chars": 934
           },
           "PHONE": {
             "items": 83,
             "caught": 0.651,
-            "covered_90": 0.41
+            "fully_hidden": 0.41,
+            "covered_90": 0.41,
+            "missed": 49,
+            "exposed_chars": 507
           },
           "SSN": {
             "items": 4,
             "caught": 0.25,
-            "covered_90": 0.25
+            "fully_hidden": 0.25,
+            "covered_90": 0.25,
+            "missed": 3,
+            "exposed_chars": 52
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 753,
-        "covered_90": 0.975,
+        "fully_hidden": 0.975,
         "char_precision": 0.895,
-        "strict_f1_90": 0.933,
+        "strict_f1": 0.933,
+        "covered_90": 0.975,
+        "exposed_chars": 64,
+        "exposed_share": 0.0068,
         "caught": 0.981,
         "was_personal": 0.903,
         "touch_f1": 0.94,
-        "ms_per_text": 19.7,
+        "ms_per_text": 31.1,
         "by_type": {
           "ADDRESS": {
             "items": 160,
             "caught": 0.931,
-            "covered_90": 0.925
+            "fully_hidden": 0.925,
+            "covered_90": 0.925,
+            "missed": 12,
+            "exposed_chars": 32
           },
           "CREDIT_CARD": {
             "items": 8,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DRIVER_LICENSE": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 55,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 59,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 361,
             "caught": 0.992,
-            "covered_90": 0.983
+            "fully_hidden": 0.983,
+            "covered_90": 0.983,
+            "missed": 6,
+            "exposed_chars": 28
           },
           "PHONE": {
             "items": 83,
             "caught": 1.0,
-            "covered_90": 0.988
+            "fully_hidden": 0.988,
+            "covered_90": 0.988,
+            "missed": 1,
+            "exposed_chars": 4
           },
           "SSN": {
             "items": 4,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 753,
-        "covered_90": 0.352,
+        "fully_hidden": 0.351,
         "char_precision": 0.309,
-        "strict_f1_90": 0.329,
+        "strict_f1": 0.328,
+        "covered_90": 0.352,
+        "exposed_chars": 5689,
+        "exposed_share": 0.6036,
         "caught": 0.42,
         "was_personal": 0.45,
         "touch_f1": 0.434,
-        "ms_per_text": 5.8,
+        "ms_per_text": 7.5,
         "by_type": {
           "ADDRESS": {
             "items": 160,
             "caught": 0.425,
-            "covered_90": 0.25
+            "fully_hidden": 0.244,
+            "covered_90": 0.25,
+            "missed": 121,
+            "exposed_chars": 1329
           },
           "CREDIT_CARD": {
             "items": 8,
             "caught": 0.125,
-            "covered_90": 0.125
+            "fully_hidden": 0.125,
+            "covered_90": 0.125,
+            "missed": 7,
+            "exposed_chars": 107
           },
           "DRIVER_LICENSE": {
             "items": 10,
             "caught": 0.1,
-            "covered_90": 0.1
+            "fully_hidden": 0.1,
+            "covered_90": 0.1,
+            "missed": 9,
+            "exposed_chars": 90
           },
           "EMAIL": {
             "items": 55,
             "caught": 0.091,
-            "covered_90": 0.091
+            "fully_hidden": 0.091,
+            "covered_90": 0.091,
+            "missed": 50,
+            "exposed_chars": 793
           },
           "ID_NUMBER": {
             "items": 59,
             "caught": 0.119,
-            "covered_90": 0.102
+            "fully_hidden": 0.102,
+            "covered_90": 0.102,
+            "missed": 53,
+            "exposed_chars": 509
           },
           "PASSPORT": {
             "items": 13,
             "caught": 0.154,
-            "covered_90": 0.154
+            "fully_hidden": 0.154,
+            "covered_90": 0.154,
+            "missed": 11,
+            "exposed_chars": 97
           },
           "PERSON": {
             "items": 361,
             "caught": 0.62,
-            "covered_90": 0.562
+            "fully_hidden": 0.562,
+            "covered_90": 0.562,
+            "missed": 158,
+            "exposed_chars": 1693
           },
           "PHONE": {
             "items": 83,
             "caught": 0.084,
-            "covered_90": 0.072
+            "fully_hidden": 0.072,
+            "covered_90": 0.072,
+            "missed": 77,
+            "exposed_chars": 1025
           },
           "SSN": {
             "items": 4,
             "caught": 0.25,
-            "covered_90": 0.25
+            "fully_hidden": 0.25,
+            "covered_90": 0.25,
+            "missed": 3,
+            "exposed_chars": 46
           }
         }
       }
@@ -1450,361 +2200,556 @@
     "Gretel PII (English)": {
       "scrubpii": {
         "items": 2933,
-        "covered_90": 0.992,
+        "fully_hidden": 0.991,
         "char_precision": 0.987,
-        "strict_f1_90": 0.989,
-        "caught": 0.994,
+        "strict_f1": 0.989,
+        "covered_90": 0.991,
+        "exposed_chars": 207,
+        "exposed_share": 0.0049,
+        "caught": 0.995,
         "was_personal": 0.985,
-        "touch_f1": 0.989,
-        "ms_per_text": 15.1,
+        "touch_f1": 0.99,
+        "ms_per_text": 31.2,
         "by_type": {
           "ADDRESS": {
             "items": 312,
             "caught": 0.994,
-            "covered_90": 0.99
+            "fully_hidden": 0.99,
+            "covered_90": 0.99,
+            "missed": 3,
+            "exposed_chars": 23
           },
           "API_KEY": {
             "items": 7,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "CREDIT_CARD": {
             "items": 161,
             "caught": 0.988,
-            "covered_90": 0.981
+            "fully_hidden": 0.981,
+            "covered_90": 0.981,
+            "missed": 3,
+            "exposed_chars": 48
           },
           "DATE_OF_BIRTH": {
             "items": 477,
             "caught": 0.996,
-            "covered_90": 0.996
+            "fully_hidden": 0.994,
+            "covered_90": 0.994,
+            "missed": 3,
+            "exposed_chars": 28
           },
           "EMAIL": {
             "items": 222,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 547,
             "caught": 0.996,
-            "covered_90": 0.996
+            "fully_hidden": 0.996,
+            "covered_90": 0.996,
+            "missed": 2,
+            "exposed_chars": 20
           },
           "IP_ADDRESS": {
             "items": 166,
-            "caught": 0.994,
-            "covered_90": 0.988
+            "caught": 1.0,
+            "fully_hidden": 0.988,
+            "covered_90": 0.988,
+            "missed": 2,
+            "exposed_chars": 6
           },
           "PASSWORD": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 421,
             "caught": 0.986,
-            "covered_90": 0.976
+            "fully_hidden": 0.976,
+            "covered_90": 0.976,
+            "missed": 10,
+            "exposed_chars": 64
           },
           "PHONE": {
             "items": 211,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 349,
             "caught": 0.994,
-            "covered_90": 0.994
+            "fully_hidden": 0.994,
+            "covered_90": 0.994,
+            "missed": 2,
+            "exposed_chars": 18
           },
           "USERNAME": {
             "items": 47,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 2933,
-        "covered_90": 0.75,
+        "fully_hidden": 0.744,
         "char_precision": 0.805,
-        "strict_f1_90": 0.777,
+        "strict_f1": 0.773,
+        "covered_90": 0.75,
+        "exposed_chars": 7853,
+        "exposed_share": 0.1875,
         "caught": 0.872,
         "was_personal": 0.832,
         "touch_f1": 0.852,
-        "ms_per_text": 13.3,
+        "ms_per_text": 17.2,
         "by_type": {
           "ADDRESS": {
             "items": 312,
             "caught": 0.808,
-            "covered_90": 0.074
+            "fully_hidden": 0.048,
+            "covered_90": 0.074,
+            "missed": 297,
+            "exposed_chars": 3611
           },
           "API_KEY": {
             "items": 7,
             "caught": 0.286,
-            "covered_90": 0.143
+            "fully_hidden": 0.143,
+            "covered_90": 0.143,
+            "missed": 6,
+            "exposed_chars": 182
           },
           "CREDIT_CARD": {
             "items": 161,
             "caught": 0.863,
-            "covered_90": 0.683
+            "fully_hidden": 0.683,
+            "covered_90": 0.683,
+            "missed": 51,
+            "exposed_chars": 555
           },
           "DATE_OF_BIRTH": {
             "items": 477,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 222,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 547,
             "caught": 0.748,
-            "covered_90": 0.707
+            "fully_hidden": 0.707,
+            "covered_90": 0.707,
+            "missed": 160,
+            "exposed_chars": 1565
           },
           "IP_ADDRESS": {
             "items": 166,
             "caught": 0.994,
-            "covered_90": 0.982
+            "fully_hidden": 0.982,
+            "covered_90": 0.982,
+            "missed": 3,
+            "exposed_chars": 35
           },
           "PASSWORD": {
             "items": 13,
             "caught": 0.231,
-            "covered_90": 0.077
+            "fully_hidden": 0.077,
+            "covered_90": 0.077,
+            "missed": 12,
+            "exposed_chars": 161
           },
           "PERSON": {
             "items": 421,
             "caught": 0.898,
-            "covered_90": 0.838
+            "fully_hidden": 0.838,
+            "covered_90": 0.838,
+            "missed": 68,
+            "exposed_chars": 603
           },
           "PHONE": {
             "items": 211,
             "caught": 0.953,
-            "covered_90": 0.844
+            "fully_hidden": 0.791,
+            "covered_90": 0.844,
+            "missed": 44,
+            "exposed_chars": 246
           },
           "SSN": {
             "items": 349,
             "caught": 0.857,
-            "covered_90": 0.791
+            "fully_hidden": 0.791,
+            "covered_90": 0.791,
+            "missed": 73,
+            "exposed_chars": 529
           },
           "USERNAME": {
             "items": 47,
             "caught": 0.255,
-            "covered_90": 0.213
+            "fully_hidden": 0.191,
+            "covered_90": 0.213,
+            "missed": 38,
+            "exposed_chars": 366
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 2933,
-        "covered_90": 0.749,
+        "fully_hidden": 0.743,
         "char_precision": 0.806,
-        "strict_f1_90": 0.777,
+        "strict_f1": 0.773,
+        "covered_90": 0.749,
+        "exposed_chars": 8123,
+        "exposed_share": 0.194,
         "caught": 0.869,
         "was_personal": 0.833,
         "touch_f1": 0.851,
-        "ms_per_text": 13.2,
+        "ms_per_text": 17.1,
         "by_type": {
           "ADDRESS": {
             "items": 312,
             "caught": 0.776,
-            "covered_90": 0.064
+            "fully_hidden": 0.042,
+            "covered_90": 0.064,
+            "missed": 299,
+            "exposed_chars": 3881
           },
           "API_KEY": {
             "items": 7,
             "caught": 0.286,
-            "covered_90": 0.143
+            "fully_hidden": 0.143,
+            "covered_90": 0.143,
+            "missed": 6,
+            "exposed_chars": 182
           },
           "CREDIT_CARD": {
             "items": 161,
             "caught": 0.863,
-            "covered_90": 0.683
+            "fully_hidden": 0.683,
+            "covered_90": 0.683,
+            "missed": 51,
+            "exposed_chars": 555
           },
           "DATE_OF_BIRTH": {
             "items": 477,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 222,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 547,
             "caught": 0.748,
-            "covered_90": 0.707
+            "fully_hidden": 0.707,
+            "covered_90": 0.707,
+            "missed": 160,
+            "exposed_chars": 1565
           },
           "IP_ADDRESS": {
             "items": 166,
             "caught": 0.994,
-            "covered_90": 0.982
+            "fully_hidden": 0.982,
+            "covered_90": 0.982,
+            "missed": 3,
+            "exposed_chars": 35
           },
           "PASSWORD": {
             "items": 13,
             "caught": 0.231,
-            "covered_90": 0.077
+            "fully_hidden": 0.077,
+            "covered_90": 0.077,
+            "missed": 12,
+            "exposed_chars": 161
           },
           "PERSON": {
             "items": 421,
             "caught": 0.898,
-            "covered_90": 0.838
+            "fully_hidden": 0.838,
+            "covered_90": 0.838,
+            "missed": 68,
+            "exposed_chars": 603
           },
           "PHONE": {
             "items": 211,
             "caught": 0.953,
-            "covered_90": 0.844
+            "fully_hidden": 0.791,
+            "covered_90": 0.844,
+            "missed": 44,
+            "exposed_chars": 246
           },
           "SSN": {
             "items": 349,
             "caught": 0.857,
-            "covered_90": 0.791
+            "fully_hidden": 0.791,
+            "covered_90": 0.791,
+            "missed": 73,
+            "exposed_chars": 529
           },
           "USERNAME": {
             "items": 47,
             "caught": 0.255,
-            "covered_90": 0.213
+            "fully_hidden": 0.191,
+            "covered_90": 0.213,
+            "missed": 38,
+            "exposed_chars": 366
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 2933,
-        "covered_90": 0.994,
+        "fully_hidden": 0.994,
         "char_precision": 0.874,
-        "strict_f1_90": 0.93,
+        "strict_f1": 0.93,
+        "covered_90": 0.995,
+        "exposed_chars": 113,
+        "exposed_share": 0.0027,
         "caught": 0.997,
-        "was_personal": 0.888,
+        "was_personal": 0.889,
         "touch_f1": 0.939,
-        "ms_per_text": 36.2,
+        "ms_per_text": 59.2,
         "by_type": {
           "ADDRESS": {
             "items": 312,
             "caught": 0.994,
-            "covered_90": 0.99
+            "fully_hidden": 0.99,
+            "covered_90": 0.99,
+            "missed": 3,
+            "exposed_chars": 23
           },
           "API_KEY": {
             "items": 7,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "CREDIT_CARD": {
             "items": 161,
             "caught": 1.0,
-            "covered_90": 0.988
+            "fully_hidden": 0.988,
+            "covered_90": 0.988,
+            "missed": 2,
+            "exposed_chars": 16
           },
           "DATE_OF_BIRTH": {
             "items": 477,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 222,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "ID_NUMBER": {
             "items": 547,
             "caught": 0.998,
-            "covered_90": 0.998
+            "fully_hidden": 0.998,
+            "covered_90": 0.998,
+            "missed": 1,
+            "exposed_chars": 11
           },
           "IP_ADDRESS": {
             "items": 166,
             "caught": 1.0,
-            "covered_90": 0.994
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 13,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PERSON": {
             "items": 421,
             "caught": 0.986,
-            "covered_90": 0.979
+            "fully_hidden": 0.976,
+            "covered_90": 0.979,
+            "missed": 10,
+            "exposed_chars": 54
           },
           "PHONE": {
             "items": 211,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 349,
             "caught": 0.997,
-            "covered_90": 0.997
+            "fully_hidden": 0.997,
+            "covered_90": 0.997,
+            "missed": 1,
+            "exposed_chars": 9
           },
           "USERNAME": {
             "items": 47,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 2933,
-        "covered_90": 0.142,
+        "fully_hidden": 0.139,
         "char_precision": 0.867,
-        "strict_f1_90": 0.244,
+        "strict_f1": 0.24,
+        "covered_90": 0.142,
+        "exposed_chars": 31455,
+        "exposed_share": 0.7512,
         "caught": 0.225,
         "was_personal": 0.846,
         "touch_f1": 0.356,
-        "ms_per_text": 11.1,
+        "ms_per_text": 14.4,
         "by_type": {
           "ADDRESS": {
             "items": 312,
             "caught": 0.747,
-            "covered_90": 0.048
+            "fully_hidden": 0.026,
+            "covered_90": 0.048,
+            "missed": 304,
+            "exposed_chars": 4137
           },
           "API_KEY": {
             "items": 7,
             "caught": 0.143,
-            "covered_90": 0.143
+            "fully_hidden": 0.143,
+            "covered_90": 0.143,
+            "missed": 6,
+            "exposed_chars": 206
           },
           "CREDIT_CARD": {
             "items": 161,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 161,
+            "exposed_chars": 2560
           },
           "DATE_OF_BIRTH": {
             "items": 477,
             "caught": 0.002,
-            "covered_90": 0.002
+            "fully_hidden": 0.002,
+            "covered_90": 0.002,
+            "missed": 476,
+            "exposed_chars": 4760
           },
           "EMAIL": {
             "items": 222,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 222,
+            "exposed_chars": 4833
           },
           "ID_NUMBER": {
             "items": 547,
             "caught": 0.071,
-            "covered_90": 0.071
+            "fully_hidden": 0.071,
+            "covered_90": 0.071,
+            "missed": 508,
+            "exposed_chars": 4873
           },
           "IP_ADDRESS": {
             "items": 166,
             "caught": 0.024,
-            "covered_90": 0.006
+            "fully_hidden": 0.006,
+            "covered_90": 0.006,
+            "missed": 165,
+            "exposed_chars": 2433
           },
           "PASSWORD": {
             "items": 13,
             "caught": 0.077,
-            "covered_90": 0.077
+            "fully_hidden": 0.077,
+            "covered_90": 0.077,
+            "missed": 12,
+            "exposed_chars": 180
           },
           "PERSON": {
             "items": 421,
             "caught": 0.893,
-            "covered_90": 0.838
+            "fully_hidden": 0.838,
+            "covered_90": 0.838,
+            "missed": 68,
+            "exposed_chars": 623
           },
           "PHONE": {
             "items": 211,
             "caught": 0.009,
-            "covered_90": 0.009
+            "fully_hidden": 0.0,
+            "covered_90": 0.009,
+            "missed": 211,
+            "exposed_chars": 2812
           },
           "SSN": {
             "items": 349,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 349,
+            "exposed_chars": 3591
           },
           "USERNAME": {
             "items": 47,
             "caught": 0.085,
-            "covered_90": 0.085
+            "fully_hidden": 0.085,
+            "covered_90": 0.085,
+            "missed": 43,
+            "exposed_chars": 447
           }
         }
       }
@@ -1812,411 +2757,636 @@
     "Gretel finance (English, never trained on)": {
       "scrubpii": {
         "items": 3136,
-        "covered_90": 0.799,
-        "char_precision": 0.841,
-        "strict_f1_90": 0.82,
-        "caught": 0.876,
-        "was_personal": 0.852,
-        "touch_f1": 0.864,
-        "ms_per_text": 95.6,
+        "fully_hidden": 0.79,
+        "char_precision": 0.84,
+        "strict_f1": 0.814,
+        "covered_90": 0.796,
+        "exposed_chars": 8090,
+        "exposed_share": 0.1444,
+        "caught": 0.872,
+        "was_personal": 0.85,
+        "touch_f1": 0.861,
+        "ms_per_text": 201.7,
         "by_type": {
           "ADDRESS": {
             "items": 801,
-            "caught": 0.896,
-            "covered_90": 0.73
+            "caught": 0.899,
+            "fully_hidden": 0.723,
+            "covered_90": 0.727,
+            "missed": 222,
+            "exposed_chars": 3299
           },
           "API_KEY": {
             "items": 19,
             "caught": 0.789,
-            "covered_90": 0.789
+            "fully_hidden": 0.737,
+            "covered_90": 0.789,
+            "missed": 5,
+            "exposed_chars": 169
           },
           "CREDIT_CARD": {
             "items": 26,
             "caught": 0.846,
-            "covered_90": 0.846
+            "fully_hidden": 0.846,
+            "covered_90": 0.846,
+            "missed": 4,
+            "exposed_chars": 72
           },
           "DATE_OF_BIRTH": {
             "items": 52,
             "caught": 0.923,
-            "covered_90": 0.923
+            "fully_hidden": 0.923,
+            "covered_90": 0.923,
+            "missed": 4,
+            "exposed_chars": 45
           },
           "DRIVER_LICENSE": {
             "items": 30,
             "caught": 0.833,
-            "covered_90": 0.8
+            "fully_hidden": 0.8,
+            "covered_90": 0.8,
+            "missed": 6,
+            "exposed_chars": 57
           },
           "EMAIL": {
             "items": 292,
             "caught": 0.979,
-            "covered_90": 0.979
+            "fully_hidden": 0.942,
+            "covered_90": 0.979,
+            "missed": 17,
+            "exposed_chars": 162
           },
           "IBAN": {
             "items": 57,
             "caught": 0.667,
-            "covered_90": 0.632
+            "fully_hidden": 0.632,
+            "covered_90": 0.632,
+            "missed": 21,
+            "exposed_chars": 358
           },
           "IP_ADDRESS": {
             "items": 73,
-            "caught": 1.0,
-            "covered_90": 0.986
+            "caught": 0.726,
+            "fully_hidden": 0.726,
+            "covered_90": 0.726,
+            "missed": 20,
+            "exposed_chars": 459
           },
           "PASSPORT": {
             "items": 24,
             "caught": 0.875,
-            "covered_90": 0.875
+            "fully_hidden": 0.875,
+            "covered_90": 0.875,
+            "missed": 3,
+            "exposed_chars": 27
           },
           "PASSWORD": {
             "items": 33,
             "caught": 0.879,
-            "covered_90": 0.879
+            "fully_hidden": 0.879,
+            "covered_90": 0.879,
+            "missed": 4,
+            "exposed_chars": 20
           },
           "PERSON": {
             "items": 1503,
-            "caught": 0.835,
-            "covered_90": 0.766
+            "caught": 0.838,
+            "fully_hidden": 0.774,
+            "covered_90": 0.775,
+            "missed": 340,
+            "exposed_chars": 3317
           },
           "PHONE": {
             "items": 183,
             "caught": 0.978,
-            "covered_90": 0.967
+            "fully_hidden": 0.967,
+            "covered_90": 0.967,
+            "missed": 6,
+            "exposed_chars": 51
           },
           "SSN": {
             "items": 32,
             "caught": 0.844,
-            "covered_90": 0.844
+            "fully_hidden": 0.844,
+            "covered_90": 0.844,
+            "missed": 5,
+            "exposed_chars": 54
           },
           "USERNAME": {
             "items": 11,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 3136,
-        "covered_90": 0.564,
+        "fully_hidden": 0.555,
         "char_precision": 0.421,
-        "strict_f1_90": 0.482,
+        "strict_f1": 0.478,
+        "covered_90": 0.564,
+        "exposed_chars": 17359,
+        "exposed_share": 0.3099,
         "caught": 0.808,
         "was_personal": 0.384,
         "touch_f1": 0.521,
-        "ms_per_text": 58.9,
+        "ms_per_text": 75.1,
         "by_type": {
           "ADDRESS": {
             "items": 801,
             "caught": 0.775,
-            "covered_90": 0.061
+            "fully_hidden": 0.044,
+            "covered_90": 0.061,
+            "missed": 766,
+            "exposed_chars": 10145
           },
           "API_KEY": {
             "items": 19,
             "caught": 0.158,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 19,
+            "exposed_chars": 716
           },
           "CREDIT_CARD": {
             "items": 26,
             "caught": 0.846,
-            "covered_90": 0.577
+            "fully_hidden": 0.577,
+            "covered_90": 0.577,
+            "missed": 11,
+            "exposed_chars": 116
           },
           "DATE_OF_BIRTH": {
             "items": 52,
             "caught": 0.942,
-            "covered_90": 0.923
+            "fully_hidden": 0.923,
+            "covered_90": 0.923,
+            "missed": 4,
+            "exposed_chars": 41
           },
           "DRIVER_LICENSE": {
             "items": 30,
             "caught": 0.933,
-            "covered_90": 0.533
+            "fully_hidden": 0.533,
+            "covered_90": 0.533,
+            "missed": 14,
+            "exposed_chars": 64
           },
           "EMAIL": {
             "items": 292,
             "caught": 0.986,
-            "covered_90": 0.976
+            "fully_hidden": 0.938,
+            "covered_90": 0.976,
+            "missed": 18,
+            "exposed_chars": 129
           },
           "IBAN": {
             "items": 57,
             "caught": 0.544,
-            "covered_90": 0.474
+            "fully_hidden": 0.474,
+            "covered_90": 0.474,
+            "missed": 30,
+            "exposed_chars": 504
           },
           "IP_ADDRESS": {
             "items": 73,
             "caught": 0.986,
-            "covered_90": 0.986
+            "fully_hidden": 0.986,
+            "covered_90": 0.986,
+            "missed": 1,
+            "exposed_chars": 15
           },
           "PASSPORT": {
             "items": 24,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 33,
             "caught": 0.394,
-            "covered_90": 0.333
+            "fully_hidden": 0.333,
+            "covered_90": 0.333,
+            "missed": 22,
+            "exposed_chars": 198
           },
           "PERSON": {
             "items": 1503,
             "caught": 0.789,
-            "covered_90": 0.706
+            "fully_hidden": 0.704,
+            "covered_90": 0.706,
+            "missed": 445,
+            "exposed_chars": 4907
           },
           "PHONE": {
             "items": 183,
             "caught": 0.923,
-            "covered_90": 0.727
+            "fully_hidden": 0.721,
+            "covered_90": 0.727,
+            "missed": 51,
+            "exposed_chars": 352
           },
           "SSN": {
             "items": 32,
             "caught": 0.75,
-            "covered_90": 0.75
+            "fully_hidden": 0.75,
+            "covered_90": 0.75,
+            "missed": 8,
+            "exposed_chars": 89
           },
           "USERNAME": {
             "items": 11,
             "caught": 0.364,
-            "covered_90": 0.273
+            "fully_hidden": 0.273,
+            "covered_90": 0.273,
+            "missed": 8,
+            "exposed_chars": 83
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 3136,
-        "covered_90": 0.551,
+        "fully_hidden": 0.545,
         "char_precision": 0.415,
-        "strict_f1_90": 0.473,
+        "strict_f1": 0.471,
+        "covered_90": 0.551,
+        "exposed_chars": 19404,
+        "exposed_share": 0.3464,
         "caught": 0.79,
         "was_personal": 0.38,
         "touch_f1": 0.513,
-        "ms_per_text": 58.6,
+        "ms_per_text": 74.6,
         "by_type": {
           "ADDRESS": {
             "items": 801,
             "caught": 0.719,
-            "covered_90": 0.032
+            "fully_hidden": 0.027,
+            "covered_90": 0.032,
+            "missed": 779,
+            "exposed_chars": 12001
           },
           "API_KEY": {
             "items": 19,
             "caught": 0.158,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 19,
+            "exposed_chars": 716
           },
           "CREDIT_CARD": {
             "items": 26,
             "caught": 0.846,
-            "covered_90": 0.577
+            "fully_hidden": 0.577,
+            "covered_90": 0.577,
+            "missed": 11,
+            "exposed_chars": 116
           },
           "DATE_OF_BIRTH": {
             "items": 52,
             "caught": 0.942,
-            "covered_90": 0.923
+            "fully_hidden": 0.923,
+            "covered_90": 0.923,
+            "missed": 4,
+            "exposed_chars": 41
           },
           "DRIVER_LICENSE": {
             "items": 30,
             "caught": 0.933,
-            "covered_90": 0.533
+            "fully_hidden": 0.533,
+            "covered_90": 0.533,
+            "missed": 14,
+            "exposed_chars": 64
           },
           "EMAIL": {
             "items": 292,
             "caught": 0.986,
-            "covered_90": 0.976
+            "fully_hidden": 0.938,
+            "covered_90": 0.976,
+            "missed": 18,
+            "exposed_chars": 129
           },
           "IBAN": {
             "items": 57,
             "caught": 0.544,
-            "covered_90": 0.474
+            "fully_hidden": 0.474,
+            "covered_90": 0.474,
+            "missed": 30,
+            "exposed_chars": 504
           },
           "IP_ADDRESS": {
             "items": 73,
             "caught": 0.986,
-            "covered_90": 0.986
+            "fully_hidden": 0.986,
+            "covered_90": 0.986,
+            "missed": 1,
+            "exposed_chars": 15
           },
           "PASSPORT": {
             "items": 24,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 33,
             "caught": 0.394,
-            "covered_90": 0.333
+            "fully_hidden": 0.333,
+            "covered_90": 0.333,
+            "missed": 22,
+            "exposed_chars": 198
           },
           "PERSON": {
             "items": 1503,
             "caught": 0.781,
-            "covered_90": 0.694
+            "fully_hidden": 0.692,
+            "covered_90": 0.694,
+            "missed": 463,
+            "exposed_chars": 5096
           },
           "PHONE": {
             "items": 183,
             "caught": 0.923,
-            "covered_90": 0.727
+            "fully_hidden": 0.721,
+            "covered_90": 0.727,
+            "missed": 51,
+            "exposed_chars": 352
           },
           "SSN": {
             "items": 32,
             "caught": 0.75,
-            "covered_90": 0.75
+            "fully_hidden": 0.75,
+            "covered_90": 0.75,
+            "missed": 8,
+            "exposed_chars": 89
           },
           "USERNAME": {
             "items": 11,
             "caught": 0.364,
-            "covered_90": 0.273
+            "fully_hidden": 0.273,
+            "covered_90": 0.273,
+            "missed": 8,
+            "exposed_chars": 83
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 3136,
-        "covered_90": 0.81,
-        "char_precision": 0.434,
-        "strict_f1_90": 0.565,
-        "caught": 0.892,
-        "was_personal": 0.362,
+        "fully_hidden": 0.807,
+        "char_precision": 0.435,
+        "strict_f1": 0.565,
+        "covered_90": 0.813,
+        "exposed_chars": 7042,
+        "exposed_share": 0.1257,
+        "caught": 0.894,
+        "was_personal": 0.361,
         "touch_f1": 0.515,
-        "ms_per_text": 166.2,
+        "ms_per_text": 290.9,
         "by_type": {
           "ADDRESS": {
             "items": 801,
-            "caught": 0.905,
-            "covered_90": 0.733
+            "caught": 0.908,
+            "fully_hidden": 0.724,
+            "covered_90": 0.729,
+            "missed": 221,
+            "exposed_chars": 3181
           },
           "API_KEY": {
             "items": 19,
             "caught": 0.789,
-            "covered_90": 0.789
+            "fully_hidden": 0.737,
+            "covered_90": 0.789,
+            "missed": 5,
+            "exposed_chars": 169
           },
           "CREDIT_CARD": {
             "items": 26,
             "caught": 0.923,
-            "covered_90": 0.846
+            "fully_hidden": 0.846,
+            "covered_90": 0.846,
+            "missed": 4,
+            "exposed_chars": 52
           },
           "DATE_OF_BIRTH": {
             "items": 52,
             "caught": 0.942,
-            "covered_90": 0.942
+            "fully_hidden": 0.942,
+            "covered_90": 0.942,
+            "missed": 3,
+            "exposed_chars": 37
           },
           "DRIVER_LICENSE": {
             "items": 30,
             "caught": 0.967,
-            "covered_90": 0.867
+            "fully_hidden": 0.867,
+            "covered_90": 0.867,
+            "missed": 4,
+            "exposed_chars": 15
           },
           "EMAIL": {
             "items": 292,
             "caught": 0.986,
-            "covered_90": 0.979
+            "fully_hidden": 0.942,
+            "covered_90": 0.979,
+            "missed": 17,
+            "exposed_chars": 121
           },
           "IBAN": {
             "items": 57,
             "caught": 0.684,
-            "covered_90": 0.632
+            "fully_hidden": 0.632,
+            "covered_90": 0.632,
+            "missed": 21,
+            "exposed_chars": 349
           },
           "IP_ADDRESS": {
             "items": 73,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSPORT": {
             "items": 24,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 33,
             "caught": 0.939,
-            "covered_90": 0.939
+            "fully_hidden": 0.939,
+            "covered_90": 0.939,
+            "missed": 2,
+            "exposed_chars": 8
           },
           "PERSON": {
             "items": 1503,
-            "caught": 0.85,
-            "covered_90": 0.778
+            "caught": 0.854,
+            "fully_hidden": 0.786,
+            "covered_90": 0.786,
+            "missed": 322,
+            "exposed_chars": 3069
           },
           "PHONE": {
             "items": 183,
             "caught": 0.989,
-            "covered_90": 0.978
+            "fully_hidden": 0.978,
+            "covered_90": 0.978,
+            "missed": 4,
+            "exposed_chars": 29
           },
           "SSN": {
             "items": 32,
             "caught": 0.969,
-            "covered_90": 0.969
+            "fully_hidden": 0.969,
+            "covered_90": 0.969,
+            "missed": 1,
+            "exposed_chars": 12
           },
           "USERNAME": {
             "items": 11,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 3136,
-        "covered_90": 0.34,
+        "fully_hidden": 0.335,
         "char_precision": 0.606,
-        "strict_f1_90": 0.436,
+        "strict_f1": 0.432,
+        "covered_90": 0.34,
+        "exposed_chars": 32031,
+        "exposed_share": 0.5718,
         "caught": 0.552,
         "was_personal": 0.61,
         "touch_f1": 0.58,
-        "ms_per_text": 49.8,
+        "ms_per_text": 63.5,
         "by_type": {
           "ADDRESS": {
             "items": 801,
             "caught": 0.732,
-            "covered_90": 0.037
+            "fully_hidden": 0.024,
+            "covered_90": 0.037,
+            "missed": 782,
+            "exposed_chars": 11221
           },
           "API_KEY": {
             "items": 19,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 19,
+            "exposed_chars": 774
           },
           "CREDIT_CARD": {
             "items": 26,
             "caught": 0.038,
-            "covered_90": 0.038
+            "fully_hidden": 0.038,
+            "covered_90": 0.038,
+            "missed": 25,
+            "exposed_chars": 406
           },
           "DATE_OF_BIRTH": {
             "items": 52,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 52,
+            "exposed_chars": 535
           },
           "DRIVER_LICENSE": {
             "items": 30,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 30,
+            "exposed_chars": 353
           },
           "EMAIL": {
             "items": 292,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 292,
+            "exposed_chars": 6890
           },
           "IBAN": {
             "items": 57,
             "caught": 0.035,
-            "covered_90": 0.035
+            "fully_hidden": 0.035,
+            "covered_90": 0.035,
+            "missed": 55,
+            "exposed_chars": 1125
           },
           "IP_ADDRESS": {
             "items": 73,
             "caught": 0.055,
-            "covered_90": 0.014
+            "fully_hidden": 0.014,
+            "covered_90": 0.014,
+            "missed": 72,
+            "exposed_chars": 1842
           },
           "PASSPORT": {
             "items": 24,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 24,
+            "exposed_chars": 216
           },
           "PASSWORD": {
             "items": 33,
             "caught": 0.03,
-            "covered_90": 0.03
+            "fully_hidden": 0.03,
+            "covered_90": 0.03,
+            "missed": 32,
+            "exposed_chars": 268
           },
           "PERSON": {
             "items": 1503,
             "caught": 0.756,
-            "covered_90": 0.685
+            "fully_hidden": 0.683,
+            "covered_90": 0.685,
+            "missed": 477,
+            "exposed_chars": 5451
           },
           "PHONE": {
             "items": 183,
             "caught": 0.005,
-            "covered_90": 0.005
+            "fully_hidden": 0.005,
+            "covered_90": 0.005,
+            "missed": 182,
+            "exposed_chars": 2479
           },
           "SSN": {
             "items": 32,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 32,
+            "exposed_chars": 351
           },
           "USERNAME": {
             "items": 11,
             "caught": 0.091,
-            "covered_90": 0.091
+            "fully_hidden": 0.091,
+            "covered_90": 0.091,
+            "missed": 10,
+            "exposed_chars": 120
           }
         }
       }
@@ -2224,361 +3394,556 @@
     "Medical records (Nemotron-PII test split)": {
       "scrubpii": {
         "items": 3909,
-        "covered_90": 0.984,
+        "fully_hidden": 0.982,
         "char_precision": 0.993,
-        "strict_f1_90": 0.988,
-        "caught": 0.987,
+        "strict_f1": 0.988,
+        "covered_90": 0.983,
+        "exposed_chars": 471,
+        "exposed_share": 0.0102,
+        "caught": 0.986,
         "was_personal": 0.993,
         "touch_f1": 0.99,
-        "ms_per_text": 49.4,
+        "ms_per_text": 103.4,
         "by_type": {
           "ADDRESS": {
             "items": 248,
-            "caught": 0.992,
-            "covered_90": 0.984
+            "caught": 0.984,
+            "fully_hidden": 0.976,
+            "covered_90": 0.976,
+            "missed": 6,
+            "exposed_chars": 38
           },
           "API_KEY": {
             "items": 2,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "CREDIT_CARD": {
             "items": 28,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DATE_OF_BIRTH": {
             "items": 519,
             "caught": 0.998,
-            "covered_90": 0.998
+            "fully_hidden": 0.998,
+            "covered_90": 0.998,
+            "missed": 1,
+            "exposed_chars": 10
           },
           "EMAIL": {
             "items": 402,
             "caught": 0.993,
-            "covered_90": 0.993
+            "fully_hidden": 0.993,
+            "covered_90": 0.993,
+            "missed": 3,
+            "exposed_chars": 36
           },
           "ID_NUMBER": {
             "items": 918,
             "caught": 0.993,
-            "covered_90": 0.992
+            "fully_hidden": 0.99,
+            "covered_90": 0.992,
+            "missed": 9,
+            "exposed_chars": 68
           },
           "IP_ADDRESS": {
             "items": 5,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 85,
             "caught": 0.918,
-            "covered_90": 0.918
+            "fully_hidden": 0.918,
+            "covered_90": 0.918,
+            "missed": 7,
+            "exposed_chars": 44
           },
           "PERSON": {
             "items": 1274,
             "caught": 0.974,
-            "covered_90": 0.967
+            "fully_hidden": 0.966,
+            "covered_90": 0.966,
+            "missed": 43,
+            "exposed_chars": 275
           },
           "PHONE": {
             "items": 365,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 42,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 21,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 3909,
-        "covered_90": 0.781,
+        "fully_hidden": 0.772,
         "char_precision": 0.703,
-        "strict_f1_90": 0.74,
+        "strict_f1": 0.736,
+        "covered_90": 0.781,
+        "exposed_chars": 6510,
+        "exposed_share": 0.1406,
         "caught": 0.876,
         "was_personal": 0.764,
         "touch_f1": 0.816,
-        "ms_per_text": 33.1,
+        "ms_per_text": 42.1,
         "by_type": {
           "ADDRESS": {
             "items": 248,
             "caught": 0.637,
-            "covered_90": 0.383
+            "fully_hidden": 0.371,
+            "covered_90": 0.383,
+            "missed": 156,
+            "exposed_chars": 1334
           },
           "API_KEY": {
             "items": 2,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 2,
+            "exposed_chars": 71
           },
           "CREDIT_CARD": {
             "items": 28,
             "caught": 0.679,
-            "covered_90": 0.321
+            "fully_hidden": 0.321,
+            "covered_90": 0.321,
+            "missed": 19,
+            "exposed_chars": 225
           },
           "DATE_OF_BIRTH": {
             "items": 519,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 402,
             "caught": 0.993,
-            "covered_90": 0.988
+            "fully_hidden": 0.988,
+            "covered_90": 0.988,
+            "missed": 5,
+            "exposed_chars": 66
           },
           "ID_NUMBER": {
             "items": 918,
             "caught": 0.865,
-            "covered_90": 0.568
+            "fully_hidden": 0.533,
+            "covered_90": 0.568,
+            "missed": 429,
+            "exposed_chars": 2660
           },
           "IP_ADDRESS": {
             "items": 5,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 85,
             "caught": 0.647,
-            "covered_90": 0.529
+            "fully_hidden": 0.518,
+            "covered_90": 0.529,
+            "missed": 41,
+            "exposed_chars": 324
           },
           "PERSON": {
             "items": 1274,
             "caught": 0.849,
-            "covered_90": 0.848
+            "fully_hidden": 0.848,
+            "covered_90": 0.848,
+            "missed": 194,
+            "exposed_chars": 1370
           },
           "PHONE": {
             "items": 365,
             "caught": 0.945,
-            "covered_90": 0.926
+            "fully_hidden": 0.926,
+            "covered_90": 0.926,
+            "missed": 27,
+            "exposed_chars": 265
           },
           "SSN": {
             "items": 42,
             "caught": 0.976,
-            "covered_90": 0.976
+            "fully_hidden": 0.976,
+            "covered_90": 0.976,
+            "missed": 1,
+            "exposed_chars": 11
           },
           "USERNAME": {
             "items": 21,
             "caught": 0.333,
-            "covered_90": 0.143
+            "fully_hidden": 0.143,
+            "covered_90": 0.143,
+            "missed": 18,
+            "exposed_chars": 184
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 3909,
-        "covered_90": 0.779,
+        "fully_hidden": 0.771,
         "char_precision": 0.703,
-        "strict_f1_90": 0.739,
+        "strict_f1": 0.735,
+        "covered_90": 0.779,
+        "exposed_chars": 6754,
+        "exposed_share": 0.1458,
         "caught": 0.872,
         "was_personal": 0.765,
         "touch_f1": 0.815,
-        "ms_per_text": 33.0,
+        "ms_per_text": 41.8,
         "by_type": {
           "ADDRESS": {
             "items": 248,
             "caught": 0.577,
-            "covered_90": 0.363
+            "fully_hidden": 0.359,
+            "covered_90": 0.363,
+            "missed": 159,
+            "exposed_chars": 1571
           },
           "API_KEY": {
             "items": 2,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 2,
+            "exposed_chars": 71
           },
           "CREDIT_CARD": {
             "items": 28,
             "caught": 0.679,
-            "covered_90": 0.321
+            "fully_hidden": 0.321,
+            "covered_90": 0.321,
+            "missed": 19,
+            "exposed_chars": 225
           },
           "DATE_OF_BIRTH": {
             "items": 519,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 402,
             "caught": 0.993,
-            "covered_90": 0.988
+            "fully_hidden": 0.988,
+            "covered_90": 0.988,
+            "missed": 5,
+            "exposed_chars": 66
           },
           "ID_NUMBER": {
             "items": 918,
             "caught": 0.865,
-            "covered_90": 0.566
+            "fully_hidden": 0.532,
+            "covered_90": 0.566,
+            "missed": 430,
+            "exposed_chars": 2664
           },
           "IP_ADDRESS": {
             "items": 5,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 85,
             "caught": 0.647,
-            "covered_90": 0.529
+            "fully_hidden": 0.518,
+            "covered_90": 0.529,
+            "missed": 41,
+            "exposed_chars": 324
           },
           "PERSON": {
             "items": 1274,
             "caught": 0.849,
-            "covered_90": 0.847
+            "fully_hidden": 0.847,
+            "covered_90": 0.847,
+            "missed": 195,
+            "exposed_chars": 1373
           },
           "PHONE": {
             "items": 365,
             "caught": 0.945,
-            "covered_90": 0.926
+            "fully_hidden": 0.926,
+            "covered_90": 0.926,
+            "missed": 27,
+            "exposed_chars": 265
           },
           "SSN": {
             "items": 42,
             "caught": 0.976,
-            "covered_90": 0.976
+            "fully_hidden": 0.976,
+            "covered_90": 0.976,
+            "missed": 1,
+            "exposed_chars": 11
           },
           "USERNAME": {
             "items": 21,
             "caught": 0.333,
-            "covered_90": 0.143
+            "fully_hidden": 0.143,
+            "covered_90": 0.143,
+            "missed": 18,
+            "exposed_chars": 184
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 3909,
-        "covered_90": 0.986,
+        "fully_hidden": 0.984,
         "char_precision": 0.747,
-        "strict_f1_90": 0.85,
+        "strict_f1": 0.85,
+        "covered_90": 0.985,
+        "exposed_chars": 373,
+        "exposed_share": 0.0081,
         "caught": 0.989,
         "was_personal": 0.803,
-        "touch_f1": 0.887,
-        "ms_per_text": 95.9,
+        "touch_f1": 0.886,
+        "ms_per_text": 162.8,
         "by_type": {
           "ADDRESS": {
             "items": 248,
-            "caught": 0.992,
-            "covered_90": 0.984
+            "caught": 0.984,
+            "fully_hidden": 0.976,
+            "covered_90": 0.976,
+            "missed": 6,
+            "exposed_chars": 38
           },
           "API_KEY": {
             "items": 2,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "CREDIT_CARD": {
             "items": 28,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "DATE_OF_BIRTH": {
             "items": 519,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 402,
             "caught": 0.993,
-            "covered_90": 0.993
+            "fully_hidden": 0.993,
+            "covered_90": 0.993,
+            "missed": 3,
+            "exposed_chars": 36
           },
           "ID_NUMBER": {
             "items": 918,
             "caught": 1.0,
-            "covered_90": 0.999
+            "fully_hidden": 0.993,
+            "covered_90": 0.999,
+            "missed": 6,
+            "exposed_chars": 8
           },
           "IP_ADDRESS": {
             "items": 5,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 85,
             "caught": 0.953,
-            "covered_90": 0.953
+            "fully_hidden": 0.953,
+            "covered_90": 0.953,
+            "missed": 4,
+            "exposed_chars": 16
           },
           "PERSON": {
             "items": 1274,
             "caught": 0.974,
-            "covered_90": 0.967
+            "fully_hidden": 0.966,
+            "covered_90": 0.966,
+            "missed": 43,
+            "exposed_chars": 275
           },
           "PHONE": {
             "items": 365,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 42,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 21,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 3909,
-        "covered_90": 0.301,
+        "fully_hidden": 0.3,
         "char_precision": 0.884,
-        "strict_f1_90": 0.449,
+        "strict_f1": 0.448,
+        "covered_90": 0.301,
+        "exposed_chars": 35057,
+        "exposed_share": 0.757,
         "caught": 0.317,
         "was_personal": 0.937,
         "touch_f1": 0.474,
-        "ms_per_text": 29.1,
+        "ms_per_text": 36.9,
         "by_type": {
           "ADDRESS": {
             "items": 248,
             "caught": 0.516,
-            "covered_90": 0.286
+            "fully_hidden": 0.282,
+            "covered_90": 0.286,
+            "missed": 178,
+            "exposed_chars": 1578
           },
           "API_KEY": {
             "items": 2,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 2,
+            "exposed_chars": 71
           },
           "CREDIT_CARD": {
             "items": 28,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 28,
+            "exposed_chars": 442
           },
           "DATE_OF_BIRTH": {
             "items": 519,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 519,
+            "exposed_chars": 5189
           },
           "EMAIL": {
             "items": 402,
             "caught": 0.012,
-            "covered_90": 0.012
+            "fully_hidden": 0.012,
+            "covered_90": 0.012,
+            "missed": 397,
+            "exposed_chars": 10285
           },
           "ID_NUMBER": {
             "items": 918,
             "caught": 0.025,
-            "covered_90": 0.02
+            "fully_hidden": 0.02,
+            "covered_90": 0.02,
+            "missed": 900,
+            "exposed_chars": 10243
           },
           "IP_ADDRESS": {
             "items": 5,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 5,
+            "exposed_chars": 70
           },
           "PASSWORD": {
             "items": 85,
             "caught": 0.059,
-            "covered_90": 0.059
+            "fully_hidden": 0.059,
+            "covered_90": 0.059,
+            "missed": 80,
+            "exposed_chars": 666
           },
           "PERSON": {
             "items": 1274,
             "caught": 0.845,
-            "covered_90": 0.843
+            "fully_hidden": 0.843,
+            "covered_90": 0.843,
+            "missed": 200,
+            "exposed_chars": 1428
           },
           "PHONE": {
             "items": 365,
             "caught": 0.003,
-            "covered_90": 0.003
+            "fully_hidden": 0.003,
+            "covered_90": 0.003,
+            "missed": 364,
+            "exposed_chars": 4408
           },
           "SSN": {
             "items": 42,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 42,
+            "exposed_chars": 462
           },
           "USERNAME": {
             "items": 21,
             "caught": 0.143,
-            "covered_90": 0.048
+            "fully_hidden": 0.048,
+            "covered_90": 0.048,
+            "missed": 20,
+            "exposed_chars": 215
           }
         }
       }
@@ -2586,361 +3951,556 @@
     "Support tickets, emails, transcripts (Nemotron-PII test split)": {
       "scrubpii": {
         "items": 3995,
-        "covered_90": 0.977,
+        "fully_hidden": 0.977,
         "char_precision": 0.992,
-        "strict_f1_90": 0.985,
+        "strict_f1": 0.985,
+        "covered_90": 0.978,
+        "exposed_chars": 787,
+        "exposed_share": 0.0147,
         "caught": 0.981,
         "was_personal": 0.994,
         "touch_f1": 0.987,
-        "ms_per_text": 57.5,
+        "ms_per_text": 120.9,
         "by_type": {
           "ADDRESS": {
             "items": 188,
-            "caught": 0.904,
-            "covered_90": 0.894
+            "caught": 0.91,
+            "fully_hidden": 0.899,
+            "covered_90": 0.899,
+            "missed": 19,
+            "exposed_chars": 214
           },
           "API_KEY": {
             "items": 5,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "CREDIT_CARD": {
             "items": 127,
             "caught": 0.992,
-            "covered_90": 0.992
+            "fully_hidden": 0.992,
+            "covered_90": 0.992,
+            "missed": 1,
+            "exposed_chars": 3
           },
           "DATE_OF_BIRTH": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 818,
             "caught": 0.993,
-            "covered_90": 0.991
+            "fully_hidden": 0.989,
+            "covered_90": 0.991,
+            "missed": 9,
+            "exposed_chars": 87
           },
           "ID_NUMBER": {
             "items": 65,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "IP_ADDRESS": {
             "items": 67,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 204,
             "caught": 0.926,
-            "covered_90": 0.926
+            "fully_hidden": 0.926,
+            "covered_90": 0.926,
+            "missed": 15,
+            "exposed_chars": 177
           },
           "PERSON": {
             "items": 1723,
-            "caught": 0.983,
-            "covered_90": 0.976
+            "caught": 0.982,
+            "fully_hidden": 0.977,
+            "covered_90": 0.977,
+            "missed": 40,
+            "exposed_chars": 255
           },
           "PHONE": {
             "items": 315,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 51,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 352,
             "caught": 0.986,
-            "covered_90": 0.983
+            "fully_hidden": 0.98,
+            "covered_90": 0.983,
+            "missed": 7,
+            "exposed_chars": 51
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 3995,
-        "covered_90": 0.762,
+        "fully_hidden": 0.759,
         "char_precision": 0.74,
-        "strict_f1_90": 0.751,
+        "strict_f1": 0.749,
+        "covered_90": 0.762,
+        "exposed_chars": 8671,
+        "exposed_share": 0.1616,
         "caught": 0.823,
         "was_personal": 0.746,
         "touch_f1": 0.783,
-        "ms_per_text": 39.4,
+        "ms_per_text": 49.8,
         "by_type": {
           "ADDRESS": {
             "items": 188,
             "caught": 0.633,
-            "covered_90": 0.463
+            "fully_hidden": 0.463,
+            "covered_90": 0.463,
+            "missed": 101,
+            "exposed_chars": 890
           },
           "API_KEY": {
             "items": 5,
             "caught": 0.2,
-            "covered_90": 0.2
+            "fully_hidden": 0.2,
+            "covered_90": 0.2,
+            "missed": 4,
+            "exposed_chars": 143
           },
           "CREDIT_CARD": {
             "items": 127,
             "caught": 0.717,
-            "covered_90": 0.362
+            "fully_hidden": 0.362,
+            "covered_90": 0.362,
+            "missed": 81,
+            "exposed_chars": 904
           },
           "DATE_OF_BIRTH": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 818,
             "caught": 0.993,
-            "covered_90": 0.991
+            "fully_hidden": 0.989,
+            "covered_90": 0.991,
+            "missed": 9,
+            "exposed_chars": 87
           },
           "ID_NUMBER": {
             "items": 65,
             "caught": 0.785,
-            "covered_90": 0.4
+            "fully_hidden": 0.354,
+            "covered_90": 0.4,
+            "missed": 42,
+            "exposed_chars": 304
           },
           "IP_ADDRESS": {
             "items": 67,
             "caught": 0.985,
-            "covered_90": 0.866
+            "fully_hidden": 0.866,
+            "covered_90": 0.866,
+            "missed": 9,
+            "exposed_chars": 156
           },
           "PASSWORD": {
             "items": 204,
             "caught": 0.534,
-            "covered_90": 0.368
+            "fully_hidden": 0.348,
+            "covered_90": 0.368,
+            "missed": 133,
+            "exposed_chars": 1279
           },
           "PERSON": {
             "items": 1723,
             "caught": 0.829,
-            "covered_90": 0.82
+            "fully_hidden": 0.82,
+            "covered_90": 0.82,
+            "missed": 311,
+            "exposed_chars": 2390
           },
           "PHONE": {
             "items": 315,
             "caught": 0.946,
-            "covered_90": 0.937
+            "fully_hidden": 0.937,
+            "covered_90": 0.937,
+            "missed": 20,
+            "exposed_chars": 180
           },
           "SSN": {
             "items": 51,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 352,
             "caught": 0.52,
-            "covered_90": 0.293
+            "fully_hidden": 0.281,
+            "covered_90": 0.293,
+            "missed": 253,
+            "exposed_chars": 2338
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 3995,
-        "covered_90": 0.76,
+        "fully_hidden": 0.757,
         "char_precision": 0.74,
-        "strict_f1_90": 0.75,
+        "strict_f1": 0.748,
+        "covered_90": 0.76,
+        "exposed_chars": 8917,
+        "exposed_share": 0.1662,
         "caught": 0.819,
         "was_personal": 0.746,
         "touch_f1": 0.781,
-        "ms_per_text": 39.2,
+        "ms_per_text": 49.7,
         "by_type": {
           "ADDRESS": {
             "items": 188,
             "caught": 0.559,
-            "covered_90": 0.431
+            "fully_hidden": 0.431,
+            "covered_90": 0.431,
+            "missed": 107,
+            "exposed_chars": 1086
           },
           "API_KEY": {
             "items": 5,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 5,
+            "exposed_chars": 175
           },
           "CREDIT_CARD": {
             "items": 127,
             "caught": 0.717,
-            "covered_90": 0.362
+            "fully_hidden": 0.362,
+            "covered_90": 0.362,
+            "missed": 81,
+            "exposed_chars": 904
           },
           "DATE_OF_BIRTH": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 818,
             "caught": 0.993,
-            "covered_90": 0.991
+            "fully_hidden": 0.989,
+            "covered_90": 0.991,
+            "missed": 9,
+            "exposed_chars": 87
           },
           "ID_NUMBER": {
             "items": 65,
             "caught": 0.785,
-            "covered_90": 0.4
+            "fully_hidden": 0.354,
+            "covered_90": 0.4,
+            "missed": 42,
+            "exposed_chars": 304
           },
           "IP_ADDRESS": {
             "items": 67,
             "caught": 0.985,
-            "covered_90": 0.866
+            "fully_hidden": 0.866,
+            "covered_90": 0.866,
+            "missed": 9,
+            "exposed_chars": 156
           },
           "PASSWORD": {
             "items": 204,
             "caught": 0.534,
-            "covered_90": 0.368
+            "fully_hidden": 0.348,
+            "covered_90": 0.368,
+            "missed": 133,
+            "exposed_chars": 1279
           },
           "PERSON": {
             "items": 1723,
             "caught": 0.828,
-            "covered_90": 0.819
+            "fully_hidden": 0.819,
+            "covered_90": 0.819,
+            "missed": 312,
+            "exposed_chars": 2408
           },
           "PHONE": {
             "items": 315,
             "caught": 0.946,
-            "covered_90": 0.937
+            "fully_hidden": 0.937,
+            "covered_90": 0.937,
+            "missed": 20,
+            "exposed_chars": 180
           },
           "SSN": {
             "items": 51,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 352,
             "caught": 0.52,
-            "covered_90": 0.293
+            "fully_hidden": 0.281,
+            "covered_90": 0.293,
+            "missed": 253,
+            "exposed_chars": 2338
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 3995,
-        "covered_90": 0.977,
+        "fully_hidden": 0.977,
         "char_precision": 0.781,
-        "strict_f1_90": 0.868,
+        "strict_f1": 0.868,
+        "covered_90": 0.978,
+        "exposed_chars": 786,
+        "exposed_share": 0.0146,
         "caught": 0.981,
         "was_personal": 0.782,
-        "touch_f1": 0.87,
-        "ms_per_text": 111.1,
+        "touch_f1": 0.871,
+        "ms_per_text": 189.2,
         "by_type": {
           "ADDRESS": {
             "items": 188,
-            "caught": 0.904,
-            "covered_90": 0.894
+            "caught": 0.91,
+            "fully_hidden": 0.899,
+            "covered_90": 0.899,
+            "missed": 19,
+            "exposed_chars": 214
           },
           "API_KEY": {
             "items": 5,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "CREDIT_CARD": {
             "items": 127,
             "caught": 0.992,
-            "covered_90": 0.992
+            "fully_hidden": 0.992,
+            "covered_90": 0.992,
+            "missed": 1,
+            "exposed_chars": 3
           },
           "DATE_OF_BIRTH": {
             "items": 80,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 818,
             "caught": 0.993,
-            "covered_90": 0.991
+            "fully_hidden": 0.989,
+            "covered_90": 0.991,
+            "missed": 9,
+            "exposed_chars": 87
           },
           "ID_NUMBER": {
             "items": 65,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "IP_ADDRESS": {
             "items": 67,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 204,
             "caught": 0.926,
-            "covered_90": 0.926
+            "fully_hidden": 0.926,
+            "covered_90": 0.926,
+            "missed": 15,
+            "exposed_chars": 177
           },
           "PERSON": {
             "items": 1723,
-            "caught": 0.983,
-            "covered_90": 0.976
+            "caught": 0.982,
+            "fully_hidden": 0.977,
+            "covered_90": 0.977,
+            "missed": 40,
+            "exposed_chars": 255
           },
           "PHONE": {
             "items": 315,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 51,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 352,
             "caught": 0.986,
-            "covered_90": 0.983
+            "fully_hidden": 0.983,
+            "covered_90": 0.983,
+            "missed": 6,
+            "exposed_chars": 50
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 3995,
-        "covered_90": 0.39,
+        "fully_hidden": 0.385,
         "char_precision": 0.931,
-        "strict_f1_90": 0.55,
+        "strict_f1": 0.545,
+        "covered_90": 0.39,
+        "exposed_chars": 38401,
+        "exposed_share": 0.7157,
         "caught": 0.402,
         "was_personal": 0.97,
         "touch_f1": 0.568,
-        "ms_per_text": 34.1,
+        "ms_per_text": 43.3,
         "by_type": {
           "ADDRESS": {
             "items": 188,
             "caught": 0.559,
-            "covered_90": 0.404
+            "fully_hidden": 0.404,
+            "covered_90": 0.404,
+            "missed": 112,
+            "exposed_chars": 969
           },
           "API_KEY": {
             "items": 5,
             "caught": 0.2,
-            "covered_90": 0.2
+            "fully_hidden": 0.2,
+            "covered_90": 0.2,
+            "missed": 4,
+            "exposed_chars": 143
           },
           "CREDIT_CARD": {
             "items": 127,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 127,
+            "exposed_chars": 1994
           },
           "DATE_OF_BIRTH": {
             "items": 80,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 80,
+            "exposed_chars": 800
           },
           "EMAIL": {
             "items": 818,
             "caught": 0.012,
-            "covered_90": 0.012
+            "fully_hidden": 0.012,
+            "covered_90": 0.012,
+            "missed": 808,
+            "exposed_chars": 20433
           },
           "ID_NUMBER": {
             "items": 65,
             "caught": 0.046,
-            "covered_90": 0.015
+            "fully_hidden": 0.015,
+            "covered_90": 0.015,
+            "missed": 64,
+            "exposed_chars": 802
           },
           "IP_ADDRESS": {
             "items": 67,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 67,
+            "exposed_chars": 1141
           },
           "PASSWORD": {
             "items": 204,
             "caught": 0.039,
-            "covered_90": 0.039
+            "fully_hidden": 0.029,
+            "covered_90": 0.039,
+            "missed": 198,
+            "exposed_chars": 1938
           },
           "PERSON": {
             "items": 1723,
             "caught": 0.817,
-            "covered_90": 0.811
+            "fully_hidden": 0.811,
+            "covered_90": 0.811,
+            "missed": 325,
+            "exposed_chars": 2520
           },
           "PHONE": {
             "items": 315,
             "caught": 0.013,
-            "covered_90": 0.003
+            "fully_hidden": 0.003,
+            "covered_90": 0.003,
+            "missed": 314,
+            "exposed_chars": 3775
           },
           "SSN": {
             "items": 51,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 51,
+            "exposed_chars": 561
           },
           "USERNAME": {
             "items": 352,
             "caught": 0.193,
-            "covered_90": 0.176
+            "fully_hidden": 0.131,
+            "covered_90": 0.176,
+            "missed": 306,
+            "exposed_chars": 3325
           }
         }
       }
@@ -2948,361 +4508,556 @@
     "Logs and config files (Nemotron-PII test split)": {
       "scrubpii": {
         "items": 3723,
+        "fully_hidden": 0.96,
+        "char_precision": 0.974,
+        "strict_f1": 0.967,
         "covered_90": 0.96,
-        "char_precision": 0.975,
-        "strict_f1_90": 0.967,
+        "exposed_chars": 1120,
+        "exposed_share": 0.0151,
         "caught": 0.971,
-        "was_personal": 0.966,
+        "was_personal": 0.965,
         "touch_f1": 0.968,
-        "ms_per_text": 68.2,
+        "ms_per_text": 142.5,
         "by_type": {
           "ADDRESS": {
             "items": 114,
             "caught": 0.956,
-            "covered_90": 0.956
+            "fully_hidden": 0.956,
+            "covered_90": 0.956,
+            "missed": 5,
+            "exposed_chars": 33
           },
           "API_KEY": {
             "items": 533,
-            "caught": 0.991,
-            "covered_90": 0.981
+            "caught": 0.989,
+            "fully_hidden": 0.981,
+            "covered_90": 0.981,
+            "missed": 10,
+            "exposed_chars": 162
           },
           "CREDIT_CARD": {
             "items": 58,
             "caught": 0.983,
-            "covered_90": 0.983
+            "fully_hidden": 0.983,
+            "covered_90": 0.983,
+            "missed": 1,
+            "exposed_chars": 16
           },
           "DATE_OF_BIRTH": {
             "items": 25,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 447,
             "caught": 0.998,
-            "covered_90": 0.998
+            "fully_hidden": 0.998,
+            "covered_90": 0.998,
+            "missed": 1,
+            "exposed_chars": 23
           },
           "ID_NUMBER": {
             "items": 102,
             "caught": 0.961,
-            "covered_90": 0.961
+            "fully_hidden": 0.961,
+            "covered_90": 0.961,
+            "missed": 4,
+            "exposed_chars": 53
           },
           "IP_ADDRESS": {
             "items": 786,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 252,
-            "caught": 0.98,
-            "covered_90": 0.98
+            "caught": 0.976,
+            "fully_hidden": 0.972,
+            "covered_90": 0.976,
+            "missed": 7,
+            "exposed_chars": 63
           },
           "PERSON": {
             "items": 634,
-            "caught": 0.916,
-            "covered_90": 0.896
+            "caught": 0.92,
+            "fully_hidden": 0.897,
+            "covered_90": 0.897,
+            "missed": 65,
+            "exposed_chars": 394
           },
           "PHONE": {
             "items": 157,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 605,
-            "caught": 0.942,
-            "covered_90": 0.906
+            "caught": 0.945,
+            "fully_hidden": 0.906,
+            "covered_90": 0.906,
+            "missed": 57,
+            "exposed_chars": 376
           }
         }
       },
       "Microsoft Presidio (English setup)": {
         "items": 3723,
-        "covered_90": 0.596,
+        "fully_hidden": 0.591,
         "char_precision": 0.729,
-        "strict_f1_90": 0.656,
+        "strict_f1": 0.653,
+        "covered_90": 0.596,
+        "exposed_chars": 34266,
+        "exposed_share": 0.4609,
         "caught": 0.7,
         "was_personal": 0.735,
         "touch_f1": 0.717,
-        "ms_per_text": 35.4,
+        "ms_per_text": 44.8,
         "by_type": {
           "ADDRESS": {
             "items": 114,
             "caught": 0.693,
-            "covered_90": 0.474
+            "fully_hidden": 0.447,
+            "covered_90": 0.474,
+            "missed": 63,
+            "exposed_chars": 470
           },
           "API_KEY": {
             "items": 533,
             "caught": 0.107,
-            "covered_90": 0.023
+            "fully_hidden": 0.023,
+            "covered_90": 0.023,
+            "missed": 521,
+            "exposed_chars": 23896
           },
           "CREDIT_CARD": {
             "items": 58,
             "caught": 0.655,
-            "covered_90": 0.224
+            "fully_hidden": 0.224,
+            "covered_90": 0.224,
+            "missed": 45,
+            "exposed_chars": 519
           },
           "DATE_OF_BIRTH": {
             "items": 25,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 447,
             "caught": 0.998,
-            "covered_90": 0.991
+            "fully_hidden": 0.991,
+            "covered_90": 0.991,
+            "missed": 4,
+            "exposed_chars": 37
           },
           "ID_NUMBER": {
             "items": 102,
             "caught": 0.794,
-            "covered_90": 0.5
+            "fully_hidden": 0.48,
+            "covered_90": 0.5,
+            "missed": 53,
+            "exposed_chars": 418
           },
           "IP_ADDRESS": {
             "items": 786,
             "caught": 0.994,
-            "covered_90": 0.831
+            "fully_hidden": 0.826,
+            "covered_90": 0.831,
+            "missed": 137,
+            "exposed_chars": 2115
           },
           "PASSWORD": {
             "items": 252,
             "caught": 0.488,
-            "covered_90": 0.262
+            "fully_hidden": 0.242,
+            "covered_90": 0.262,
+            "missed": 191,
+            "exposed_chars": 1835
           },
           "PERSON": {
             "items": 634,
             "caught": 0.877,
-            "covered_90": 0.874
+            "fully_hidden": 0.874,
+            "covered_90": 0.874,
+            "missed": 80,
+            "exposed_chars": 614
           },
           "PHONE": {
             "items": 157,
             "caught": 0.943,
-            "covered_90": 0.936
+            "fully_hidden": 0.936,
+            "covered_90": 0.936,
+            "missed": 10,
+            "exposed_chars": 99
           },
           "SSN": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 605,
             "caught": 0.435,
-            "covered_90": 0.314
+            "fully_hidden": 0.307,
+            "covered_90": 0.314,
+            "missed": 419,
+            "exposed_chars": 4263
           }
         }
       },
       "Microsoft Presidio (each language's own setup)": {
         "items": 3723,
-        "covered_90": 0.594,
+        "fully_hidden": 0.59,
         "char_precision": 0.73,
-        "strict_f1_90": 0.655,
+        "strict_f1": 0.652,
+        "covered_90": 0.594,
+        "exposed_chars": 34477,
+        "exposed_share": 0.4638,
         "caught": 0.698,
         "was_personal": 0.736,
         "touch_f1": 0.717,
-        "ms_per_text": 35.2,
+        "ms_per_text": 45.0,
         "by_type": {
           "ADDRESS": {
             "items": 114,
             "caught": 0.623,
-            "covered_90": 0.404
+            "fully_hidden": 0.404,
+            "covered_90": 0.404,
+            "missed": 68,
+            "exposed_chars": 681
           },
           "API_KEY": {
             "items": 533,
             "caught": 0.107,
-            "covered_90": 0.023
+            "fully_hidden": 0.023,
+            "covered_90": 0.023,
+            "missed": 521,
+            "exposed_chars": 23896
           },
           "CREDIT_CARD": {
             "items": 58,
             "caught": 0.655,
-            "covered_90": 0.224
+            "fully_hidden": 0.224,
+            "covered_90": 0.224,
+            "missed": 45,
+            "exposed_chars": 519
           },
           "DATE_OF_BIRTH": {
             "items": 25,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 447,
             "caught": 0.998,
-            "covered_90": 0.991
+            "fully_hidden": 0.991,
+            "covered_90": 0.991,
+            "missed": 4,
+            "exposed_chars": 37
           },
           "ID_NUMBER": {
             "items": 102,
             "caught": 0.794,
-            "covered_90": 0.5
+            "fully_hidden": 0.48,
+            "covered_90": 0.5,
+            "missed": 53,
+            "exposed_chars": 418
           },
           "IP_ADDRESS": {
             "items": 786,
             "caught": 0.994,
-            "covered_90": 0.831
+            "fully_hidden": 0.826,
+            "covered_90": 0.831,
+            "missed": 137,
+            "exposed_chars": 2115
           },
           "PASSWORD": {
             "items": 252,
             "caught": 0.488,
-            "covered_90": 0.262
+            "fully_hidden": 0.242,
+            "covered_90": 0.262,
+            "missed": 191,
+            "exposed_chars": 1835
           },
           "PERSON": {
             "items": 634,
             "caught": 0.877,
-            "covered_90": 0.874
+            "fully_hidden": 0.874,
+            "covered_90": 0.874,
+            "missed": 80,
+            "exposed_chars": 614
           },
           "PHONE": {
             "items": 157,
             "caught": 0.943,
-            "covered_90": 0.936
+            "fully_hidden": 0.936,
+            "covered_90": 0.936,
+            "missed": 10,
+            "exposed_chars": 99
           },
           "SSN": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 605,
             "caught": 0.435,
-            "covered_90": 0.314
+            "fully_hidden": 0.307,
+            "covered_90": 0.314,
+            "missed": 419,
+            "exposed_chars": 4263
           }
         }
       },
       "Presidio + scrubpii plug-in": {
         "items": 3723,
-        "covered_90": 0.976,
+        "fully_hidden": 0.976,
         "char_precision": 0.799,
-        "strict_f1_90": 0.879,
-        "caught": 0.984,
+        "strict_f1": 0.878,
+        "covered_90": 0.976,
+        "exposed_chars": 716,
+        "exposed_share": 0.0096,
+        "caught": 0.983,
         "was_personal": 0.781,
         "touch_f1": 0.871,
-        "ms_per_text": 116.7,
+        "ms_per_text": 204.1,
         "by_type": {
           "ADDRESS": {
             "items": 114,
             "caught": 0.965,
-            "covered_90": 0.965
+            "fully_hidden": 0.965,
+            "covered_90": 0.965,
+            "missed": 4,
+            "exposed_chars": 27
           },
           "API_KEY": {
             "items": 533,
-            "caught": 0.991,
-            "covered_90": 0.981
+            "caught": 0.989,
+            "fully_hidden": 0.981,
+            "covered_90": 0.981,
+            "missed": 10,
+            "exposed_chars": 161
           },
           "CREDIT_CARD": {
             "items": 58,
             "caught": 0.983,
-            "covered_90": 0.983
+            "fully_hidden": 0.983,
+            "covered_90": 0.983,
+            "missed": 1,
+            "exposed_chars": 16
           },
           "DATE_OF_BIRTH": {
             "items": 25,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "EMAIL": {
             "items": 447,
             "caught": 0.998,
-            "covered_90": 0.998
+            "fully_hidden": 0.998,
+            "covered_90": 0.998,
+            "missed": 1,
+            "exposed_chars": 23
           },
           "ID_NUMBER": {
             "items": 102,
             "caught": 1.0,
-            "covered_90": 0.971
+            "fully_hidden": 0.971,
+            "covered_90": 0.971,
+            "missed": 3,
+            "exposed_chars": 21
           },
           "IP_ADDRESS": {
             "items": 786,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "PASSWORD": {
             "items": 252,
-            "caught": 0.984,
-            "covered_90": 0.984
+            "caught": 0.98,
+            "fully_hidden": 0.976,
+            "covered_90": 0.98,
+            "missed": 6,
+            "exposed_chars": 57
           },
           "PERSON": {
             "items": 634,
-            "caught": 0.942,
-            "covered_90": 0.921
+            "caught": 0.943,
+            "fully_hidden": 0.921,
+            "covered_90": 0.921,
+            "missed": 50,
+            "exposed_chars": 284
           },
           "PHONE": {
             "items": 157,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "SSN": {
             "items": 10,
             "caught": 1.0,
-            "covered_90": 1.0
+            "fully_hidden": 1.0,
+            "covered_90": 1.0,
+            "missed": 0,
+            "exposed_chars": 0
           },
           "USERNAME": {
             "items": 605,
             "caught": 0.985,
-            "covered_90": 0.975
+            "fully_hidden": 0.974,
+            "covered_90": 0.974,
+            "missed": 16,
+            "exposed_chars": 127
           }
         }
       },
       "spaCy (en_core_web_lg)": {
         "items": 3723,
-        "covered_90": 0.182,
+        "fully_hidden": 0.179,
         "char_precision": 0.826,
-        "strict_f1_90": 0.298,
+        "strict_f1": 0.294,
+        "covered_90": 0.182,
+        "exposed_chars": 67202,
+        "exposed_share": 0.904,
         "caught": 0.19,
         "was_personal": 0.878,
         "touch_f1": 0.313,
-        "ms_per_text": 29.8,
+        "ms_per_text": 38.4,
         "by_type": {
           "ADDRESS": {
             "items": 114,
             "caught": 0.64,
-            "covered_90": 0.412
+            "fully_hidden": 0.395,
+            "covered_90": 0.412,
+            "missed": 69,
+            "exposed_chars": 515
           },
           "API_KEY": {
             "items": 533,
             "caught": 0.015,
-            "covered_90": 0.015
+            "fully_hidden": 0.015,
+            "covered_90": 0.015,
+            "missed": 525,
+            "exposed_chars": 24504
           },
           "CREDIT_CARD": {
             "items": 58,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 58,
+            "exposed_chars": 914
           },
           "DATE_OF_BIRTH": {
             "items": 25,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 25,
+            "exposed_chars": 250
           },
           "EMAIL": {
             "items": 447,
             "caught": 0.016,
-            "covered_90": 0.016
+            "fully_hidden": 0.016,
+            "covered_90": 0.016,
+            "missed": 440,
+            "exposed_chars": 11314
           },
           "ID_NUMBER": {
             "items": 102,
             "caught": 0.01,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 102,
+            "exposed_chars": 1234
           },
           "IP_ADDRESS": {
             "items": 786,
             "caught": 0.006,
-            "covered_90": 0.005
+            "fully_hidden": 0.005,
+            "covered_90": 0.005,
+            "missed": 782,
+            "exposed_chars": 17048
           },
           "PASSWORD": {
             "items": 252,
             "caught": 0.04,
-            "covered_90": 0.04
+            "fully_hidden": 0.036,
+            "covered_90": 0.04,
+            "missed": 243,
+            "exposed_chars": 2799
           },
           "PERSON": {
             "items": 634,
             "caught": 0.845,
-            "covered_90": 0.845
+            "fully_hidden": 0.845,
+            "covered_90": 0.845,
+            "missed": 98,
+            "exposed_chars": 778
           },
           "PHONE": {
             "items": 157,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 157,
+            "exposed_chars": 1877
           },
           "SSN": {
             "items": 10,
             "caught": 0.0,
-            "covered_90": 0.0
+            "fully_hidden": 0.0,
+            "covered_90": 0.0,
+            "missed": 10,
+            "exposed_chars": 110
           },
           "USERNAME": {
             "items": 605,
             "caught": 0.114,
-            "covered_90": 0.107
+            "fully_hidden": 0.094,
+            "covered_90": 0.107,
+            "missed": 548,
+            "exposed_chars": 5859
           }
         }
       }
