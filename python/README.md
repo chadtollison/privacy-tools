@@ -215,6 +215,32 @@ scrubpii --audit --audit-format md --file letter.txt  # Markdown
 
 The HTTP API has `POST /audit` too.
 
+## Whole files: Word, Excel, PowerPoint and PDF
+
+```bash
+pip install "scrubpii[files]"          # PDF support; Word, Excel and PowerPoint need nothing extra
+scrubpii redact contract.docx          # writes contract.redacted.docx next to it
+scrubpii redact statements/*.pdf deck.pptx -o safe/ --report found.json
+```
+
+```python
+from scrubpii.files import redact_file
+
+rep = redact_file("contract.docx", "contract-safe.docx", mode="label")
+rep.found        # {"PERSON": 4, "EMAIL": 2, "PHONE": 1}
+rep.notes        # anything you should know, e.g. pages it couldn't read
+```
+
+- **Word, Excel and PowerPoint** copies keep their layout and formatting; only the words change. Headers,
+  footers, footnotes, comments, text boxes, speaker notes, charts and tracked deletions are redacted too,
+  and the author names in the file's properties are removed. A name split across differently formatted
+  runs is still found. In Excel, text cells are redacted; numbers stored as numbers are left alone.
+- **PDF** copies are blacked out the strict way: every page is redrawn as an image with black boxes over
+  what was found, so nothing hidden can be copied out from under a box. Form fields and annotations are
+  checked as well. The copy has no selectable text, and a scanned page with no text layer is reported as
+  not checked rather than passed as clean.
+- The report never holds the values themselves. The original file is never changed.
+
 ## Many texts, JSON, CSV and pandas
 
 Each of these batches the work, so it's much faster than a loop:
@@ -327,6 +353,7 @@ scrubpii --find "My SSN is 123-45-6789"
 scrubpii --audit --audit-format md "Call Sarah at 662-634-1142"
 scrubpii --rules my_rules.json --file notes.txt
 scrubpii --file customers.csv --columns name,email -o customers-safe.csv   # also .json, .jsonl, .txt
+scrubpii redact report.docx slides.pptx scan.pdf -o safe/                 # whole files (see above)
 ```
 
 ## Offline use

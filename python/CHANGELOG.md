@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+- Whole files (`scrubpii.files`, `scrubpii redact FILE ...`): writes a redacted copy of Word, Excel and
+  PowerPoint files that keeps their formatting, covering headers, footers, footnotes, comments, text boxes,
+  speaker notes, charts and tracked deletions, and removes author names from the file's properties. Names
+  split across differently formatted runs are still found.
+- PDFs are blacked out by redrawing each page as an image with boxes over what was found, so no hidden text
+  survives under a box. Form fields and annotations are merged in and checked first. Pages with no text
+  layer are reported as not checked. Needs `pip install scrubpii[files]` (pypdfium2 and Pillow).
+- `--report` writes counts by type per file (never the values); `--mode token --key key.json` keeps the key.
+
 ## 0.8.0
 - Recipes (`scrubpii.recipe`): apply the column recipe the privacy-tools Data Map writes (keep, drop, hash,
   mask, generalize, scrub) to CSV, JSON Lines, JSON or Parquet files, or to a pandas or Polars DataFrame
