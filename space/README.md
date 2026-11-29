@@ -6,7 +6,9 @@ colorTo: blue
 sdk: gradio
 app_file: app.py
 pinned: false
-license: mit
+license: other
+license_name: polyform-noncommercial-1.0.0
+license_link: https://github.com/chadtollison/privacy-tools/blob/main/LICENSE
 short_description: Find and redact personal data with one line of Python
 ---
 

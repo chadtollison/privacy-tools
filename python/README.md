@@ -302,4 +302,10 @@ To be sure no network call is attempted, set `HF_HUB_OFFLINE=1`.
 This is a research model. It can miss things or flag things by mistake, so
 please don't rely on it alone for compliance work.
 
-MIT licensed. Made by Michael Chad Tollison.
+## License
+
+Free for personal, research, educational and other noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](https://github.com/chadtollison/privacy-tools/blob/main/LICENSE).
+Commercial licenses are available from the author, Michael Chad Tollison
+([@chadtollison](https://github.com/chadtollison)). Versions released before this change
+(scrubpii 0.7.2 and earlier, chad-pii 0.3.0 and earlier) stay under the MIT license they shipped with.

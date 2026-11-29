@@ -1,6 +1,8 @@
 ---
 language: [en, es]
-license: apache-2.0
+license: other
+license_name: polyform-noncommercial-1.0.0
+license_link: https://github.com/chadtollison/privacy-tools/blob/main/LICENSE
 library_name: transformers
 pipeline_tag: token-classification
 tags: [pii, redaction, privacy, ner, distilbert]
@@ -53,3 +55,12 @@ Code: [training/train_v3.py](https://github.com/chadtollison/privacy-tools/blob/
 Trained mostly on short texts: read long documents in short windows (the package does this). Synthetic-looking
 training data means real-world recall will be lower than these benchmarks; always review redactions for
 high-stakes use.
+
+## License
+
+Free for personal, research, educational and other noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](https://github.com/chadtollison/privacy-tools/blob/main/LICENSE).
+Commercial licenses are available from the author, Michael Chad Tollison
+([@chadtollison](https://github.com/chadtollison)). Model files published before this change stay under the Apache 2.0 license they were released with.
+
+Built on [distilbert-base-cased](https://huggingface.co/distilbert/distilbert-base-cased) (Apache 2.0, Hugging Face). The training data above keeps its own license, and CC BY 4.0 data is credited to its authors as listed.
