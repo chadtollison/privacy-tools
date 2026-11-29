@@ -180,6 +180,30 @@ async function main() {
   expect(cloudCalls === 1 && !(await page.$eval('#send', (b) => b.disabled)), `cloud review: one request after the second press, page usable again (${cloudCalls})`);
   noErrors('cloud review');
 
+  // The recheck's race: start a replay while the detector is still downloading, switch
+  // to Claude mid-turn, then the download fails. Nothing may reach Anthropic.
+  {
+    const slow = await browser.newContext();
+    let raceCalls = 0;
+    await slow.route(/api\.anthropic\.com/, (r) => { raceCalls++; r.abort(); });
+    // The detector's download (library and model files) hangs for a while, then fails.
+    await slow.route(/\/models\/|cdn\.jsdelivr\.net\/npm\/@huggingface/, async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); r.abort(); });
+    const rp = await slow.newPage();
+    const raceErrors = [];
+    rp.on('pageerror', (e) => raceErrors.push(e.message));
+    await rp.goto(BASE + 'ai-chat/');
+    await rp.waitForSelector('#send:not([disabled])');
+    await rp.click('#send');                                             // replay, detector still loading
+    await rp.evaluate(() => { document.querySelector('[data-brain="claude"]').click(); const k = document.querySelector('#api-key'); k.value = 'sk-ant-test-not-a-real-key'; k.dispatchEvent(new Event('input')); });
+    await rp.waitForSelector('.status.error', { timeout: 30000 });
+    const t0 = Date.now(); while (Date.now() - t0 < 20000 && !(await rp.$eval('#stop', (b) => b.hidden))) await rp.waitForTimeout(250);
+    await rp.waitForTimeout(500);
+    const still = await rp.$eval('[data-brain="replay"]', (b) => b.getAttribute('aria-pressed'));
+    expect(raceCalls === 0 && still === 'true', `race: switching to Claude mid-turn while the detector fails sends nothing (${raceCalls} calls, replay kept: ${still})`);
+    expect(!raceErrors.length, `race: no page errors ${raceErrors.join(' | ')}`);
+    await slow.close();
+  }
+
   await visit('fake-data/related/?drill=merged-ids');
   await until(() => /replaced across/.test(document.querySelector('#timing').textContent), 60000);
   await page.waitForTimeout(500);
