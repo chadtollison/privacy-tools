@@ -46,7 +46,7 @@ jobs:
           if [ ! -f benchmarks/gate-baseline.json ]; then
             python training/gate.py --new benchmarks/gate.json --write /tmp/gate-baseline.json
             echo "::warning::No benchmarks/gate-baseline.json yet. Commit this run's baseline (printed below) to turn the gate on."
-            cat /tmp/gate-baseline.json
+            python -c "import json; print('BASELINE ' + json.dumps(json.load(open('/tmp/gate-baseline.json')), separators=(',', ':'), sort_keys=True))"
             exit 0
           fi
           python training/gate.py --new benchmarks/gate.json --baseline benchmarks/gate-baseline.json --summary "$GITHUB_STEP_SUMMARY"
