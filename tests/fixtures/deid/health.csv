@@ -1,0 +1,4 @@
+patient,dob,zip,age,visit_date,notes
+Maria Lopez,1984-03-12,02139,40,2024-01-05,"SSN 536-22-8170; seen 01/05/2024, next March 3, 2024"
+Maria Lopez,1984-03-12,02139,40,2024-02-04,follow-up
+Tom Baker,1931-07-01,03601,93,2024-01-20,"ZIP 03601, aged 93, SSN ending in 2468"

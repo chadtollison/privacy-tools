@@ -5,7 +5,7 @@
   <!-- What this page may talk to. Your files and passphrase never leave the tab: the only other hosts are the model's code, the PDF reader's code and page-view counting. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="De-identify a Word, Excel, PowerPoint, PDF, CSV or text file in your browser: every name, email and ID becomes a consistent stand-in, and an encrypted key can put them back later.">
+  <meta name="description" content="De-identify a file or a whole folder in your browser: every name, email, SSN and ID becomes a consistent stand-in, with a health-data mode for dates, ZIP codes and ages, a review step, a re-identification check, and an encrypted key that puts the values back later.">
   <meta name="theme-color" content="#090d12">
   <title>De-Identifier | Pseudonymize a file, keep a locked key</title>
   <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/de-identify/">
@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="../styles.css?v=pt3">
   <link rel="stylesheet" href="../redact.css?v=pt3">
   <link rel="stylesheet" href="../tools.css?v=pt3">
-  <link rel="stylesheet" href="deid.css?v=d1">
+  <link rel="stylesheet" href="deid.css?v=d2">
 </head>
 <body data-tone="mint">
   <div id="scroll-progress"></div>
@@ -38,12 +38,12 @@
       <div>
         <p class="kicker">TOOL 07 · FILES · REVERSIBLE</p>
         <h1>Share the data<em>.</em><br>Keep the key<em>.</em></h1>
-        <p class="lead">Drop a Word, Excel, PowerPoint, PDF, CSV or text file. Every name, email, phone number and ID becomes a stand-in, and the same value gets the same stand-in everywhere, so the copy still works for analysis. You also get a key, locked with your passphrase, that puts the real values back with one click.</p>
+        <p class="lead">Drop a Word, Excel, PowerPoint, PDF, CSV or text file, or a whole folder. Every name, email, phone number, Social Security number and ID becomes a stand-in, and the same value gets the same stand-in in every file, so the copies still work for analysis. Review what gets replaced, check who could still be picked out, and keep a key, locked with your passphrase, that puts the real values back.</p>
         <div class="hero-actions">
           <a class="try-btn" href="#deid">De-identify a file</a>
           <a class="ghost-btn" href="#reid">I have a key ↓</a>
         </div>
-        <ul class="promise"><li>Files never leave your device</li><li>Key locked with AES-256</li><li>Round trip checked before download</li></ul>
+        <ul class="promise"><li>Files never leave your device</li><li>Health-data mode for dates, ZIPs and ages</li><li>Key locked with AES-256</li><li>Round trip checked before download</li></ul>
       </div>
       <div class="art reactive" data-glow aria-hidden="true">
         <div class="bar3"><i></i><i></i><i></i></div>
@@ -60,20 +60,22 @@
     </section>
 
     <section class="bench-area" id="deid">
-      <div class="section-title"><b>01</b><h2>De-identify a file</h2></div>
+      <div class="section-title"><b>01</b><h2>De-identify a file or a folder</h2></div>
       <p class="sub">Word, Excel and PowerPoint copies keep their layout: only the words change, in headers, footers, comments and speaker notes too. A PDF's text comes back as a .txt file. Everything runs in this tab.</p>
       <div id="status" class="status" role="status" aria-live="polite">
         <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
       </div>
       <label class="drop" id="drop" for="file-in">
-        <strong>Drop a file here, or click to choose</strong>
-        .docx, .xlsx, .pptx, .pdf, .csv, .tsv, .json, .txt, .md, .log
-        <input id="file-in" type="file" accept=".docx,.docm,.xlsx,.xlsm,.pptx,.pptm,.pdf,.csv,.tsv,.json,.jsonl,.txt,.md,.log,.xml,.html,.yaml,.yml" hidden>
+        <strong>Drop files or a folder here, or click to choose</strong>
+        .docx, .xlsx, .pptx, .pdf, .csv, .tsv, .json, .txt, .md, .log · <button type="button" id="folder-btn" class="link-btn">choose a folder</button> (one key for every file)
+        <input id="file-in" type="file" multiple accept=".docx,.docm,.xlsx,.xlsm,.pptx,.pptm,.pdf,.csv,.tsv,.json,.jsonl,.txt,.md,.log,.xml,.html,.yaml,.yml" hidden>
+        <input id="folder-in" type="file" webkitdirectory multiple hidden>
       </label>
       <div class="samples deid-samples"><span>Or try a sample (everyone in it is made up):</span>
         <button type="button" data-sample="csv">Clinic visits (CSV)</button>
         <button type="button" data-sample="docx">Referral letter (Word)</button>
         <button type="button" data-sample="txt">Support notes (text)</button>
+        <button type="button" data-sample="folder">Clinic folder (3 files, one key)</button>
       </div>
       <div class="engine"><span>Find with</span>
         <div class="toggle" role="group" aria-label="Detection">
@@ -86,11 +88,23 @@
             <button type="button" data-style="realistic" aria-pressed="false" title="Fake values in the same format, from a random seed made for this file">Realistic (same format)</button>
           </div>
         </div>
+        <div class="modes-row" role="group" aria-label="Kind of data"><span>Data</span>
+          <div class="toggle">
+            <button type="button" data-health="off" aria-pressed="true">Standard</button>
+            <button type="button" data-health="on" aria-pressed="false" title="HIPAA Safe Harbor's rules for dates, ZIP codes and ages">Health data (HIPAA)</button>
+          </div>
+        </div>
+        <div class="modes-row" id="dates-row" role="group" aria-label="Dates" hidden><span>Dates</span>
+          <div class="toggle">
+            <button type="button" data-dates="shift" aria-pressed="true" title="Each person's dates move by one random number of days; the key moves them back">Shift per person (keeps intervals)</button>
+            <button type="button" data-dates="year" aria-pressed="false" title="Only the year is kept, as Safe Harbor asks; one-way">Year only (Safe Harbor)</button>
+          </div>
+        </div>
       </div>
       <div id="rules-slot"></div>
 
       <div id="result" class="deid-result" hidden>
-        <div class="file-line"><span id="file-name" class="chip"></span><span id="file-note" class="muted"></span></div>
+        <div class="file-line"><span id="file-name" class="chip"></span><span id="file-note" class="muted"></span><select id="file-pick" class="file-pick" aria-label="File to preview" hidden></select></div>
         <div class="statline">
           <div><strong id="s-items">0</strong><span>items replaced</span></div>
           <div><strong id="s-values">0</strong><span>different values</span></div>
@@ -106,11 +120,17 @@
             <div class="pane-foot"><span id="preview-note">&nbsp;</span></div>
           </div>
           <div class="pane">
-            <div class="pane-head"><span class="pane-label">What the key holds</span><label class="only-changed"><input type="checkbox" id="show-real"> Show real values</label></div>
-            <div class="deid-map-wrap"><table class="deid-map"><thead><tr><th>Stand-in</th><th>Real value</th><th>Kind</th></tr></thead><tbody id="map"></tbody></table></div>
-            <div class="pane-foot"><span>Spot something the detector missed? Add a rule below the toggles, and it runs again.</span></div>
+            <div class="pane-head"><span class="pane-label">Review what gets replaced</span><label class="only-changed"><input type="checkbox" id="show-real" checked> Show real values</label></div>
+            <div class="deid-map-wrap"><table class="deid-map"><thead><tr><th title="Untick to keep a value as it is">Replace</th><th>Real value</th><th>Kind</th><th class="num">Times</th><th>Stand-in</th></tr></thead><tbody id="map"></tbody></table></div>
+            <div class="add-row">
+              <input id="add-value" type="text" spellcheck="false" placeholder="Something it missed, exactly as written" aria-label="A value to replace">
+              <select id="add-type" aria-label="Kind"><option value="PERSON">Person</option><option value="ID_NUMBER">ID number</option><option value="SSN">SSN</option><option value="ADDRESS">Address</option><option value="ORGANIZATION">Organization</option><option value="LOCATION">Place</option><option value="EMAIL">Email</option><option value="PHONE">Phone</option><option value="DATE">Date</option><option value="OTHER">Other</option></select>
+              <button type="button" id="add-go" class="ghost-btn small">Add</button>
+            </div>
+            <div class="pane-foot"><span id="review-count"></span> <span id="add-hint" aria-live="polite"></span></div>
           </div>
         </div>
+        <div id="risk" class="deid-risk" hidden></div>
 
         <div class="lockbox">
           <h3>Lock the key</h3>
@@ -156,8 +176,8 @@
         </article>
         <article class="way reactive" data-glow>
           <small>HIPAA</small>
-          <h3>A detector can't certify it</h3>
-          <p>Safe Harbor de-identification needs all 18 identifiers gone (most dates and ZIP digits included) and no known way to re-identify. A re-identification code is allowed only if it isn't derived from the person's data and the key isn't shared. Tokens here are numbered in order, not computed from the values (realistic stand-ins are, with a random seed per file), so treat the output as protected health information unless an expert determination says otherwise.</p>
+          <h3>Health mode helps; it can't certify</h3>
+          <p>Safe Harbor needs all 18 identifiers gone and no actual knowledge that what's left could identify someone. Health mode does its date, ZIP and age rules (year only, first 3 ZIP digits with the 17 small areas set to 000, 90+), and the detector finds names, contacts, SSNs and IDs. But free text can hold identifiers no detector knows, and shifted dates keep a month and day, which Safe Harbor doesn't allow. A re-identification code is allowed only if it isn't derived from the person's data and isn't shared: tokens here are numbered in order, but realistic stand-ins and date shifts come from a secret in the key. Treat the output as protected health information unless an expert determination says otherwise.</p>
         </article>
         <article class="way reactive" data-glow>
           <small>CHECK THE PREVIEW</small>
@@ -169,7 +189,7 @@
 
     <section id="code">
       <div class="section-title"><b>04</b><h2>On the command line</h2></div>
-      <p class="sub">The <a href="../scrubpii/" style="color:var(--tone)">scrubpii</a> package does the same, with the same key format: a key made on this page opens with <code>scrubpii reidentify</code>, and the other way round. New in scrubpii 0.10.0.</p>
+      <p class="sub">The <a href="../scrubpii/" style="color:var(--tone)">scrubpii</a> package does the same, with the same key format: a key made on this page opens with <code>scrubpii reidentify</code>, and the other way round, folders and shifted dates included (scrubpii 0.11.0).</p>
       <div class="ways">
         <article class="way reactive" data-glow>
           <small>DE-IDENTIFY</small>
@@ -177,7 +197,8 @@
           <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install "scrubpii[key,files]"
 scrubpii deidentify visits.csv --new-passphrase
 # visits.deidentified.csv + visits.key.json
-scrubpii deidentify letter.docx --style realistic</code></pre></div>
+scrubpii deidentify clinic/ --health --new-passphrase
+# clinic.deidentified/ + clinic.key.json (one key)</code></pre></div>
         </article>
         <article class="way reactive" data-glow>
           <small>RE-IDENTIFY</small>
@@ -202,7 +223,7 @@ reidentify_file(rep.output, rep.key_path, pw)</code></pre></div>
 
   <footer><span>Michael Chad Tollison</span><span>Free privacy tools · <a href="https://github.com/chadtollison/privacy-tools/blob/main/LICENSE">PolyForm Noncommercial</a></span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
   <script src="../site.js?v=pt3" defer></script>
-  <script type="module" src="app.js?v=d1"></script>
+  <script type="module" src="app.js?v=d2"></script>
   <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
