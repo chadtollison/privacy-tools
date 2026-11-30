@@ -1,6 +1,17 @@
 # Changelog
 
 ## 0.11.0
+- One detector everywhere: the rules alone (`fast=True`, `--fast`, log filters, scans) now find names (a known
+  first name and surname, or after "Name:", "Dear", "Mr"/"Ms"/"Dr", "patient", "my name is"; also
+  "Johnson, Sarah"), street addresses (US, Spanish, French, German, Italian, PO boxes, "City, ST 12345",
+  "Address: ..."), personal dates (birth, admission, discharge, death, visit) in five languages, masked SSNs,
+  "SSN ending in 1234", ITINs, labeled IDs (MRN, account and routing numbers, passport, driver's license,
+  member and policy IDs), VINs (check digit) and UK National Insurance numbers. The browser tools run the same
+  rules, checked by one shared fixture (`tests/fixtures/rules.json`) and a cross-tool test.
+- `ENTITY_TYPES` lists the 20 kinds of personal data scrubpii finds, the same list as the browser tools.
+- A name the model finds in part keeps its surname or first name ("Sarah" before a line starting "Email:").
+- `find(..., recall=True)` for de-identification: model finds count from 25% instead of 50%, and ones at least
+  50% sure are kept even when a format check fails.
 - De-identify a whole folder with one key (`scrubpii deidentify FOLDER`, `deidentify_batch`): the same value
   gets the same stand-in in every file. Writes `FOLDER.deidentified/` (same layout) and `FOLDER.key.json`.
   `scrubpii reidentify` takes the folder, or the .zip the De-Identifier page gives for a folder.
