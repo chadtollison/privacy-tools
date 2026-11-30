@@ -15,7 +15,7 @@
   scrubpii proxy --upstream https://api.openai.com -> privacy proxy for LLM APIs (see scrubpii.proxy)
   scrubpii scan ./data s3://bucket --report r.html -> where personal data lives (see scrubpii.scan)
   scrubpii recipe run recipe.json data.csv -o safe.csv -> a Data Map recipe (see scrubpii.recipe)
-  scrubpii --fast "..."                           -> rules only, no model (fast; no names)
+  scrubpii --fast "..."                           -> rules only, no model (fast; finds names and addresses in common forms)
 """
 import argparse
 import json
@@ -76,7 +76,7 @@ def main(argv=None):
     ap.add_argument("--columns", help="CSV columns / JSON fields to redact, comma separated (default: all)")
     ap.add_argument("--mode", choices=MODES, default="label", help="how to replace what it finds (default: label)")
     ap.add_argument("--min-score", type=float, default=0.5, help="model confidence needed (default: 0.5)")
-    ap.add_argument("--fast", action="store_true", help="rules only, no model: very fast, but names and addresses are not found")
+    ap.add_argument("--fast", action="store_true", help="rules only, no model: very fast; names and addresses only in common forms")
     ap.add_argument("--find", action="store_true", help="print what it found as JSON instead of redacting")
     ap.add_argument("--audit", action="store_true", help="print a report: redacted text and why each item was flagged")
     ap.add_argument("--audit-format", choices=("json", "md"), default="json", help="audit report format (default: json)")

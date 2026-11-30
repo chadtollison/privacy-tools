@@ -6,10 +6,11 @@
     logging.info("signup from %s, card %s", "jo@acme.com", "4111 1111 1111 1111")
     # INFO:root:signup from [EMAIL], card [CREDIT_CARD]
 
-By default only the rules run (fast=True): emails, phones, SSNs, cards (Luhn),
-IBANs (checksum), IPs, API keys and your own rules, in microseconds per line.
-fast=False also runs the model, which finds names and addresses too but adds
-a few milliseconds per line. Exception tracebacks are scrubbed as well.
+By default only the rules run (fast=True): names and street addresses in common
+forms, emails, phones, SSNs, cards (Luhn), IBANs (checksum), IDs, IPs, personal
+dates, API keys and your own rules, in microseconds per line. fast=False also
+runs the model, which finds more names and addresses but adds a few
+milliseconds per line. Exception tracebacks are scrubbed as well.
 """
 from __future__ import annotations
 

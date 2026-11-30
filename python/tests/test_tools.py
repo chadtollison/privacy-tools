@@ -289,7 +289,7 @@ def _fake_find(names):
         ents = [e for e in cp.find(text, fast=True)]
         for n in names:
             i = text.find(n)
-            if i >= 0:
+            if i >= 0 and not any(e.start < i + len(n) and e.end > i for e in ents):   # the rules may find it already
                 ents.append(cp.Entity("PERSON", n, i, i + len(n), 1.0))
         return sorted(ents, key=lambda e: e.start)
     return px, find

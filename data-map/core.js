@@ -154,7 +154,7 @@ export function classify(p) {
     say(`${p.anyContains} of ${n} distinct values checked contain personal data (${types.slice(0, 4).map(typeName).join(', ')})`);
     return done('text', null, containsShare >= 0.3 ? 'high' : 'medium', { types });
   }
-  // 3. The name says so (names and addresses need the AI model to be seen in values).
+  // 3. The name says so (the rules see only names and addresses written in common forms).
   if (nameType) {
     say(`The column name suggests ${a(typeName(nameType))}`);
     if (topType) say(`${topCount} of ${n} distinct values checked look like ${a(typeName(topType))}`);

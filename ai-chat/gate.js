@@ -3,7 +3,7 @@
 import { TOKEN_LIKE } from '../engine.js?v=pt4';
 
 // A cloud AI only gets a message once the full detector (model + rules) is ready.
-// Without it only the rules run, and names and addresses would go out as written.
+// Without it only the rules run, and names and addresses they don't recognize would go out as written.
 export const cloudAllowed = (brain, detector) => brain !== 'claude' || detector === 'ready';
 
 // The check right before a cloud request is made. The turn must have been prepared for

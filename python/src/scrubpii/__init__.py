@@ -28,8 +28,14 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 __all__ = ["Entity", "find", "find_many", "redact", "redact_many", "tokenize", "restore", "fake_for", "MODEL_ID",
            "redact_json", "redact_csv", "redact_dataframe", "Guard",
            "add_rule", "add_words", "allow", "teach", "understand", "clear_rules", "load_rules", "rules", "audit", "audit_markdown",
-           "ScrubFilter", "scrub_logs"]
+           "ScrubFilter", "scrub_logs", "ENTITY_TYPES"]
 __version__ = "0.11.0"
+
+# Every kind of personal data scrubpii finds, the same list as the browser tools
+# (engine.js ENTITY_TYPES). The rules alone (fast=True) find all of them.
+ENTITY_TYPES = ("PERSON", "EMAIL", "PHONE", "ADDRESS", "SSN", "DATE_OF_BIRTH", "DATE", "CREDIT_CARD", "IBAN", "ACCOUNT",
+                "ID_NUMBER", "PASSPORT", "DRIVER_LICENSE", "IP_ADDRESS", "MAC_ADDRESS", "USERNAME", "PASSWORD", "API_KEY",
+                "PRIVATE_KEY", "PROFILE_URL")
 
 # The model to use: a Hugging Face repo or a local folder. SCRUBPII_MODEL overrides it.
 MODEL_ID = os.environ.get("SCRUBPII_MODEL") or "ChadTollison/pii-distilbert-v5"
@@ -98,7 +104,7 @@ MAC_RE = re.compile(r"(?<![\w:-])[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}(?!\w|[:
 CARD_RE = re.compile(r"\b[2-6]\d{3}(?:[ -]?\d){9,15}\b")
 SSN_RE = re.compile(r"(?<![\w.])\d{3}([-. ])\d{2}\1\d{4}(?!\w|\.\d)")
 SSN_BARE_RE = re.compile(r"(?i)(?:ssn|social security(?: number| no\.?)?)\W{0,12}(\d{9})\b")
-DOB_RE = re.compile(r"(?i)\b(?:born(?: on)?|d\.?o\.?b\.?|date of birth|birth ?date|birthday|fecha de nacimiento|nacid[oa] el)\W{0,4}(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,? \d{4}|\d{1,2} de [a-záéíóú]+ de \d{4})")
+from ._people import DOB_RE, CHECKS as _PEOPLE_CHECKS, NAME_CHECKS as _NAME_CHECKS, grow_names as _grow_names  # noqa: E402
 IPV6_RE = re.compile(r"(?<![\w:])(?=[0-9A-Fa-f:]*:[0-9A-Fa-f]*:)[0-9A-Fa-f:]{2,39}(?![\w:])")
 
 
@@ -516,11 +522,13 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
               ("PROFILE_URL", PROFILE_RE, lambda s: not re.search(r"(?i)/(?:home|login|share|intent|search|explore|hashtag)/?$", s),
                "a social media profile link"),
               ("DATE_OF_BIRTH", DOB_RE, lambda s: True, "a date right after 'born' or 'DOB'"),
+              *_PEOPLE_CHECKS,
               ("ID_NUMBER", NPI_RE, npi_ok, "NPI (provider number) with a valid check digit"),
               ("ID_NUMBER", MBI_RE, lambda s: True, "Medicare Beneficiary Identifier format"),
               ("ID_NUMBER", DEA_RE, dea_ok, "DEA registration number with a valid check digit"),
               ("USERNAME", USER_KV_RE, lambda s: s.lower() not in _NOT_USERS, "a value after 'user='"),
-              ("PERSON", NAME_KV_RE, lambda s: s not in ("Null", "None", "Unknown", "Test", "Default"), "a value after 'name='")]
+              ("PERSON", NAME_KV_RE, lambda s: s not in ("Null", "None", "Unknown", "Test", "Default"), "a value after 'name='"),
+              *_NAME_CHECKS]
     soft = (USER_KV_RE, NAME_KV_RE)          # key hints never override what the model or a stronger rule found
     exact = (URL_PASS_RE,)                   # only the password, not the whole link the model may have marked
     # Overlap lookups through buckets, so long texts with thousands of finds stay linear.
@@ -546,12 +554,42 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
 
     for e in ents:
         index(e)
-    for typ, rx, ok, why in checks:
+    for check in checks:
+        typ, rx, ok, why = check[:4]
+        mode = check[4] if len(check) > 4 else None     # the newer rules (scrubpii._people) take (value, match)
         for m in rx.finditer(text):
-            g = 1 if rx in (SSN_BARE_RE, DOB_RE, NPI_RE) else 0
+            g = 1 if rx in (SSN_BARE_RE, NPI_RE) else 0
             if "v" in rx.groupindex:
                 g = "v" if m.group("v") is not None else "v2"
             ms, me = m.start(g), m.end(g)
+            if mode is not None:
+                r = ok(m.group(g), m)
+                if not r:
+                    continue
+                if isinstance(r, str):          # the value, trimmed at its end
+                    me = ms + len(r)
+                t = typ(m) if callable(typ) else typ
+                hits = overlapping(ms, me)
+                if not hits:
+                    add(Entity(t, text[ms:me], ms, me, 1.0, why, "rule"))
+                    continue
+                if mode == "soft":
+                    continue
+                for e in hits:
+                    if mode == "same":          # grows an address the model found in part, never relabels another find
+                        if e.type == "ADDRESS" and e.source == "model":
+                            e.start, e.end, e.rule, e.score, e.source = min(e.start, ms), max(e.end, me), why, 1.0, "model+rule"
+                            e.text = text[e.start:e.end]
+                            index(e)
+                        continue
+                    if e.source in ("rule", "custom"):
+                        continue
+                    e.type, e.rule, e.score = t, why, 1.0
+                    e.source = "model+rule" if e.source == "model" else e.source
+                    e.start, e.end = min(e.start, ms), max(e.end, me)
+                    e.text = text[e.start:e.end]
+                    index(e)
+                continue
             if ok == "context":
                 if not phone_context(text, ms):
                     continue
@@ -587,6 +625,7 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
                     e.start, e.end = min(e.start, ms), max(e.end, me)
                 e.text = text[e.start:e.end]
                 index(e)
+    _grow_names(text, ents, index)
     # Names the model missed but the text gives away: "Sarah Johnson" next to
     # sarah.johnson@..., and every other mention of a name already found.
     def add_name(a: int, b: int, why: str) -> None:
@@ -667,7 +706,8 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
                                     and (len(e.text) <= 3 or re.fullmatch(r"(?i)Q[1-4]|[A-Z]?\d{1,3}[A-Z]?", e.text)))]
 
 
-def find(text: str, min_score: float = 0.5, model: str = MODEL_ID, fast: bool = False) -> List[Entity]:
+def find(text: str, min_score: Optional[float] = None, model: str = MODEL_ID, fast: bool = False,
+         recall: bool = False) -> List[Entity]:
     """Return the personal data found in `text`, in order.
 
     Items the rules found or confirmed are always returned. Others need a model
@@ -675,16 +715,26 @@ def find(text: str, min_score: float = 0.5, model: str = MODEL_ID, fast: bool = 
     (Luhn for cards, checksum for IBANs, format for SSNs...) unless the model
     is at least 95% sure.
 
-    fast=True skips the model and runs only the rules (emails, phones, SSNs,
-    cards, IBANs, IPs, API keys, your own rules). It takes microseconds, which
-    suits log lines and big scans, but it does not find names or addresses.
+    fast=True skips the model and runs only the rules. It takes microseconds,
+    which suits log lines and big scans, and still finds every type in
+    ENTITY_TYPES: names (a known first name and surname, or after "Name:",
+    "Dear", "Mr", "patient"), street addresses, personal dates, SSNs in any
+    form, labeled IDs, emails, phones, cards, IBANs, IPs, keys and your own
+    rules. The model finds more names and addresses, in more kinds of text.
+
+    recall=True is for de-identification, where a miss costs more than an extra
+    redaction: min_score defaults to 0.25 instead of 0.5, and a model find at
+    least 50% sure is kept even when it fails its format check.
     """
     if not text.strip():
         return []
-    return _finish(text, [] if fast else _model_entities(text, model), min_score)
+    if min_score is None:
+        min_score = 0.25 if recall else 0.5
+    return _finish(text, [] if fast else _model_entities(text, model), min_score, sure=0.5 if recall else SURE)
 
 
-def _finish(text: str, ents: List[Entity], min_score: float, dropped: Optional[List[Entity]] = None) -> List[Entity]:
+def _finish(text: str, ents: List[Entity], min_score: float, dropped: Optional[List[Entity]] = None,
+            sure: float = SURE) -> List[Entity]:
     _grow(ents, text)
     ents = _rules(ents + _custom_entities(text), text)
     # A failed check (Luhn, SSN format ...) drops an item unless the model is
@@ -701,13 +751,13 @@ def _finish(text: str, ents: List[Entity], min_score: float, dropped: Optional[L
             e.reason = f"model found it, rule confirmed: {e.rule}"
         elif e.score < min_score:
             e.reason = f"model only {pct} sure, below min_score {min_score:g}"
-        elif not _valid(e) and e.score < SURE:
+        elif not _valid(e) and e.score < sure:
             e.reason = f"model {pct} sure but it fails the {check}"
         elif not _valid(e):
             e.reason = f"model {pct} sure, kept although it fails the {check} (hiding beats leaking)"
         else:
             e.reason = f"model {pct} sure" + (f", passes the {check}" if check else "")
-        keep = e.rule or (e.score >= min_score and (e.score >= SURE or _valid(e)))
+        keep = e.rule or (e.score >= min_score and (e.score >= sure or _valid(e)))
         if keep and _allowed and _is_allowed(e):
             keep, e.reason = False, "on your allow list"
         (kept if keep else dropped if dropped is not None else []).append(e)

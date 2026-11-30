@@ -8,6 +8,7 @@ const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const TF_MODELS = new URL('models/', import.meta.url).href;
 let Tensor;
 import { parseRule, ruleSpans, isAllowed } from './english-rules.js?v=pt3';
+import { FIRST_NAMES, LAST_NAMES, COMMON_WORDS } from './names.js?v=pt5';
 
 const MODEL_ID = 'pii-distilbert-v5';
 // The model learned on short texts and finds much more in long ones when it
@@ -87,7 +88,98 @@ function ipv6Ok(v) {
   return halves.length === 2 ? n <= 7 : n === 8;
 }
 const ssnOk = (v) => { const m = /^(\d{3})[-. ]?(\d{2})[-. ]?(\d{4})$/.exec(v.trim()); return !!m && m[1] !== '000' && m[1] !== '666' && m[1][0] !== '9' && m[2] !== '00' && m[3] !== '0000'; };
-const DOB_RE = /\b(?:born(?: on)?|d\.?o\.?b\.?|date of birth|birth ?date|birthday|fecha de nacimiento|nacid[oa] el)\W{0,4}(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,? \d{4}|\d{1,2} de [a-záéíóú]+ de \d{4})/gi;
+// ---------- names, addresses, personal dates and labeled IDs, found by rules ----------
+// These run in every mode, so rules-only tools (Paste Guard, Log Scrubber, scans)
+// find the same kinds of personal data as the model does. scrubpii/__init__.py
+// carries the same patterns; tests/fixtures/rules.json keeps the two in step.
+const UPC = 'A-ZÀ-ÖØ-Þ', LOC_ = 'a-zß-öø-ÿ', LETTER = `A-Za-zÀ-ÖØ-öø-ÿ`;
+const NW = `[${UPC}](?:['’][${UPC}])?[${LOC_}]+(?:[${UPC}][${LOC_}]+)?(?:['’-](?!s(?![${LETTER}]))[${UPC}]?[${LOC_}]+)*`;   // one capitalized name word
+const PARTICLE = '(?:(?:van|von|de|del|della|di|da|du|der|den|la|le|bin|ibn|al)\\s+)';
+const FULL = `${NW}(?:[ \\t]+${PARTICLE}?${NW}){0,2}`;
+// Case-insensitive cue words, written out so the same pattern works in Python and JavaScript.
+const ci = (s) => s.replace(/[a-zà-ÿ]/g, (c) => (c.toUpperCase() !== c ? `[${c}${c.toUpperCase()}]` : c));
+const cues = (list) => list.map(ci).join('|');
+const STRONG_CUES = ['my name is', "my name's", 'name is', 'dear', 'attn', 'attention', 'patient', 'customer', 'client', 'applicant',
+  'employee', 'tenant', 'cardholder', 'card holder', 'account holder', 'policyholder', 'policy holder', 'beneficiary', 'insured',
+  'guarantor', 'spouse', 'emergency contact', 'next of kin', 'signed', 'signature', 'prepared by', 'submitted by', 'reported by',
+  'requested by', 'approved by', 'authorized by', 'referred by', 'witness', 'me llamo', 'mi nombre es', "je m'appelle", 'mon nom est',
+  'ich heiße', 'ich heisse', 'mein name ist', 'mi chiamo', 'il mio nome è', 'estimado', 'estimada', 'cher', 'chère', 'sehr geehrte',
+  'sehr geehrter', 'gentile', 'paciente', 'patiente', 'patient\\(in\\)', 'paziente'];
+const GREETINGS = ['hi', 'hello', 'hey', 'dear', 'thanks', 'thank you', 'regards', 'best', 'cheers', 'sincerely', 'love', 'hola', 'bonjour',
+  'salut', 'hallo', 'ciao', 'gracias', 'merci', 'danke', 'grazie', 'i am', "i'm", 'this is', 'soy', 'sono', 'je suis', 'ich bin', 'ask', 'call', 'tell', 'cc', 'from', 'with', 'contact'];
+const CUE_NAME_RE = new RegExp(`(?<![${LETTER}])(?:${cues(STRONG_CUES)})(?:[ \\t]*[:,-])?[ \\t]+(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\\.?[ \\t]+)?(?<v>${FULL})`, 'g');
+const GREET_NAME_RE = new RegExp(`(?<![${LETTER}])(?:${cues(GREETINGS)})[ \\t]*,?[ \\t]+(?<v>${NW})(?![${LETTER}])`, 'g');
+const TITLE_NAME_RE = new RegExp(`(?<![${LETTER}.])(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|Sr|Sra|Srta|Mme|Mlle|M\\.|Herr|Frau|Sig\\.ra|Sig|Dott\\.ssa|Dott)\\.?[ \\t]+(?<v>${FULL})`, 'g');
+const NAME_LABEL_RE = new RegExp(`(?<![${LETTER}])(?<pre>[${LETTER}]+[ _])?(?:${ci('name')}|${ci('nombre')}|${ci('nom')}|${ci('nome')})[ \\t]*[:=][ \\t]*["']?(?<v>${FULL})`, 'g');
+// Every run of capitalized words, tried from each word: "Sarah Johnson", "María García López".
+const FIRST_LAST_RE = new RegExp(`(?<![${LETTER}0-9'’-])(?=(?<v>${NW}(?:[ \\t]+${PARTICLE}?${NW}){1,2}))`, 'g');
+const LAST_FIRST_RE = new RegExp(`(?<![${LETTER}0-9'’-])(?=(?<v>${NW},[ \\t]+${NW}))`, 'g');
+const NOT_SURNAME = new Set('street st avenue ave road rd lane ln drive dr court ct way place boulevard blvd inc llc ltd corp co company group university college hospital clinic bank foundation institute school center centre church county city state park river lake mountain airport station hotel monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december'.split(' '));
+// "my name is" names any capitalized words; a role word ("Patient", "Dear", "Name:")
+// also starts headings ("Patient Intake Form"), so after one a listed name must appear.
+const SELF_CUE_RE = /^(?:my name(?: is|'s)|name is|me llamo|mi nombre es|je m'appelle|mon nom est|ich hei(?:ß|ss)e|mein name ist|mi chiamo|il mio nome è)/i;
+const hasKnownName = (v) => v.split(/[\s,]+/).some((w) => FIRST_NAMES.has(w) || LAST_NAMES.has(w));
+const isCommon = (w) => COMMON_WORDS.has(w.toLowerCase()) || NOT_SURNAME.has(w.toLowerCase());
+// Keep a found name up to its last real name word: "Sarah Johnson Said" -> "Sarah Johnson".
+function nameValue(v, { needFirst = false, minWords = 1 } = {}) {
+  const words = [...v.matchAll(/\S+/g)];
+  if (needFirst && !FIRST_NAMES.has(words[0][0])) return false;
+  let keep = 0;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i][0];
+    if (/^(?:van|von|de|del|della|di|da|du|der|den|la|le|bin|ibn|al)$/.test(w)) continue;
+    if (i === 0 ? (!FIRST_NAMES.has(w) && !LAST_NAMES.has(w) && isCommon(w)) : (isCommon(w) && !(LAST_NAMES.has(w) && !NOT_SURNAME.has(w.toLowerCase())))) break;
+    keep = i + 1;
+  }
+  if (keep < minWords) return false;
+  const last = words[keep - 1];
+  return v.slice(0, last.index + last[0].length);
+}
+const NOT_NAME_PRE = /^(?:file|company|business|product|host|domain|server|display|user|screen|brand|project|app|table|column|field|team|group|org|organization|event|device|bucket|key|class|function|variable|model|street|city|place|store|shop|site|page|item|plan|package|account|bank|school|hospital|medication|drug|pet|dog|cat|ship|vessel|course|room|building)[ _]$/i;
+// Dates: numbers, or day + month name + year, in English, Spanish, French, German and Italian.
+const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
+  + '|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre'
+  + '|janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre'
+  + '|januar|jänner|februar|märz|maerz|juni|juli|oktober|dezember|gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre';
+const DATE = `(?:\\d{1,2}[/.-]\\d{1,2}[/.-](?:\\d{4}|\\d{2})(?!\\d)|\\d{4}[/.-]\\d{1,2}[/.-]\\d{1,2}(?!\\d)|(?:${MONTHS})\\.?[ \\t]+\\d{1,2}(?:st|nd|rd|th)?,?[ \\t]+\\d{4}|\\d{1,2}(?:st|nd|rd|th|er|º|°)?\\.?[ \\t]+(?:of[ \\t]+|de[ \\t]+)?(?:${MONTHS})\\.?,?[ \\t]+(?:de[ \\t]+)?\\d{4})`;
+const DOB_CUES = 'born(?: on| in)?|d\\.?o\\.?b\\.?|date[ _-]of[ _-]birth|birth[ _-]?date|birthday|bday|b-day|fecha de nacimiento|nacid[oa] el|née? le|date de naissance|geboren(?: am)?|geburtsdatum|geb\\.|data di nascita|nat[oa] il';
+const DATE_CUES = 'admitted(?: on)?|admission(?: date)?|date of admission|discharged(?: on)?|discharge(?: date)?|date of discharge|date of service|visit(?:ed)?(?: on| date)?|seen on|appointment(?: on| date)?|date of death|died(?: on)?|deceased(?: on)?|passed away(?: on)?|date of injury|injured on|surgery(?: on| date)?|procedure(?: on| date)?|operated on|treated on|diagnosed on|diagnosis date|fecha de ingreso|fecha de alta|fallecid[oa] el|décédée? le|aufgenommen am|entlassen am|gestorben am|ricoverat[oa] il|dimess[oa] il|decedut[oa] il';
+const DOB_RE = new RegExp(`\\b(?:${DOB_CUES})(?:[ \\t]+(?:is|was|of))?\\W{0,4}(?<v>${DATE})`, 'gi');
+const PERSONAL_DATE_RE = new RegExp(`\\b(?:${DATE_CUES})(?:[ \\t]+(?:is|was|of))?\\W{0,4}(?<v>${DATE})`, 'gi');
+// SSNs written other ways: partly masked, by their last four digits, or as an ITIN.
+const MASKED_SSN_RE = /(?<![\w*•#-])(?:[Xx*•#]{3}[-. ]?[Xx*•#]{2}[-. ]?\d{4}|\d{3}[-. ]?[Xx*•#]{2}[-. ]?[Xx*•#]{4})(?![\w*•#])/g;
+const SSN_LAST4_RE = /\b(?:ssn|social security(?: number)?|social)(?:[ \t]+(?:number|no\.?|#))?[ \t]+(?:ending(?: in| with)?|ends in|last (?:4|four)(?: digits)?(?: (?:are|is))?)\W{0,3}(?<v>\d{4})\b|\blast (?:4|four)(?: digits)? of (?:my |your |the |his |her |their )?(?:ssn|social(?: security(?: number)?)?)\W{0,6}(?:is[ \t]+)?(?<v2>\d{4})\b/gi;
+const itinOk = (v) => /^9\d{2}[-. ]?(?:5\d|6[0-5]|7\d|8[0-8]|9[0-24-9])[-. ]?\d{4}$/.test(v);
+// IDs written after what they are: "MRN 4471-22", "account no. 00123456", "passport: X1234567".
+const ID_VALUE = '(?<v>(?=[A-Za-z0-9-]*\\d)[A-Za-z0-9](?:[A-Za-z0-9-]{2,22}[A-Za-z0-9]))(?![A-Za-z0-9-])';
+const ABBR_ID_RE = new RegExp(`\\b(?<k>MRN|EIN|ITIN|TIN|VIN|NHS(?: [Nn]umber| [Nn]o\\.?)?|NINO|DLN?|SIN|NIF|NIE|DNI|CURP|RFC|PPSN|BSN|AHV|SVNR|PESEL)\\b\\W{0,6}(?:is[ \\t]+)?${ID_VALUE}`, 'g');
+const WORD_ID_RE = new RegExp(`\\b(?<k>(?:passport|account|acct\\.?|a/c|routing|aba|driver'?s?[ -]licen[cs]e|driving licen[cs]e|codice fiscale|steuer-?id)(?:[ \\t]?(?:number|num|no\\.?|nr\\.?|n[º°o]\\.?|#|id|code|número|numéro|nummer|numero))?|(?:medical record|patient|chart|bank account|checking|savings|policy|member|subscriber|beneficiary|insurance|health plan|medicaid|medicare|loan|mortgage|employee|staff|student|badge|licen[cs]e|permit|tax|taxpayer|national insurance|national id|citizen|voter|vehicle|license plate|serial|pasaporte|passeport|reisepass|passaporto|cuenta|compte|konto|conto)[ \\t]?(?:number|num|no\\.?|nr\\.?|n[º°o]\\.?|#|id|code|número|numéro|nummer|numero))\\W{0,6}(?:is[ \\t]+)?${ID_VALUE}`, 'gi');
+const idType = (k) => (/pass|reisepass/i.test(k) ? 'PASSPORT' : /licen|^DLN?$/i.test(k) ? 'DRIVER_LICENSE' : /acc|acct|a\/c|routing|aba|checking|savings|cuenta|compte|konto|conto/i.test(k) ? 'ACCOUNT' : 'ID_NUMBER');
+const idOk = (v) => !/^(?:19|20)\d{2}$/.test(v) && !/^\d{1,3}$/.test(v);
+const VIN_RE = /\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}\b/g;
+function vinOk(v) {
+  const val = (c) => (/\d/.test(c) ? +c : 'ABCDEFGHJKLMNPRSTUVWXYZ'.indexOf(c) >= 0 ? [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 7, 9, 2, 3, 4, 5, 6, 7, 8, 9]['ABCDEFGHJKLMNPRSTUVWXYZ'.indexOf(c)] : -1);
+  const w = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+  const sum = [...v].reduce((s, c, i) => s + val(c) * w[i], 0) % 11;
+  return (sum === 10 ? 'X' : String(sum)) === v[8];
+}
+const NINO_RE = /\b(?!BG|GB|NK|KN|TN|NT|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z] ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b/g;
+// Street addresses: US style, European style, PO boxes, "City, ST 12345" and "Address: ...".
+const STATES = 'AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|PR|GU|VI';
+const CAPW = `[${UPC}][${LETTER}'’-]*`;
+const CITY = `${CAPW}(?:[ \\t]${CAPW}){0,2}`;
+const SUFFIXES = 'Street|St|Avenue|Ave|Av|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Ter|Circle|Cir|Highway|Hwy|Parkway|Pkwy|Square|Sq|Trail|Trl|Loop|Alley|Plaza|Pike|Crescent|Cres|Expressway|Expy|Freeway|Fwy|Turnpike|Tpke|Causeway';
+const ADDR_UNIT = '(?:,?[ \\t]+(?:Apt|Apartment|Suite|Ste|Unit|Fl|Floor|Rm|Room|Bldg|Building|#)\\.?[ \\t]*#?[ \\t]*[A-Za-z0-9-]{1,6}\\b)?';
+const US_TAIL = `(?:,?[ \\t]+${CITY}(?:,[ \\t]*|[ \\t]+)(?:${STATES})\\b(?:[ \\t]+\\d{5}(?:-\\d{4})?)?)?`;
+const STREET_RE = new RegExp(`\\b(?!(?:19|20)\\d\\d\\b)\\d{1,6}[A-Za-z]?(?:-\\d{1,5})?,?[ \\t]+(?:(?:N|S|E|W|NE|NW|SE|SW|North|South|East|West)\\.?[ \\t]+)?(?:(?:\\d{1,3}(?:st|nd|rd|th)|${CAPW})[ \\t]+){1,4}?(?:${SUFFIXES})\\.?(?![${LETTER}])(?:[ \\t]+(?:N|S|E|W|NE|NW|SE|SW)\\b\\.?)?${ADDR_UNIT}${US_TAIL}`, 'g');
+const EU_TAIL = `(?:,?[ \\t]+\\d{4,5}[ \\t]+${CAPW}(?:[ \\t]${CAPW})?)?`;
+const EU_LINK = `(?:(?:de|del|de la|des|du|di|della|dei|degli|delle|le|la|les|el|los|las|d['’])[ \\t]*)`;
+const EU_STREET_RE = new RegExp(`(?<![${LETTER}])(?:Calle|C/|Avenida|Avda\\.|Paseo|Plaza|Camino|Carrera|Rue|Boulevard|Chemin|Impasse|Allée|Quai|Via|Viale|Piazza|Corso|Largo|Vicolo|calle|avenida|paseo|rue|chemin|impasse|allée|quai|viale|piazza|corso|vicolo)[ \\t]+${EU_LINK}{0,2}${CAPW}(?:[ \\t]+${EU_LINK}?${CAPW}){0,3},?[ \\t]*(?:n[º°o.]?[ \\t]*)?\\d{1,5}[A-Za-z]?\\b${EU_TAIL}`, 'g');
+const FR_STREET_RE = new RegExp(`\\b\\d{1,5}(?:[ \\t]?(?:bis|ter))?,?[ \\t]+(?:rue|avenue|boulevard|bd|place|chemin|impasse|allée|quai|cours|route)[ \\t]+${EU_LINK}?${CAPW}(?:[ \\t]+${EU_LINK}?${CAPW}){0,3}${EU_TAIL}`, 'g');
+const DE_STREET_RE = new RegExp(`(?<![${LETTER}])[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)*(?:straße|strasse|str\\.|weg|gasse|platz|allee|damm|ufer)[ \\t]+\\d{1,4}[a-z]?\\b${EU_TAIL}`, 'g');
+const PO_BOX_RE = /\b(?:P\.?[ \t]?O\.?|Post Office)[ \t]*Box[ \t]+\d{1,6}\b/gi;
+const CITY_STATE_ZIP_RE = new RegExp(`(?<![${LETTER}])${CITY},[ \\t]*(?:${STATES})[ \\t]+\\d{5}(?:-\\d{4})?\\b`, 'g');
+const ADDRESS_KV_RE = new RegExp(`(?<![${LETTER}])(?<pre>(?:email|e-mail|ip|mac|web|url|wallet|bitcoin|btc|eth|server|host|memory)[ _-]?)?(?:${ci('address')}|${ci('addr')}|${ci('dirección')}|${ci('direccion')}|${ci('adresse')}|${ci('indirizzo')}|${ci('anschrift')})["']?[ \\t]*[:=][ \\t]*["']?(?<v>(?=[^\\n"']*\\d)[A-Za-z0-9À-ÿ#][^\\n"';|*(]{5,100}?)(?=[ \\t]*["';|\\n]|[ \\t]*$)`, 'g');
 const IBAN_RE = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g;
 // Area codes in use in the US and Canada (from Google's libphonenumber data).
 const AREA_CODES = new Set('201 202 203 204 205 206 207 208 209 210 212 213 214 215 216 217 218 219 220 223 224 225 226 227 228 229 231 234 235 236 239 240 242 246 248 249 250 251 252 253 254 256 260 262 263 267 269 270 272 274 276 279 281 283 284 289 301 302 303 304 305 306 307 308 309 310 312 313 314 315 316 317 318 319 320 321 323 325 326 327 329 330 331 332 334 336 337 339 340 341 343 345 346 347 350 351 352 354 360 361 363 364 365 367 368 369 380 382 385 386 401 402 403 404 405 406 407 408 409 410 412 413 414 415 416 417 418 419 423 424 425 428 430 431 432 434 435 437 438 440 441 442 443 445 447 448 450 458 463 464 468 469 470 472 473 474 475 478 479 480 484 500 501 502 503 504 505 506 507 508 509 510 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 528 529 530 531 533 534 539 540 541 544 548 551 557 559 561 562 563 564 566 567 570 571 572 573 574 575 577 579 580 581 582 584 585 586 587 588 600 601 602 603 604 605 606 607 608 609 610 612 613 614 615 616 617 618 619 620 622 623 626 628 629 630 631 633 636 639 640 641 645 646 647 649 650 651 656 657 658 659 660 661 662 667 669 670 671 672 678 680 681 682 683 689 701 702 703 704 705 706 707 708 709 712 713 714 715 716 717 718 719 720 724 725 726 727 728 730 731 732 734 737 740 742 743 747 753 754 757 758 760 762 763 765 769 770 771 772 773 774 775 778 779 780 781 782 784 785 786 787 800 801 802 803 804 805 806 807 808 809 810 812 813 814 815 816 817 818 819 820 825 826 828 829 830 831 832 833 835 838 839 840 843 844 845 847 848 849 850 854 855 856 857 858 859 860 862 863 864 865 866 867 868 870 872 873 876 877 878 879 888 900 901 902 903 904 905 906 907 908 909 910 912 913 914 915 916 917 918 919 920 925 928 929 930 931 934 936 937 938 939 940 941 942 943 945 947 948 949 951 952 954 956 959 970 971 972 973 978 979 980 983 984 985 986 989'.split(' '));
@@ -202,6 +294,25 @@ async function classify(text, onProgress) {
   return mergeSpans(text, labeled);
 }
 
+const NEXT_WORD_RE = new RegExp(`^[ \\t]+(${PARTICLE}?${NW})(?![${LETTER}0-9]|[ \\t]*:)`);
+const PREV_WORD_RE = new RegExp(`(?<![${LETTER}0-9'’-])(${NW})[ \\t]+$`);
+function growNames(text, spans, index) {
+  for (const s of spans) {
+    if (!/PERSON|NAME|^PER$/i.test(s.type) || s.custom) continue;
+    let grew = false;
+    for (let n = 0; n < 2; n++) {
+      const m = NEXT_WORD_RE.exec(text.slice(s.end, s.end + 60));
+      const w = m && m[1].replace(/^\S+\s+(?=\S)/, (p) => (/^(?:van|von|de|del|della|di|da|du|der|den|la|le|bin|ibn|al)\s/.test(p) ? '' : p));
+      if (!m || (isCommon(w) && !LAST_NAMES.has(w)) || NOT_SURNAME.has(w.toLowerCase())) break;
+      if (spans.some((o) => o !== s && o.start < s.end + m[0].length && o.end > s.end)) break;
+      s.end += m[0].length; grew = true;
+    }
+    const p = PREV_WORD_RE.exec(text.slice(Math.max(0, s.start - 40), s.start));
+    if (p && FIRST_NAMES.has(p[1]) && !spans.some((o) => o !== s && o.end > s.start - p[0].length && o.start < s.start)) { s.start -= p[0].length; grew = true; }
+    if (grew) index(s);
+  }
+}
+
 // Turn per-word labels (B-EMAIL, I-EMAIL, O, ...) into whole entities.
 function mergeSpans(text, labeled) {
   const spans = []; let open = null;
@@ -287,25 +398,55 @@ function mergeSpans(text, labeled) {
     ['MAC_ADDRESS', MAC_RE, () => true, 'MAC address format'],
     ['PROFILE_URL', PROFILE_RE, (v) => !/\/(?:home|login|share|intent|search|explore|hashtag)\/?$/i.test(v), 'a social media profile link'],
     ['DATE_OF_BIRTH', DOB_RE, () => true, "a date right after 'born' or 'DOB'"],
+    ['DATE', PERSONAL_DATE_RE, () => true, "a date right after 'admitted', 'discharged', 'died' or 'visit'"],
+    ['SSN', MASKED_SSN_RE, () => true, 'a partly masked SSN'],
+    ['SSN', SSN_LAST4_RE, () => true, "the last four digits of an SSN"],
+    ['ID_NUMBER', SSN_RE, itinOk, 'ITIN (taxpayer number) format'],
+    [(m) => idType(m.groups.k), ABBR_ID_RE, idOk, 'an ID number after its label (MRN, EIN, VIN ...)'],
+    [(m) => idType(m.groups.k), WORD_ID_RE, idOk, "an ID number after its label ('account no.', 'passport', 'member ID' ...)"],
+    ['ID_NUMBER', VIN_RE, vinOk, 'vehicle identification number with a valid check digit'],
+    ['ID_NUMBER', NINO_RE, () => true, 'UK National Insurance number format'],
+    ['ADDRESS', STREET_RE, () => true, 'a street address (number, street name, street type)', 'same'],
+    ['ADDRESS', FR_STREET_RE, () => true, 'a street address (number, street type, name)', 'same'],
+    ['ADDRESS', EU_STREET_RE, () => true, 'a street address (street type, name, number)', 'same'],
+    ['ADDRESS', DE_STREET_RE, () => true, 'a street address (street name, number)', 'same'],
+    ['ADDRESS', PO_BOX_RE, () => true, 'a PO box', 'same'],
+    ['ADDRESS', CITY_STATE_ZIP_RE, () => true, "a city, state and ZIP code", 'same'],
+    ['ADDRESS', ADDRESS_KV_RE, (v, m) => !m.groups.pre, "a value after 'address:'", 'same'],
     ['USERNAME', USER_KV_RE, (v) => !/^(?:id|null|none|anonymous|guest|system|root|admin|unknown|true|false)$/i.test(v), "a value after 'user='", true],
-    ['PERSON', NAME_KV_RE, (v) => !/^(?:Null|None|Unknown|Test|Default|N\/A)$/.test(v), "a value after 'name='", true]]) {
+    ['PERSON', NAME_KV_RE, (v) => !/^(?:Null|None|Unknown|Test|Default|N\/A)$/.test(v), "a value after 'name='", true],
+    ['PERSON', NAME_LABEL_RE, (v, m) => { const r = !(m.groups.pre && NOT_NAME_PRE.test(m.groups.pre)) && nameValue(v); return r && hasKnownName(r) && r; }, "a value after 'Name:'", true],
+    ['PERSON', TITLE_NAME_RE, (v) => nameValue(v), "a name after 'Mr', 'Ms' or 'Dr'", true],
+    ['PERSON', CUE_NAME_RE, (v, m) => { const r = nameValue(v); return r && (SELF_CUE_RE.test(m[0]) || hasKnownName(r)) && r; }, "a name after 'my name is', 'Dear' or 'patient'", true],
+    ['PERSON', GREET_NAME_RE, (v) => FIRST_NAMES.has(v) && v, "a first name after 'Hi' or 'Thanks'", true],
+    ['PERSON', FIRST_LAST_RE, (v) => nameValue(v, { needFirst: true, minWords: 2 }), 'a known first name and a surname', true],
+    ['PERSON', LAST_FIRST_RE, (v) => { const [l, f] = v.split(/,\s+/); return LAST_NAMES.has(l) && FIRST_NAMES.has(f) && !isCommon(l) && v; }, "a surname, then a known first name ('Johnson, Sarah')", true]]) {
     for (const m of text.matchAll(re)) {
-      const v = m.groups?.v ?? m.groups?.v2 ?? (re === DOB_RE ? m[1] : m[0]);
-      const a = m.index + m[0].lastIndexOf(v), b = a + v.length;
-      if (ok === 'context' ? !PHONE_WORDS_RE.test(text.slice(Math.max(0, a - 40), a)) : !ok(v)) continue;
+      let v = m.groups?.v ?? m.groups?.v2 ?? m[0];
+      const a = m[0] === '' ? m.index : m.index + m[0].lastIndexOf(v);   // a lookahead match starts where its value does
+      if (ok === 'context') { if (!PHONE_WORDS_RE.test(text.slice(Math.max(0, a - 40), a))) continue; }
+      else { const r = ok(v, m); if (!r) continue; if (typeof r === 'string') v = r; }   // a string: the value, trimmed at its end
+      const b = a + v.length, t = typeof type === 'function' ? type(m) : type;
       const hits = overlapping(a, b);
-      if (!hits.length) { add({ type, start: a, end: b, scores: [1], rule: 'found', why }); continue; }
+      if (!hits.length) { add({ type: t, start: a, end: b, scores: [1], rule: 'found', why }); continue; }
+      if (soft === 'same') {   // grows a find of the same kind (an address the model found in part), never relabels another
+        for (const s of hits) if (!s.custom && /ADDRESS|LOC/i.test(s.type) && !s.rule) { s.start = Math.min(s.start, a); s.end = Math.max(s.end, b); s.rule = 'confirmed'; s.why = why; s.scores = [1]; index(s); }
+        continue;
+      }
       if (soft) continue;   // a key hint never overrides what the model or a stronger rule found
       for (const s of hits) {
         if (s.rule) continue;   // an earlier, more specific rule already settled this one
         // A card, SSN, email or IP rule only relabels a find whose own label fails its check.
-        if (['PHONE', 'CREDIT_CARD', 'SSN', 'EMAIL', 'IP_ADDRESS'].includes(type) && s.type !== type && validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok !== false) continue;
-        s.type = type; s.rule = 'confirmed'; s.why = why; s.scores = [1];
+        if (['PHONE', 'CREDIT_CARD', 'SSN', 'EMAIL', 'IP_ADDRESS'].includes(t) && s.type !== t && validate({ type: s.type, text: text.slice(s.start, s.end) })?.ok !== false) continue;
+        s.type = t; s.rule = 'confirmed'; s.why = why; s.scores = [1];
         if (exact) { s.start = a; s.end = b; } else { s.start = Math.min(s.start, a); s.end = Math.max(s.end, b); }
         index(s);
       }
     }
   }
+  // A name the model found in part keeps its surname and first name: "Sarah" in
+  // "Sarah Johnson\nEmail: ..." grows to "Sarah Johnson", "Johnson" grows back to "Sarah Johnson".
+  growNames(text, spans, index);
   // Names the model missed but the text gives away: "Sarah Johnson" next to
   // sarah.johnson@..., and every other mention of a name already found.
   const addName = (a, b, why) => { if (!overlapping(a, b).length) add({ type: personType(), start: a, end: b, scores: [1], rule: 'found', why }); };
@@ -495,6 +636,20 @@ export function detectRules(text) {
   return mergeSpans(text, []).filter((s) => !(s.check && !s.check.ok));
 }
 
+// Every find with its score and check, before the confidence and check filters
+// (Redact me shows the unsure ones too). fast: rules only.
+export async function detectAll(text, { fast = false, onProgress } = {}) {
+  if (!text.trim()) return [];
+  return (!fast && model) ? classify(text, onProgress) : mergeSpans(text, []);
+}
+// Rules already read by parseRule (the rules panel hands these over).
+export function setParsedRules(rules) { userRules = rules; }
+
+// Every kind of personal data the detector finds, the same in every tool and in
+// scrubpii (scrubpii.ENTITY_TYPES). tests/fixtures/all-pii.json has one of each.
+export const ENTITY_TYPES = ['PERSON', 'EMAIL', 'PHONE', 'ADDRESS', 'SSN', 'DATE_OF_BIRTH', 'DATE', 'CREDIT_CARD', 'IBAN', 'ACCOUNT',
+  'ID_NUMBER', 'PASSPORT', 'DRIVER_LICENSE', 'IP_ADDRESS', 'MAC_ADDRESS', 'USERNAME', 'PASSWORD', 'API_KEY', 'PRIVATE_KEY', 'PROFILE_URL'];
+
 // Load the model once per page. onProgress(fraction, loadedMB, totalMB).
 let loading;
 export function load(onProgress = () => {}) {
@@ -534,11 +689,17 @@ export function setRules(lines) {
 
 // Find personal data. With the model loaded (and fast !== true) the model reads
 // the text and the rules check it; otherwise only the rules run, which is
-// instant and still catches emails, phones, SSNs, cards, IBANs, IPs and keys.
-export async function detect(text, { fast = false, threshold = 0.5, onProgress } = {}) {
+// instant and still finds every type in ENTITY_TYPES: names (known first names,
+// "Name:", "Dear", "Mr"), street addresses, personal dates, SSNs, IDs and the rest.
+//
+// recall: true is for de-identification, where a miss costs more than an extra
+// redaction: the model's less sure finds count (from 25% instead of 50%), and a
+// find it is at least 50% sure of is kept even when its format check fails.
+export async function detect(text, { fast = false, threshold, recall = false, onProgress } = {}) {
   if (!text.trim()) return [];
+  const min = threshold ?? (recall ? 0.25 : 0.5);
   const spans = (!fast && model) ? await classify(text, onProgress) : mergeSpans(text, []);
-  return spans.filter((s) => (s.sure || s.score >= threshold) && !(s.check && !s.check.ok));
+  return spans.filter((s) => (s.sure || s.score >= min) && !(s.check && !s.check.ok && !(recall && s.score >= 0.5)));
 }
 
 // Replace each span. how: 'label' -> [EMAIL], 'mask' -> ████, 'fake' -> a

@@ -1,0 +1,33 @@
+{
+ "about": "One of every kind of personal data in ENTITY_TYPES (engine.js, scrubpii.ENTITY_TYPES). tests/all-tools.test.mjs and python/tests/test_all_tools.py run it through every tool, with the AI model off, and fail if any tool leaves any of these values showing. Each value also sits in its own line of 'lines', for tools that read one value or row at a time.",
+ "text": "Patient: Sarah Johnson, DOB: 03/14/1985, admitted on 2024-01-02.\nEmail sarah.johnson@example.com or call (415) 555-0198.\nHome: 1600 Pennsylvania Ave NW, Washington, DC 20500.\nSSN 123-45-6789. Card 4111 1111 1111 1111. IBAN DE89 3704 0044 0532 0130 00.\nAccount no. 00123456. MRN 4471-22. Passport: X1234567. Driver's license D1234567.\nLogged in from 73.12.8.201 (mac 00:1A:2B:3C:4D:5E) as user=sjohnson with password=Tr0ub4dor!3.\nKey AKIAIOSFODNN7EXAMPLE. Profile https://www.linkedin.com/in/sarahjohnson85.\n-----BEGIN PRIVATE KEY-----\nMIIBVwIBADANBgkqhkiG9w0BAQEFAASCAUEwggE9AgEAAkEAq7BFUpkGp3+XQ\n-----END PRIVATE KEY-----",
+ "values": {
+  "PERSON": "Sarah Johnson",
+  "DATE_OF_BIRTH": "03/14/1985",
+  "DATE": "2024-01-02",
+  "EMAIL": "sarah.johnson@example.com",
+  "PHONE": "(415) 555-0198",
+  "ADDRESS": "1600 Pennsylvania Ave NW, Washington, DC 20500",
+  "SSN": "123-45-6789",
+  "CREDIT_CARD": "4111 1111 1111 1111",
+  "IBAN": "DE89 3704 0044 0532 0130 00",
+  "ACCOUNT": "00123456",
+  "ID_NUMBER": "4471-22",
+  "PASSPORT": "X1234567",
+  "DRIVER_LICENSE": "D1234567",
+  "IP_ADDRESS": "73.12.8.201",
+  "MAC_ADDRESS": "00:1A:2B:3C:4D:5E",
+  "USERNAME": "sjohnson",
+  "PASSWORD": "Tr0ub4dor!3",
+  "API_KEY": "AKIAIOSFODNN7EXAMPLE",
+  "PRIVATE_KEY": "MIIBVwIBADANBgkqhkiG9w0BAQEFAASCAUEwggE9AgEAAkEAq7BFUpkGp3+XQ",
+  "PROFILE_URL": "https://www.linkedin.com/in/sarahjohnson85"
+ },
+ "lines": [
+  "Name: Sarah Johnson", "DOB: 03/14/1985", "admitted on 2024-01-02", "Email: sarah.johnson@example.com", "Phone: (415) 555-0198",
+  "1600 Pennsylvania Ave NW, Washington, DC 20500", "SSN 123-45-6789", "4111 1111 1111 1111", "DE89 3704 0044 0532 0130 00",
+  "Account no. 00123456", "MRN 4471-22", "Passport: X1234567", "Driver's license D1234567", "73.12.8.201", "00:1A:2B:3C:4D:5E",
+  "user=sjohnson", "password=Tr0ub4dor!3", "AKIAIOSFODNN7EXAMPLE", "https://www.linkedin.com/in/sarahjohnson85"
+ ],
+ "more_ssn_forms": ["123 45 6789", "123.45.6789", "SSN: 123456789", "***-**-6789", "XXX-XX-6789", "SSN ending in 6789"]
+}

@@ -84,7 +84,7 @@ def redact_file(path: PathLike, output: Optional[PathLike] = None, mode: str = "
     output defaults to NAME.redacted.EXT next to the original. The original is never changed.
     mode: "label" ([PHONE]), "mask" (████), "fake" (realistic stand-ins) or "token" (<PHONE_1>,
     with the key in report.key). PDFs are always blacked out; mode only changes text formats.
-    fast=True uses only the rules, no model (names and addresses aren't found).
+    fast=True uses only the rules, no model (names and addresses only in common forms).
     dpi: image quality of redacted PDF pages.
     """
     src = Path(path)
@@ -373,7 +373,7 @@ def main(argv=None) -> int:
                                            "(default: NAME.redacted.EXT next to each file)")
     ap.add_argument("--mode", choices=MODES, default="label", help="how to replace text (default: label); PDFs are always blacked out")
     ap.add_argument("--min-score", type=float, default=0.5)
-    ap.add_argument("--fast", action="store_true", help="rules only, no model (names and addresses aren't found)")
+    ap.add_argument("--fast", action="store_true", help="rules only, no model (names and addresses only in common forms)")
     ap.add_argument("--dpi", type=int, default=150, help="image quality of redacted PDF pages (default: 150)")
     ap.add_argument("--report", help="write a JSON report of what was found (no values) here")
     ap.add_argument("--key", help='with --mode token: write the token key here (keep it secret)')

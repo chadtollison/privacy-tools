@@ -23,7 +23,7 @@ export function loadModel(statusEl, { onReady, fail } = {}) {
   }).catch((e) => {
     if (fail) console.warn(e.message); else console.error(e);
     statusEl.classList.add('error');
-    text.textContent = "The AI model couldn't load (offline, blocked, or an older browser), so only the built-in rules are running: emails, numbers, keys and IDs are still caught, names and addresses may not be.";
+    text.textContent = "The AI model couldn't load (offline, blocked, or an older browser), so only the built-in rules are running. They still find emails, numbers, IDs, keys, dates, street addresses and names written in common ways; the model finds more names and addresses.";
     return false;
   });
 }
