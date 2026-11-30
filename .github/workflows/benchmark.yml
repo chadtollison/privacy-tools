@@ -32,7 +32,7 @@ jobs:
           cd training
           export SCRUBPII_MODEL=../models/pii-distilbert-v5
           python compare.py --rows 1000 --out compare \
-            --system "scrubpii@onnx:../models/pii-distilbert-v5=scrubpii" --system presidio --system presidio-multi --system presidio+scrubpii --system spacy
+            --system "scrubpii@onnx:../models/pii-distilbert-v5=scrubpii" --system scrubpii-rules --system presidio --system presidio-multi --system presidio+scrubpii --system spacy
           cat ../benchmarks/compare.md >> "$GITHUB_STEP_SUMMARY"
       - name: Quality gate (fails if scrubpii hides less than the last committed run)
         run: python training/gate.py --new benchmarks/compare.json --baseline /tmp/previous-compare.json --summary "$GITHUB_STEP_SUMMARY"

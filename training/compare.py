@@ -51,6 +51,12 @@ SPACY_MAP = {"PERSON": "PERSON", "GPE": "ADDRESS", "LOC": "ADDRESS", "FAC": "ADD
 
 def make_system(spec):
     """Return (display name, fn(text) -> [(start, end, type)])."""
+    if spec == "scrubpii-rules":
+        import scrubpii
+
+        def rules(t, lang="en"):
+            return [(e.start, e.end, e.type) for e in scrubpii.find(t, fast=True)]
+        return "scrubpii rules only (fast=True, no model)", rules
     if spec.startswith("scrubpii"):
         import os
         import scrubpii

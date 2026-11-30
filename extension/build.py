@@ -21,12 +21,14 @@ def strip_module(src: str) -> str:
 
 
 rules = strip_module((root / "english-rules.js").read_text())
+names = strip_module((root / "names.js").read_text())
 engine = strip_module((root / "engine.js").read_text())
 # Only the rules half of the engine is used; the model parts are never called.
-bundle = f"""// Built by extension/build.py from engine.js and english-rules.js. Do not edit.
-// Rules-only PII detection: emails, phones, SSNs, cards (Luhn), IBANs (checksum),
-// IP addresses, API keys and dates of birth. No network access, no model.
+bundle = f"""// Built by extension/build.py from engine.js, names.js and english-rules.js. Do not edit.
+// Rules-only PII detection: names, emails, phones, street addresses, SSNs, cards (Luhn),
+// IBANs (checksum), IP addresses, ID numbers, API keys and personal dates. No network access, no model.
 (() => {{
+{names}
 {rules}
 {engine}
 globalThis.PasteGuard = {{ detectRules, apply, typeInfo }};

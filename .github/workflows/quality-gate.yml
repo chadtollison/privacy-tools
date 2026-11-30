@@ -41,11 +41,11 @@ jobs:
           echo "CPU $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs); vnni: $(grep -qm1 avx512_vnni /proc/cpuinfo && echo yes || echo no)"
           cd training
           python -c "import pii_data; from huggingface_hub import HfApi; [print('DATASET_REVISION', r, pin or 'latest', HfApi().dataset_info(r, revision=pin).sha) for r, pin in pii_data.REVISIONS.items()]"
-      - name: Score scrubpii on 200 texts per test set
+      - name: Score scrubpii (model + rules, and rules only) on 200 texts per test set
         run: |
           cd training
           export SCRUBPII_MODEL=../models/pii-distilbert-v5
-          python compare.py --rows 200 --out gate --system "scrubpii@onnx:../models/pii-distilbert-v5=scrubpii"
+          python compare.py --rows 200 --out gate --system "scrubpii@onnx:../models/pii-distilbert-v5=scrubpii" --system scrubpii-rules
       - name: Compare with the baseline
         run: |
           if [ ! -f benchmarks/gate-baseline.json ]; then

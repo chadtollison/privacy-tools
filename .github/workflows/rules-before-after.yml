@@ -1,0 +1,32 @@
+# Temporary (removed before merge): rules-only scores of main vs this branch on 200 texts per test set.
+name: rules before and after
+on:
+  push:
+    branches: ["claude/project-thread-vu28uw"]
+    paths: ["python/src/**", "names.js", ".github/workflows/rules-before-after.yml"]
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - name: Install both
+        run: |
+          git worktree add /tmp/main origin/main
+          python -m venv /tmp/old && /tmp/old/bin/pip install -q "datasets==3.1.0" "huggingface_hub<1" /tmp/main/python
+          python -m venv /tmp/new && /tmp/new/bin/pip install -q "datasets==3.1.0" "huggingface_hub<1" ./python
+      - name: Score
+        run: |
+          cd training
+          /tmp/old/bin/python compare.py --rows 200 --out rules-main --system scrubpii-rules
+          /tmp/new/bin/python compare.py --rows 200 --out rules-branch --system scrubpii-rules
+          cat ../benchmarks/rules-main.md ../benchmarks/rules-branch.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rules-before-after
+          path: benchmarks/rules-*
