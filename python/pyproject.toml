@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scrubpii"
-version = "0.9.0"
+version = "0.10.0"
 description = "Find and redact personal data and secrets in English, Spanish, French, German and Italian text, CSV, JSON, logs and DataFrames, on your own machine, with a fine-tuned DistilBERT model plus checksum rules."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -20,13 +20,14 @@ classifiers = [
 dependencies = ["onnxruntime>=1.17", "tokenizers>=0.15", "huggingface_hub>=0.20", "numpy"]
 
 [project.optional-dependencies]
-test = ["pytest>=7", "pandas", "fastapi", "httpx", "presidio-analyzer>=2.2", "pypdfium2>=4", "Pillow>=9", "pypdf>=4", "python-docx>=1", "openpyxl>=3", "python-pptx>=0.6", "reportlab>=4"]
+test = ["pytest>=7", "pandas", "fastapi", "httpx", "presidio-analyzer>=2.2", "pypdfium2>=4", "Pillow>=9", "pypdf>=4", "python-docx>=1", "openpyxl>=3", "python-pptx>=0.6", "reportlab>=4", "cryptography>=41"]
 server = ["fastapi>=0.100", "uvicorn>=0.20"]
 pandas = ["pandas>=1.5"]
 torch = ["transformers>=4.40", "torch>=2.6"]
 presidio = ["presidio-analyzer>=2.2"]
 pdf = ["pypdf>=4"]
 files = ["pypdfium2>=4", "Pillow>=9"]
+key = ["cryptography>=41"]
 
 [project.scripts]
 scrubpii = "scrubpii.cli:main"

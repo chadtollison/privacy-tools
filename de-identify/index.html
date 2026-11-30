@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- What this page may talk to. Your files and passphrase never leave the tab: the only other hosts are the model's code, the PDF reader's code and page-view counting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://gc.zgo.at 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://chadtollison.goatcounter.com; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://cdn.jsdelivr.net https://chadtollison.goatcounter.com">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="De-identify a Word, Excel, PowerPoint, PDF, CSV or text file in your browser: every name, email and ID becomes a consistent stand-in, and an encrypted key can put them back later.">
+  <meta name="theme-color" content="#090d12">
+  <title>De-Identifier | Pseudonymize a file, keep a locked key</title>
+  <link rel="canonical" href="https://chadtollison.github.io/privacy-tools/de-identify/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Privacy tools by Michael Chad Tollison">
+  <meta property="og:url" content="https://chadtollison.github.io/privacy-tools/de-identify/">
+  <meta property="og:title" content="De-Identifier | Pseudonymize a file, keep a locked key">
+  <meta property="og:description" content="Every name, email and ID becomes a consistent stand-in, in your browser. An encrypted key puts the real values back later.">
+  <meta property="og:image" content="https://chadtollison.github.io/privacy-tools/images/og-de-identify.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../redact.css?v=pt3">
+  <link rel="stylesheet" href="../tools.css?v=pt3">
+  <link rel="stylesheet" href="deid.css?v=d1">
+</head>
+<body data-tone="mint">
+  <div id="scroll-progress"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <header>
+    <a class="logo name-logo" href="../" aria-label="Privacy tools home">Privacy tools<span>.</span></a>
+    <div class="pt-nav" aria-label="Tools"><a href="../pii/">Redact me</a><a href="../prompt-shield/">Prompt Shield</a><a href="../log-scrubber/">Log Scrubber</a><a href="../leak-scanner/">Leak Scanner</a><a href="../data-map/">Data Map</a><a href="../fake-data/">Fake Data</a><a href="../paste-guard/">Paste Guard</a><a href="../ai-chat/">AI Chat</a><a href="../image-redact/">Image Redactor</a><a href="../de-identify/" aria-current="page">De-Identifier</a></div>
+    <a class="pt-end" href="../">All tools</a>
+  </header>
+
+  <main>
+    <section class="tool-hero">
+      <div>
+        <p class="kicker">TOOL 07 · FILES · REVERSIBLE</p>
+        <h1>Share the data<em>.</em><br>Keep the key<em>.</em></h1>
+        <p class="lead">Drop a Word, Excel, PowerPoint, PDF, CSV or text file. Every name, email, phone number and ID becomes a stand-in, and the same value gets the same stand-in everywhere, so the copy still works for analysis. You also get a key, locked with your passphrase, that puts the real values back with one click.</p>
+        <div class="hero-actions">
+          <a class="try-btn" href="#deid">De-identify a file</a>
+          <a class="ghost-btn" href="#reid">I have a key ↓</a>
+        </div>
+        <ul class="promise"><li>Files never leave your device</li><li>Key locked with AES-256</li><li>Round trip checked before download</li></ul>
+      </div>
+      <div class="art reactive" data-glow aria-hidden="true">
+        <div class="bar3"><i></i><i></i><i></i></div>
+        <div class="deid-art">
+          <div class="doc"><small>visits.csv</small>
+            <p><span class="sw" data-to="PERSON_001">Maria Lopez</span>, <span class="sw" data-to="PHONE_001" style="--d:.3s">312-555-0147</span></p>
+            <p><span class="sw" data-to="PERSON_002" style="--d:.6s">Tom Baker</span>, <span class="sw" data-to="EMAIL_001" style="--d:.9s">tom@baker.io</span></p>
+            <p><span class="sw" data-to="PERSON_001" style="--d:1.2s">Maria Lopez</span></p>
+          </div>
+          <div class="keycard"><b>🔒 visits.key.json</b><span>PBKDF2 · AES-256-GCM</span><span>PERSON_001 → ••••••</span></div>
+        </div>
+        <span class="cap">same value · same stand-in · locked key</span>
+      </div>
+    </section>
+
+    <section class="bench-area" id="deid">
+      <div class="section-title"><b>01</b><h2>De-identify a file</h2></div>
+      <p class="sub">Word, Excel and PowerPoint copies keep their layout: only the words change, in headers, footers, comments and speaker notes too. A PDF's text comes back as a .txt file. Everything runs in this tab.</p>
+      <div id="status" class="status" role="status" aria-live="polite">
+        <span class="dot"></span><span class="status-text">Loading the AI model…</span><span class="bar"><span></span></span>
+      </div>
+      <label class="drop" id="drop" for="file-in">
+        <strong>Drop a file here, or click to choose</strong>
+        .docx, .xlsx, .pptx, .pdf, .csv, .tsv, .json, .txt, .md, .log
+        <input id="file-in" type="file" accept=".docx,.docm,.xlsx,.xlsm,.pptx,.pptm,.pdf,.csv,.tsv,.json,.jsonl,.txt,.md,.log,.xml,.html,.yaml,.yml" hidden>
+      </label>
+      <div class="samples deid-samples"><span>Or try a sample (everyone in it is made up):</span>
+        <button type="button" data-sample="csv">Clinic visits (CSV)</button>
+        <button type="button" data-sample="docx">Referral letter (Word)</button>
+        <button type="button" data-sample="txt">Support notes (text)</button>
+      </div>
+      <div class="engine"><span>Find with</span>
+        <div class="toggle" role="group" aria-label="Detection">
+          <button type="button" data-engine="model" aria-pressed="true">AI model + rules</button>
+          <button type="button" data-engine="fast" aria-pressed="false">Rules only (no names)</button>
+        </div>
+        <div class="modes-row" role="group" aria-label="Stand-ins"><span>Stand-ins</span>
+          <div class="toggle">
+            <button type="button" data-style="token" aria-pressed="true" title="Numbered in order of appearance, so they say nothing about the value">PERSON_001</button>
+            <button type="button" data-style="realistic" aria-pressed="false" title="Fake values in the same format, from a random seed made for this file">Realistic (same format)</button>
+          </div>
+        </div>
+      </div>
+      <div id="rules-slot"></div>
+
+      <div id="result" class="deid-result" hidden>
+        <div class="file-line"><span id="file-name" class="chip"></span><span id="file-note" class="muted"></span></div>
+        <div class="statline">
+          <div><strong id="s-items">0</strong><span>items replaced</span></div>
+          <div><strong id="s-values">0</strong><span>different values</span></div>
+          <div><strong id="s-types">0</strong><span>kinds of data</span></div>
+          <div><strong id="s-repeat">0</strong><span>repeats the detector missed, caught</span></div>
+        </div>
+        <ul id="checks" class="checks deid-checks"></ul>
+        <div id="legend" class="legend"></div>
+        <div class="panes">
+          <div class="pane">
+            <div class="pane-head"><span class="pane-label">De-identified copy</span><span class="tag">PREVIEW</span></div>
+            <div id="preview" class="log-out deid-preview" tabindex="0" role="region" aria-label="De-identified preview"></div>
+            <div class="pane-foot"><span id="preview-note">&nbsp;</span></div>
+          </div>
+          <div class="pane">
+            <div class="pane-head"><span class="pane-label">What the key holds</span><label class="only-changed"><input type="checkbox" id="show-real"> Show real values</label></div>
+            <div class="deid-map-wrap"><table class="deid-map"><thead><tr><th>Stand-in</th><th>Real value</th><th>Kind</th></tr></thead><tbody id="map"></tbody></table></div>
+            <div class="pane-foot"><span>Spot something the detector missed? Add a rule below the toggles, and it runs again.</span></div>
+          </div>
+        </div>
+
+        <div class="lockbox">
+          <h3>Lock the key</h3>
+          <p class="muted">The key is encrypted in this tab with your passphrase (PBKDF2-HMAC-SHA256, 600,000 rounds, then AES-256-GCM). Nobody, including this site, can open it without the passphrase, and a lost passphrase can't be recovered.</p>
+          <div class="pass-row">
+            <input id="pass" type="password" autocomplete="new-password" spellcheck="false" placeholder="Passphrase (at least 10 characters)" aria-label="Passphrase">
+            <button type="button" id="pass-show" class="link-btn">Show</button>
+            <button type="button" id="pass-make" class="ghost-btn small">Make one for me</button>
+          </div>
+          <div class="pass-row"><input id="pass2" type="password" autocomplete="new-password" spellcheck="false" placeholder="Type it again" aria-label="Passphrase again"></div>
+          <p id="pass-hint" class="pass-hint" aria-live="polite"></p>
+          <div class="hero-actions">
+            <button type="button" id="dl-file" class="try-btn" disabled>Download the de-identified file</button>
+            <button type="button" id="dl-key" class="ghost-btn" disabled>Download the locked key</button>
+          </div>
+          <p class="muted small">Keep the key and the copy apart: send the copy, keep the key. Anyone with both and the passphrase can see the real values.</p>
+        </div>
+      </div>
+      <p id="deid-error" class="deid-error" role="alert" hidden></p>
+    </section>
+
+    <section class="bench-area" id="reid">
+      <div class="section-title"><b>02</b><h2>Re-identify</h2></div>
+      <p class="sub">Drop the de-identified file (changed or not: an analyst's edits are kept) and its key, type the passphrase, and get the real values back.</p>
+      <div class="reid-grid">
+        <label class="drop" id="drop-r1" for="reid-file"><strong id="reid-file-label">The de-identified file</strong>.docx, .xlsx, .pptx, .csv, .txt…<input id="reid-file" type="file" hidden></label>
+        <label class="drop" id="drop-r2" for="reid-key"><strong id="reid-key-label">The key (.key.json)</strong>made here or by <code>scrubpii deidentify</code><input id="reid-key" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="pass-row">
+        <input id="reid-pass" type="password" autocomplete="current-password" spellcheck="false" placeholder="The key's passphrase" aria-label="The key's passphrase">
+        <button type="button" id="reid-go" class="try-btn" disabled>Re-identify</button>
+      </div>
+      <p id="reid-msg" class="reid-msg" aria-live="polite"></p>
+    </section>
+
+    <section id="honest">
+      <div class="section-title"><b>03</b><h2>What this is, and isn't</h2></div>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>PSEUDONYMIZED, NOT ANONYMOUS</small>
+          <h3>The copy is still personal data</h3>
+          <p>Because a key can put the values back, the GDPR calls this pseudonymisation (Article 4(5)), and pseudonymised data is still personal data (Recital 26). It lowers the risk of sharing; it doesn't take the data out of the law. For a one-way copy with no key, use <a href="../fake-data/">Fake Data</a>.</p>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>HIPAA</small>
+          <h3>A detector can't certify it</h3>
+          <p>Safe Harbor de-identification needs all 18 identifiers gone (most dates and ZIP digits included) and no known way to re-identify. A re-identification code is allowed only if it isn't derived from the person's data and the key isn't shared. Tokens here are numbered in order, not computed from the values (realistic stand-ins are, with a random seed per file), so treat the output as protected health information unless an expert determination says otherwise.</p>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>CHECK THE PREVIEW</small>
+          <h3>Detectors miss things</h3>
+          <p>The model and rules catch most names, contacts and IDs, and every repeat of anything found is replaced too. Free-text clues (a job title, a rare diagnosis, "the mayor's son") can still point at a person. Read the preview, add rules for what's missing, and <a href="../how-it-works/">see how it's built</a>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="code">
+      <div class="section-title"><b>04</b><h2>On the command line</h2></div>
+      <p class="sub">The <a href="../scrubpii/" style="color:var(--tone)">scrubpii</a> package does the same, with the same key format: a key made on this page opens with <code>scrubpii reidentify</code>, and the other way round. These commands arrive in scrubpii 0.10.0.</p>
+      <div class="ways">
+        <article class="way reactive" data-glow>
+          <small>DE-IDENTIFY</small>
+          <h3>A copy and a locked key</h3>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install "scrubpii[key,files]"
+scrubpii deidentify visits.csv --new-passphrase
+# visits.deidentified.csv + visits.key.json
+scrubpii deidentify letter.docx --style realistic</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>RE-IDENTIFY</small>
+          <h3>The real values back</h3>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>scrubpii reidentify visits.deidentified.csv \
+  --key visits.key.json
+# visits.reidentified.csv, byte for byte the original</code></pre></div>
+        </article>
+        <article class="way reactive" data-glow>
+          <small>PYTHON</small>
+          <h3>In a pipeline</h3>
+          <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii.deid import deidentify_file, reidentify_file
+
+rep = deidentify_file("visits.csv", passphrase=pw)
+reidentify_file(rep.output, rep.key_path, pw)</code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <p class="csp-note"><b>Locked down.</b> This page's security policy stops it from sending anything to any server except the hosts of the AI model's code (cdn.jsdelivr.net) and the PDF reader's code (cdnjs.cloudflare.com), and an anonymous page-view counter. Your file, key and passphrase have nowhere to go. Check it yourself: View source, top of the page.</p>
+  </main>
+
+  <footer><span>Michael Chad Tollison</span><span>Free privacy tools · <a href="https://github.com/chadtollison/privacy-tools/blob/main/LICENSE">PolyForm Noncommercial</a></span><span><a href="https://chadtollison.github.io/">Portfolio</a></span></footer>
+  <script src="../site.js?v=pt3" defer></script>
+  <script type="module" src="app.js?v=d1"></script>
+  <script data-goatcounter="https://chadtollison.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

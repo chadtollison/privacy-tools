@@ -4,6 +4,8 @@
   cat notes.txt | scrubpii --mode mask            -> redacts standard input
   scrubpii --file customers.csv -o safe.csv       -> CSV, JSON, JSONL or text files
   scrubpii redact contract.docx report.pdf        -> redacted copies of Word, Excel, PowerPoint, PDF... files
+  scrubpii deidentify visits.csv                  -> a de-identified copy + an encrypted key (see scrubpii.deid)
+  scrubpii reidentify visits.deidentified.csv --key visits.key.json -> the real values back
   scrubpii --find "..."                           -> what it found, as JSON
   scrubpii --audit "..."                          -> redacted text plus why each item was flagged (JSON)
   scrubpii --audit --audit-format md --file x.txt -> the same as a Markdown report
@@ -58,6 +60,12 @@ def main(argv=None):
     if argv[:1] == ["redact"]:
         from .files import main as files_main
         sys.exit(files_main(argv[1:]))
+    if argv[:1] == ["deidentify"]:
+        from .deid import main_deidentify
+        sys.exit(main_deidentify(argv[1:]))
+    if argv[:1] == ["reidentify"]:
+        from .deid import main_reidentify
+        sys.exit(main_reidentify(argv[1:]))
     if argv[:1] == ["scan"]:
         from .scan import main as scan_main
         sys.exit(scan_main(argv[1:]))

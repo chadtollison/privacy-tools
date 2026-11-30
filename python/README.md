@@ -70,7 +70,7 @@ Try it in your browser first: [chadtollison.github.io/privacy-tools/pii/](https:
 
 ## Privacy tools built on scrubpii
 
-Five free tools use scrubpii: [chadtollison.github.io/privacy-tools](https://chadtollison.github.io/privacy-tools/).
+Free tools that use scrubpii: [chadtollison.github.io/privacy-tools](https://chadtollison.github.io/privacy-tools/).
 
 ```bash
 scrubpii proxy --upstream https://api.openai.com      # then OPENAI_BASE_URL=http://127.0.0.1:8787/v1
@@ -240,6 +240,38 @@ rep.notes        # anything you should know, e.g. pages it couldn't read
   checked as well. The copy has no selectable text, and a scanned page with no text layer is reported as
   not checked rather than passed as clean.
 - The report never holds the values themselves. The original file is never changed.
+
+## De-identify a file, re-identify it later
+
+```bash
+pip install "scrubpii[key,files]"      # key: encryption (cryptography); files: reading PDFs
+scrubpii deidentify visits.csv --new-passphrase   # visits.deidentified.csv + visits.key.json
+scrubpii deidentify letter.docx --style realistic --passphrase-env DEID_PASS
+scrubpii reidentify visits.deidentified.csv --key visits.key.json   # visits.reidentified.csv
+```
+
+```python
+from scrubpii.deid import deidentify_file, reidentify_file
+
+rep = deidentify_file("visits.csv", passphrase=pw)        # rep.output, rep.key_path, rep.found
+back = reidentify_file(rep.output, rep.key_path, pw)
+back.original    # True: byte for byte the original file
+```
+
+- The same value gets the same stand-in everywhere (`PERSON_001`, `EMAIL_002`, numbered in order of
+  appearance), so the copy still works for counts and joins. Two different values never share a stand-in,
+  and no stand-in is one that already appears in the file. `--style realistic` uses fake values in the
+  same format instead, from a random seed made for each file.
+- Every other place a found value appears is replaced too, even where the detector missed it.
+- Before anything is written, the values are put back into the new copy and compared with the original;
+  if they don't match, nothing is written.
+- The key is encrypted with your passphrase (PBKDF2-HMAC-SHA256 with 600,000 rounds, then AES-256-GCM).
+  It has the same format as the key from the [De-Identifier](https://chadtollison.github.io/privacy-tools/de-identify/)
+  web page, so either one opens the other's keys. An edited copy still re-identifies; edits are kept.
+- Word, Excel and PowerPoint copies keep their layout, and the author names in the file's properties are
+  removed (the key puts them back). A PDF's text comes back as a .txt file.
+- This is pseudonymization: while the key exists, the copy is still personal data under the GDPR, and a
+  detector can't certify HIPAA de-identification. For a one-way copy, use `scrubpii redact --mode fake`.
 
 ## Many texts, JSON, CSV and pandas
 

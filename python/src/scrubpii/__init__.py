@@ -29,7 +29,7 @@ __all__ = ["Entity", "find", "find_many", "redact", "redact_many", "tokenize", "
            "redact_json", "redact_csv", "redact_dataframe", "Guard",
            "add_rule", "add_words", "allow", "teach", "understand", "clear_rules", "load_rules", "rules", "audit", "audit_markdown",
            "ScrubFilter", "scrub_logs"]
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 # The model to use: a Hugging Face repo or a local folder. SCRUBPII_MODEL overrides it.
 MODEL_ID = os.environ.get("SCRUBPII_MODEL") or "ChadTollison/pii-distilbert-v5"
@@ -742,8 +742,11 @@ _SUFFIX = ["Street", "Avenue", "Road", "Lane", "Drive", "Court", "Way", "Place"]
 _IBANS = ["GB82 WEST 1234 5698 7654 32", "DE89 3704 0044 0532 0130 00", "FR14 2004 1010 0505 0001 3M02 606"]
 
 
+_FAKE_SEED = ""   # set by scrubpii.deid for one file at a time, so its stand-ins can't be recomputed
+
+
 def _h(s: str) -> int:
-    return int(hashlib.sha256(s.encode()).hexdigest()[:12], 16)
+    return int(hashlib.sha256((_FAKE_SEED + s).encode()).hexdigest()[:12], 16)
 
 
 def _into_shape(shape: str, digits: str) -> str:
