@@ -1,0 +1,4 @@
+patient,dob,zip,age,visit_date,notes
+PERSON_001,1984-09-02,021**,40,2024-06-27,"SSN SSN_001; seen 06/27/2024, next August 24, 2024"
+PERSON_001,1984-09-02,021**,40,2024-07-27,follow-up
+PERSON_002,1936 or earlier,000**,90+,2024-01-15,"ZIP 000**, aged 90+, SSN ending in SSN_002"

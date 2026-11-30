@@ -57,3 +57,19 @@
   .reid-grid{grid-template-columns:1fr}
   .lockbox{padding:16px}
 }
+
+/* review, batches and the risk check */
+.file-pick{margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:5px 8px;font:inherit;font-size:.82rem;max-width:100%}
+.deid-map td:first-child,.deid-map th:first-child{width:1%;text-align:center}
+.deid-map input[type=checkbox]{accent-color:var(--tone);width:16px;height:16px;cursor:pointer}
+.deid-map .num{text-align:right;color:var(--muted)}
+.deid-map tr.kept td{opacity:.55}
+.deid-map tr.kept td:first-child{opacity:1}
+.tag-added{font-size:.66rem;border:1px solid var(--tone);color:var(--tone);border-radius:99px;padding:0 6px;margin-left:4px}
+.add-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.add-row input,.add-row select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 10px;font:inherit;font-size:.84rem}
+.add-row input{flex:1 1 200px;min-width:0}
+.add-row input:focus,.add-row select:focus{outline:none;border-color:var(--tone)}
+#add-hint{color:var(--tone)}
+.deid-risk{display:grid;gap:10px}
+.deid-risk .risk-panel code{font-size:.8rem}

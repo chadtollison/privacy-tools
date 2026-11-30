@@ -153,10 +153,11 @@ logging.info("charge %s", "4111 1111 1111 1111")   # INFO:root:charge [CREDIT_CA
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>scrubpii scan ./exports s3://acme-logs/ gs://acme-backups --fast --report pii-report.html</code></pre></div>
 
       <h2 id="deid">De-identify, then re-identify</h2>
-      <p>A copy of a Word, Excel, PowerPoint, PDF (as text), CSV or text file where each value has one consistent stand-in (<code>PERSON_001</code>, or realistic fakes in the same format), plus a key locked with a passphrase (PBKDF2 + AES-256-GCM) that puts the real values back. The key format is the same as the <a href="../de-identify/">De-Identifier</a> page's, so keys open in either. New in 0.10.0.</p>
+      <p>A copy of a Word, Excel, PowerPoint, PDF (as text), CSV or text file where each value has one consistent stand-in (<code>PERSON_001</code>, or realistic fakes in the same format), plus a key locked with a passphrase (PBKDF2 + AES-256-GCM) that puts the real values back. The key format is the same as the <a href="../de-identify/">De-Identifier</a> page's, so keys open in either. Since 0.11.0: a whole folder with one key, SSNs in every format, and <code>--health</code> for HIPAA Safe Harbor's date, ZIP and age rules.</p>
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install "scrubpii[key,files]"
 scrubpii deidentify visits.csv --new-passphrase      # visits.deidentified.csv + visits.key.json
-scrubpii reidentify visits.deidentified.csv --key visits.key.json</code></pre></div>
+scrubpii reidentify visits.deidentified.csv --key visits.key.json
+scrubpii deidentify clinic/ --health --new-passphrase   # one key for the folder</code></pre></div>
 
       <h2 id="api">HTTP API</h2>
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install "scrubpii[server]"

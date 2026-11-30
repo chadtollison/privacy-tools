@@ -304,6 +304,18 @@ async function main() {
   const [docxDl] = await Promise.all([page.waitForEvent('download'), page.click('#dl-file')]);
   const docx = fs.readFileSync(await docxDl.path());
   expect(docx.subarray(0, 2).toString() === 'PK' && !/Tom Baker/.test(await text('#preview')), 'de-identifier: the Word sample comes back as a .docx with stand-ins');
+  // A folder in health mode: one key, dates shifted, ZIPs cut, the risk check, and the review.
+  await page.click('[data-sample="folder"]');
+  await until(() => /^3 files/.test(document.querySelector('#file-name').textContent) && /dates shifted/.test(document.querySelector('#checks').textContent), 60000);
+  const fchecks = await text('#checks');
+  expect(/Social Security numbers replaced/.test(fchecks) && /ZIP codes cut to 3 digits/.test(fchecks) && /over 89 grouped/.test(fchecks), `de-identifier: health mode checks (${fchecks.slice(0, 200)})`);
+  expect(await page.$eval('#risk', (el) => !el.hidden && /picked out/.test(el.textContent)), 'de-identifier: the re-identification check flags the lab table');
+  const before = await text('#review-count');
+  await page.click('#map input[data-i="0"]');
+  await until(() => /1 kept/.test(document.querySelector('#review-count').textContent), 30000);
+  expect(/1 kept/.test(await text('#review-count')) && before !== await text('#review-count'), 'de-identifier: unticking a value in the review keeps it');
+  const [zipDl] = await Promise.all([page.waitForEvent('download'), page.click('#dl-file')]);
+  expect(zipDl.suggestedFilename() === 'clinic.deidentified.zip', `de-identifier: a folder downloads as one zip (${zipDl.suggestedFilename()})`);
   noErrors('de-identifier');
 
   // With the model's CDN blocked, the rules must still run and say so.

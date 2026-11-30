@@ -1,0 +1,29 @@
+{
+  "about": "Social Security numbers the De-Identifier must replace (ssn), and look-alikes it must leave (keep). Run by tests/deid.test.mjs (de-identify/ssn.js) and python/tests/test_deid.py (scrubpii.deid.ssn_spans). All numbers are made up.",
+  "cases": [
+    { "text": "SSN 123-45-6789 on file.", "ssn": ["123-45-6789"] },
+    { "text": "Her SSN is 123 45 6789.", "ssn": ["123 45 6789"] },
+    { "text": "Dotted: 078.05.1120 (the old wallet-card number).", "ssn": ["078.05.1120"] },
+    { "text": "En dashes 219–09–9999 from a Word file.", "ssn": ["219–09–9999"] },
+    { "text": "No label at all: 536-22-8170.", "ssn": ["536-22-8170"] },
+    { "text": "ssn: 123456789", "ssn": ["123456789"] },
+    { "text": "SSN#123456789", "ssn": ["123456789"] },
+    { "text": "Social Security Number: 536228170", "ssn": ["536228170"] },
+    { "text": "social security no. 536 22 8170", "ssn": ["536 22 8170"] },
+    { "text": "S.S.N. 536-22-8170 and SS# 412-55-1234", "ssn": ["536-22-8170", "412-55-1234"] },
+    { "text": "Soc Sec #: 412551234", "ssn": ["412551234"] },
+    { "text": "patient_ssn=987654321", "ssn": ["987654321"] },
+    { "text": "Taxpayer ID: 912-70-1234 (an ITIN)", "ssn": ["912-70-1234"] },
+    { "text": "SSN 000-12-3456 typed as a test value", "ssn": ["000-12-3456"] },
+    { "text": "Masked: XXX-XX-6789.", "ssn": ["XXX-XX-6789"] },
+    { "text": "Masked: ***-**-4321 or xxx xx 1111.", "ssn": ["***-**-4321", "xxx xx 1111"] },
+    { "text": "SSN *****1111 on the form.", "ssn": ["*****1111"] },
+    { "text": "SSN ending in 2468.", "ssn": ["2468"] },
+    { "text": "Last 4 of SSN: 1357.", "ssn": ["1357"] },
+    { "text": "Confirmed the last four digits of her social security number, 9753.", "ssn": ["9753"] },
+    { "text": "Phone 312-555-0147, ZIP 02139, invoice 123456789, card 4111 1111 1111 1111.", "ssn": [] },
+    { "text": "Order 000-12-3456 and part 666-12-3456 and 900-12-3456.", "ssn": [] },
+    { "text": "SSN issued 1998. Version 1.23.4567.", "ssn": [] },
+    { "text": "Date 2024-05-06 and time 12:34:56.", "ssn": [] }
+  ]
+}

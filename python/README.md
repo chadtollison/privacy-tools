@@ -248,6 +248,10 @@ pip install "scrubpii[key,files]"      # key: encryption (cryptography); files: 
 scrubpii deidentify visits.csv --new-passphrase   # visits.deidentified.csv + visits.key.json
 scrubpii deidentify letter.docx --style realistic --passphrase-env DEID_PASS
 scrubpii reidentify visits.deidentified.csv --key visits.key.json   # visits.reidentified.csv
+
+scrubpii deidentify clinic/ --health --new-passphrase   # clinic.deidentified/ + clinic.key.json, one key
+scrubpii deidentify labs.csv --health --dates year --keep "Northside Clinic" --add "MRN-55102938=ID_NUMBER"
+scrubpii reidentify clinic.deidentified/ --key clinic.key.json      # clinic.reidentified/
 ```
 
 ```python
@@ -270,6 +274,17 @@ back.original    # True: byte for byte the original file
   web page, so either one opens the other's keys. An edited copy still re-identifies; edits are kept.
 - Word, Excel and PowerPoint copies keep their layout, and the author names in the file's properties are
   removed (the key puts them back). A PDF's text comes back as a .txt file.
+- A folder gets one key: the same person has the same stand-in in every file.
+- Social Security numbers are replaced in every common format even where the detector misses them
+  (dashed, spaced, dotted, 9 digits after "SSN", masked `XXX-XX-1234`, "SSN ending in 1234").
+- `--health` applies HIPAA Safe Harbor's date, ZIP and age rules. `--dates shift` (the default) moves each
+  person's dates by one random number of days from a secret in the key, so intervals stay true and
+  `reidentify` moves them back; shifted dates keep a month and day, which Safe Harbor doesn't allow.
+  `--dates year` keeps only the year. ZIP codes keep 3 digits (000 for the 17 small areas HHS lists), and
+  ages over 89 become 90+. Those cuts are one-way: the key can't undo them.
+- `--keep` and `--add` are the review: leave a value as it is, or replace one the detector missed. For a
+  CSV, the copy is checked for columns that still single people out (age + sex + ZIP) and the fix is
+  printed as `--generalize COLUMN=STEP`.
 - This is pseudonymization: while the key exists, the copy is still personal data under the GDPR, and a
   detector can't certify HIPAA de-identification. For a one-way copy, use `scrubpii redact --mode fake`.
 
