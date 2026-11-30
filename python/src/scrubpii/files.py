@@ -17,8 +17,9 @@ PDF copies are made safe the strict way: each page is redrawn as an image
 with black boxes over what was found, so the hidden text can't be copied out
 or recovered. The copy has no selectable text. That needs
 `pip install scrubpii[files]` (pypdfium2 and Pillow, both permissive
-licenses). A scanned PDF with no text layer can't be read and is reported as
-not checked.
+licenses). Scanned pages (no text layer) are read with OCR when
+`pip install scrubpii[ocr]` is installed (RapidOCR, which runs on the machine),
+and boxes go over the words found; without it they are reported as not checked.
 """
 from __future__ import annotations
 
@@ -48,6 +49,7 @@ class FileReport:
     found: Dict[str, int] = field(default_factory=dict)
     pages: int = 0
     pages_without_text: int = 0
+    pages_ocr: int = 0                          # scanned pages read with OCR
     notes: List[str] = field(default_factory=list)
     key: Optional[Dict[str, str]] = None        # mode="token" only: token -> real value. Keep it secret.
 
@@ -59,7 +61,7 @@ class FileReport:
         d = {"source": self.source, "output": self.output, "kind": self.kind, "found": dict(self.found),
              "total": self.total, "notes": list(self.notes)}
         if self.kind == "pdf":
-            d.update(pages=self.pages, pages_without_text=self.pages_without_text)
+            d.update(pages=self.pages, pages_without_text=self.pages_without_text, pages_ocr=self.pages_ocr)
         return d
 
 
@@ -78,7 +80,7 @@ def default_output(path: PathLike) -> Path:
 
 
 def redact_file(path: PathLike, output: Optional[PathLike] = None, mode: str = "label", min_score: float = 0.5,
-                model: str = MODEL_ID, fast: bool = False, dpi: int = 150) -> FileReport:
+                model: str = MODEL_ID, fast: bool = False, dpi: int = 150, ocr: bool = True) -> FileReport:
     """Write a redacted copy of a file and return a FileReport.
 
     output defaults to NAME.redacted.EXT next to the original. The original is never changed.
@@ -86,6 +88,7 @@ def redact_file(path: PathLike, output: Optional[PathLike] = None, mode: str = "
     with the key in report.key). PDFs are always blacked out; mode only changes text formats.
     fast=True uses only the rules, no model (names and addresses only in common forms).
     dpi: image quality of redacted PDF pages.
+    ocr: read scanned PDF pages with OCR when scrubpii[ocr] is installed.
     """
     src = Path(path)
     ext = src.suffix.lower()
@@ -96,7 +99,7 @@ def redact_file(path: PathLike, output: Optional[PathLike] = None, mode: str = "
     if ext in OFFICE:
         out, rep = redact_office_bytes(data, ext, mode, min_score, model, fast)
     elif ext == ".pdf":
-        out, rep = redact_pdf_bytes(data, min_score, model, fast, dpi)
+        out, rep = redact_pdf_bytes(data, min_score, model, fast, dpi, ocr)
     elif ext in (".csv", ".json", ".jsonl") or ext in TEXT or not ext:
         out, rep = _redact_text_file(data, ext, mode, min_score, model, fast)
     else:
@@ -258,6 +261,17 @@ def redact_office_bytes(data: bytes, ext: str = ".docx", mode: str = "label", mi
         for (a, b), old, nw in zip(nodes, node_texts, new):
             if nw != old:
                 edits.setdefault(n, []).append((a, b, _esc(nw)))
+    numbers = 0
+    if ext in (".xlsx", ".xlsm"):
+        # Phone numbers, SSNs, IDs and birth dates stored as numbers, not text.
+        from ._xlsx import number_cells, sheet_parts, text_cell
+        for cell in number_cells(sheet_parts(zin)):
+            if cell.part not in parts:
+                parts[cell.part] = (zin.read(cell.part).decode("utf-8"), "x")
+            new, _ = _apply(cell.display, [cell.entity], mode, key)
+            edits.setdefault(cell.part, []).append((cell.start, cell.end, text_cell(cell, new)))
+            _count(rep, [cell.entity])
+            numbers += 1
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
         for info in zin.infolist():
@@ -273,17 +287,20 @@ def redact_office_bytes(data: bytes, ext: str = ".docx", mode: str = "label", mi
             zout.writestr(info, body)
     if mode == "token":
         rep.key = key
-    if ext in (".xlsx", ".xlsm"):
-        rep.notes.append("Excel: text cells are redacted; numbers stored as numbers (not text) are left as they are")
+    if numbers:
+        from ._xlsx import note
+        rep.notes.append(note(numbers))
     return out.getvalue(), rep
 
 
 # ---------------------------------------------------------------- PDF
 def redact_pdf_bytes(data: bytes, min_score: float = 0.5, model: str = MODEL_ID, fast: bool = False,
-                     dpi: int = 150) -> Tuple[bytes, FileReport]:
+                     dpi: int = 150, ocr: bool = True) -> Tuple[bytes, FileReport]:
     """Black out personal data in a PDF held in memory. Returns (new PDF bytes, report).
 
-    Each page is redrawn as an image, so the copy holds no hidden text."""
+    Each page is redrawn as an image, so the copy holds no hidden text. Scanned
+    pages are read with OCR when `pip install scrubpii[ocr]` is installed
+    (ocr=False turns that off; such pages are then reported as not checked)."""
     try:
         import pypdfium2 as pdfium
         import pypdfium2.raw as raw
@@ -315,19 +332,42 @@ def redact_pdf_bytes(data: bytes, min_score: float = 0.5, model: str = MODEL_ID,
         tps.append(tp)
         texts.append(t)
     rep.pages = len(pages)
+    scale = dpi / 72.0
+    # Scanned pages (no text layer) are read with OCR when it is installed.
+    from . import _ocr
+    use_ocr = ocr and any(not t.strip() for t in texts) and _ocr.available()
+    rendered: Dict[int, object] = {}
+    words: Dict[int, list] = {}
+    if use_ocr:
+        for i, t in enumerate(texts):
+            if t.strip():
+                continue
+            # Read at the output's own resolution, so the boxes land where the words are drawn.
+            img = pages[i].render(scale=scale, may_draw_forms=False, draw_annots=False).to_pil().convert("RGB")
+            texts[i], words[i] = _ocr.read_image(img)
+            rendered[i] = img
+            rep.pages_ocr += 1
     if fast:
         found = [find(t, min_score, model, fast=True) for t in texts]
     else:
         found = find_many(texts, min_score, model)
     images = []
-    scale = dpi / 72.0
-    for page, tp, text, ents in zip(pages, tps, texts, found):
-        if not text.strip():
+    for i, (page, tp, text, ents) in enumerate(zip(pages, tps, texts, found)):
+        if not text.strip() and i not in words:
             rep.pages_without_text += 1
         _count(rep, ents)
-        img = page.render(scale=scale, may_draw_forms=False, draw_annots=False).to_pil().convert("RGB")
+        img = rendered.get(i) or page.render(scale=scale, may_draw_forms=False, draw_annots=False).to_pil().convert("RGB")
         draw = ImageDraw.Draw(img)
         w, h = img.size
+        if i in words:
+            pad = max(2, int(scale * 1.5))
+            for e in ents:
+                for left, top, right, bottom in _ocr.boxes_for(words[i], e.start, e.end):
+                    # OCR word edges are estimates: widen by a third of the line height each side.
+                    px = max(pad, (bottom - top) / 3)
+                    draw.rectangle([left - px, top - pad, right + px, bottom + pad], fill="black")
+            images.append(img)
+            continue
         for e in ents:
             for r in range(tp.count_rects(e.start, e.end - e.start)):
                 left, bottom, right, top = tp.get_rect(r)
@@ -344,9 +384,13 @@ def redact_pdf_bytes(data: bytes, min_score: float = 0.5, model: str = MODEL_ID,
     pdf.close()
     if flattened:
         rep.notes.append(f"{flattened} pages had form fields or annotations; they were merged into the page and checked")
+    if rep.pages_ocr:
+        rep.notes.append(f"{rep.pages_ocr} of {rep.pages} pages had no text layer (scanned images?) and were read "
+                         "with OCR; check them by eye, since OCR can misread a word")
     if rep.pages_without_text:
+        hint = "" if _ocr.available() or not ocr else "; install OCR to read them: pip install scrubpii[ocr]"
         rep.notes.append(f"{rep.pages_without_text} of {rep.pages} pages have no text layer (scanned images?) "
-                         "and were not checked")
+                         f"and were not checked{hint}")
     rep.notes.append("PDF: pages are redrawn as images, so the copy has no selectable text")
     out = io.BytesIO()
     if images:
@@ -375,6 +419,7 @@ def main(argv=None) -> int:
     ap.add_argument("--min-score", type=float, default=0.5)
     ap.add_argument("--fast", action="store_true", help="rules only, no model (names and addresses only in common forms)")
     ap.add_argument("--dpi", type=int, default=150, help="image quality of redacted PDF pages (default: 150)")
+    ap.add_argument("--no-ocr", action="store_true", help="don't read scanned PDF pages with OCR (needs scrubpii[ocr])")
     ap.add_argument("--report", help="write a JSON report of what was found (no values) here")
     ap.add_argument("--key", help='with --mode token: write the token key here (keep it secret)')
     a = ap.parse_args(argv)
@@ -386,7 +431,7 @@ def main(argv=None) -> int:
         else:
             dst = a.output
         try:
-            rep = redact_file(f, dst, a.mode, a.min_score, fast=a.fast, dpi=a.dpi)
+            rep = redact_file(f, dst, a.mode, a.min_score, fast=a.fast, dpi=a.dpi, ocr=not a.no_ocr)
         except (UnsupportedFile, ValueError, OSError) as e:
             print(f"{f}: not redacted: {e}", file=sys.stderr)
             reports.append({"source": str(f), "output": None, "error": str(e)})

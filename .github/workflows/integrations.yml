@@ -1,5 +1,5 @@
 # The pipeline plug-ins: the dbt package on dbt-duckdb (its output must match
-# `scrubpii recipe run`), the Airflow example's task, pandas/Polars recipes and the
+# `scrubpii recipe run`), Spark on a local session, the Airflow example's task, pandas/Polars recipes and the
 # pre-commit hook.
 name: plug-ins
 on:
@@ -13,14 +13,16 @@ permissions:
 jobs:
   plugins:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11", cache: pip }
       - name: Install
-        run: pip install ./python dbt-duckdb polars pandas pytest pre-commit
-      - name: dbt package, Airflow example, recipes on DataFrames
+        run: pip install ./python dbt-duckdb polars pandas pytest pre-commit "pyspark>=3.4" pyarrow
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: dbt package, Airflow example, Spark, recipes on DataFrames
         run: python -m pytest -q integrations python/tests/test_recipe.py
       - name: pre-commit hook fails on a file with an email in it
         run: |

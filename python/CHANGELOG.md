@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.12.0
+- Long documents are much faster: 0.11.0 read the tokenizer's offsets and word ids once per token, which
+  rebuilt the whole list each time, so time grew with the square of the length. A 200,000-character
+  document took 193 s with 0.11.0 and 5.1 s now (Presidio: 17.1 s), with the same finds; a 10,000-character
+  one 650 ms, now 280 ms (benchmarks/long-docs.md, training/long_docs.py). Matching a find to its full
+  email, phone or card shape no longer rescans the text for each find either.
+- Excel: phone numbers, SSNs, account and ID numbers and birth dates stored as numbers (not text) are
+  redacted and de-identified. Each number cell is read the way Excel shows it (its number format puts an
+  SSN's dashes and leading zero back, a date format turns the serial into a date) with its column header or
+  the label beside it, checked by the rules, and rewritten as a text cell holding the stand-in. A bare
+  10-digit number counts as a phone only under a phone-like header or format. Formula cells are left alone.
+  De-identified number cells come back as text when re-identified.
+- Scanned PDFs: pages with no text layer are read with OCR when `pip install scrubpii[ocr]` is installed
+  (RapidOCR, Apache-2.0, ONNX models shipped in the package, so pages stay on the machine). `scrubpii
+  redact` blacks out each word that holds personal data, and `scrubpii deidentify` reads the page's text.
+  The report counts OCR'd pages (`pages_ocr`) and asks for a check by eye. `--no-ocr` (`ocr=False`) turns it off.
+- Apache Spark: `scrubpii.spark.redact_columns(df, columns, mode)` and `scrubpii.spark.apply_recipe(df,
+  recipe, salt=...)` run on the executors with mapInPandas (the model loads once per worker), keep the
+  schema, and give the same output as the pandas recipe. `pip install scrubpii[spark]`. Tested on a local
+  Spark session (integrations/spark).
+
 ## 0.11.0
 - One detector everywhere: the rules alone (`fast=True`, `--fast`, log filters, scans) now find names (a known
   first name and surname, or after "Name:", "Dear", "Mr"/"Ms"/"Dr", "patient", "my name is"; also

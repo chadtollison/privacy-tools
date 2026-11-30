@@ -69,9 +69,12 @@ class OnnxTagger:
         single = isinstance(texts, str)
         texts = [texts] if single else list(texts)
         encs = self.tok.encode_batch(texts, add_special_tokens=False)
+        # Encoding.ids, .offsets and .word_ids build a new list on every access, so
+        # each is read once: reading them per token made long texts quadratic.
+        ids_of = [enc.ids for enc in encs]
         windows = []                       # (text index, start token, length)
-        for t, enc in enumerate(encs):
-            n = len(enc.ids)
+        for t, ids in enumerate(ids_of):
+            n = len(ids)
             starts = list(range(0, max(n - self.body, 0) + 1, self.step))
             if starts and starts[-1] + self.body < n:
                 starts.append(n - self.body)
@@ -84,7 +87,7 @@ class OnnxTagger:
             ids = np.full((len(chunk), width), self.pad, dtype=np.int64)
             mask = np.zeros((len(chunk), width), dtype=np.int64)
             for r, (t, s, L) in enumerate(chunk):
-                ids[r, :L + 2] = [self.cls] + encs[t].ids[s:s + L] + [self.sep]
+                ids[r, :L + 2] = [self.cls] + ids_of[t][s:s + L] + [self.sep]
                 mask[r, :L + 2] = 1
             feed = {"input_ids": ids, "attention_mask": mask}
             if "token_type_ids" in self.inputs:
@@ -106,12 +109,13 @@ class OnnxTagger:
     def _group(self, text: str, enc, probs: Dict[int, tuple]) -> List[dict]:
         words = []                          # [start, end, label, score]
         current = None
+        offsets = enc.offsets
         for i, w in enumerate(enc.word_ids):
             if i not in probs:
                 continue
             p = probs[i][1]
             k = int(p.argmax())
-            s, e = enc.offsets[i]
+            s, e = offsets[i]
             if current is None or w is None or w != current[4]:
                 current = [s, e, k, float(p[k]), w]
                 words.append(current)

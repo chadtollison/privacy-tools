@@ -115,6 +115,37 @@ def test_xlsx(tmp_path):
     assert "sarah@example.com" not in all_xml(rep.output)
 
 
+def test_xlsx_numbers(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    import datetime
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["name", "Phone", "SSN", "Date of birth", "Order total", "Account number", "Amount"])
+    ws.append(["Sarah Johnson", 4155550198, 78051120, datetime.date(1985, 3, 14), 2024010112, 12345678, 1200])
+    ws.append(["Raj Patel", 2125550199, 219099999, datetime.date(1990, 7, 2), 1500, 87654321, 50])
+    ws["C2"].number_format = "000-00-0000"
+    ws["B3"].number_format = "[<=9999999]###-####;(###) ###-####"
+    ws["E3"] = "=E2*2"
+    side = wb.create_sheet("Contact")
+    side["A1"], side["B1"] = "Mobile", 4155550123
+    src = tmp_path / "people.xlsx"
+    wb.save(src)
+    rep = files.redact_file(src)
+    rows = list(openpyxl.load_workbook(rep.output)["Sheet"].values)
+    assert rows[1] == ("[PERSON]", "[PHONE]", "[SSN]", "[DATE_OF_BIRTH]", 2024010112, "[ACCOUNT]", 1200)
+    assert rows[2] == ("[PERSON]", "[PHONE]", "[SSN]", "[DATE_OF_BIRTH]", "=E2*2", "[ACCOUNT]", 50)
+    assert list(openpyxl.load_workbook(rep.output)["Contact"].values) == [("Mobile", "[PHONE]")]
+    assert rep.found == {"PERSON": 2, "PHONE": 3, "SSN": 2, "DATE_OF_BIRTH": 2, "ACCOUNT": 2}
+    assert any("number cells" in n for n in rep.notes)
+    xml = all_xml(rep.output)
+    assert "4155550198" not in xml and "78051120" not in xml and ">31120<" not in xml   # 1985-03-14 is serial 31120
+    # The shown form is what a fake keeps: the SSN's dashes and leading zero came back.
+    rep2 = files.redact_file(src, tmp_path / "fake.xlsx", mode="fake")
+    fake = list(openpyxl.load_workbook(rep2.output)["Sheet"].values)
+    assert re.fullmatch(r"\d{3}-\d{2}-\d{4}", fake[1][2]) and fake[1][2] != "078-05-1120"
+    assert re.fullmatch(r"\(\d{3}\) \d{3}-\d{4}", fake[2][1])
+
+
 # ---------------------------------------------------------------- PowerPoint
 def test_pptx(tmp_path):
     pptx = pytest.importorskip("pptx")
@@ -189,9 +220,47 @@ def test_pdf_without_text_is_reported(tmp_path):
     pytest.importorskip("pypdfium2")
     src = tmp_path / "scan.pdf"
     PIL.new("RGB", (200, 200), "white").save(src, "PDF")
+    rep = files.redact_file(src, ocr=False)
+    assert rep.pages == 1 and rep.pages_without_text == 1 and rep.pages_ocr == 0
+    assert any("no text layer" in n and "not checked" in n for n in rep.notes)
+
+
+def make_scan(path, lines):
+    """A scanned page: one picture of text, no text layer."""
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new("RGB", (1275, 1650), "white")
+    d = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 30)
+    except OSError:
+        font = ImageFont.load_default(size=30)
+    for i, line in enumerate(lines):
+        d.text((90, 150 + i * 90), line, font=font, fill="black")
+    img.save(path, "PDF", resolution=150)
+
+
+def test_scanned_pdf_is_read_with_ocr(tmp_path):
+    pytest.importorskip("pypdfium2")
+    pytest.importorskip("rapidocr")
+    import pypdfium2 as pdfium
+    src = tmp_path / "scan.pdf"
+    make_scan(src, ["Patient: Sarah Johnson", "Email: sarah@example.com", "SSN 219-09-9999",
+                    "Visit notes are fine to share."])
     rep = files.redact_file(src)
-    assert rep.pages == 1 and rep.pages_without_text == 1
-    assert any("no text layer" in n for n in rep.notes)
+    assert rep.pages_ocr == 1 and rep.pages_without_text == 0
+    assert rep.found.get("EMAIL") == 1 and rep.found.get("SSN") == 1 and rep.found.get("PERSON") == 1
+    assert any("OCR" in n for n in rep.notes)
+    img = pdfium.PdfDocument(rep.output)[0].render(scale=150 / 72).to_pil().convert("L")
+
+    def dark(x0, x1, y):
+        return sum(1 for x in range(x0, x1) if img.getpixel((x, y)) < 60) / (x1 - x0)
+    assert dark(250, 420, 170) > 0.9      # "Sarah Johnson"
+    assert dark(220, 420, 260) > 0.9      # the email
+    assert dark(160, 330, 350) > 0.9      # the SSN
+    assert dark(90, 400, 440) < 0.3       # the clean line stays readable
+    # OCR off: the page is reported, not passed as clean.
+    rep2 = files.redact_file(src, tmp_path / "off.pdf", ocr=False)
+    assert rep2.pages_without_text == 1 and rep2.total == 0
 
 
 # ---------------------------------------------------------------- text and the command line
