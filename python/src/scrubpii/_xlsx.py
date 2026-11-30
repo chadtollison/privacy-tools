@@ -184,7 +184,7 @@ def text_cell(cell: NumberCell, new_text: str) -> str:
 def sheet_parts(z) -> Dict[str, str]:
     """The parts number_cells reads, from an open zipfile."""
     names = set(z.namelist())
-    want = [n for n in names if re.match(r"xl/worksheets/sheet\d+\.xml$", n)]
+    want = sorted((n for n in names if re.match(r"xl/worksheets/sheet\d+\.xml$", n)), key=lambda n: int(re.sub(r"\D", "", n)))
     want += [n for n in ("xl/sharedStrings.xml", "xl/styles.xml", "xl/workbook.xml") if n in names]
     return {n: z.read(n).decode("utf-8") for n in want}
 

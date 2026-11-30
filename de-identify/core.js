@@ -13,6 +13,7 @@
 import { readZip } from '../leak-scanner/zip.js?v=pt3';
 import { generalize as generalizeValue } from '../risk.js?v=pt4';
 import { ssnSpans } from './ssn.js?v=d2';
+import { numbersToText } from './xlsx-numbers.js?v=d3';
 import { findDates, shiftDate, offsetFor, oneWayEdits, zip3, ZIP_COL, AGE_COL, BIRTH_COL, personColumn } from './health.js?v=d2';
 export { ssnSpans };
 
@@ -70,23 +71,36 @@ function textPieces(text) {
 
 // A file's words as pieces: { kind, ext, pieces: [{ texts: [...], part?, nodes? }], ... }.
 // Joining a piece's texts gives the words a detector reads; writeFile() puts new texts back.
-export async function readFile(name, bytes, { pdfText } = {}) {
+// numberRules(text) -> spans: for Excel, number cells that hold personal data (a phone,
+// SSN, ID or birth date stored as a number) become text cells first (xlsx-numbers.js).
+// Defaults to the shared detector's rules.
+let defaultRules = null;
+async function engineRules() {
+  defaultRules ??= (await import('../engine.js?v=pt4')).detectRules;
+  return defaultRules;
+}
+export async function readFile(name, bytes, { pdfText, numberRules } = {}) {
   const ext = (name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
   if (OFFICE_RE.test(name)) {
     let entries;
     try { entries = await readZip(new Blob([bytes])); } catch { throw new Error('this document is password-protected or damaged (it is not a zip package)'); }
-    const parts = new Map(), pieces = [];
+    let raw = new Map();
+    const xlsx = /\.xls[xm]$/.test(ext);
     for (const e of entries) {
       if (!/\.xml$/.test(e.name)) continue;
-      const peek = /^(ppt\/comments|xl\/worksheets)\//.test(e.name) ? new TextDecoder().decode(await e.bytes()) : '';
-      const kind = partKind(e.name, peek);
+      if (/^(ppt\/comments|xl\/worksheets)\//.test(e.name) || partKind(e.name) || (xlsx && /^xl\/(styles|workbook|sharedStrings)\.xml$/.test(e.name))) raw.set(e.name, new TextDecoder().decode(await e.bytes()));
+    }
+    let numbers = new Map();
+    if (xlsx && numberRules !== false) ({ parts: raw, numbers } = numbersToText(raw, numberRules || await engineRules()));
+    const parts = new Map(), pieces = [];
+    for (const [pname, xml] of raw) {
+      const kind = partKind(pname, xml);
       if (!kind) continue;
-      const xml = peek || new TextDecoder().decode(await e.bytes());
-      parts.set(e.name, xml);
-      for (const s of segments(xml, kind)) pieces.push({ part: e.name, ...s });
+      parts.set(pname, xml);
+      for (const s of segments(xml, kind)) pieces.push({ part: pname, ...s });
     }
     if (!parts.size) throw new Error('no text found in this document');
-    return { kind: 'office', ext, name, entries, parts, pieces };
+    return { kind: 'office', ext, name, entries, parts, pieces, numbers };
   }
   if (PDF_RE.test(name)) {
     if (!pdfText) throw new Error('PDF reading is not available here');
@@ -144,6 +158,13 @@ export async function detectAll(file, detect, { onProgress = () => {}, chunk = 2
     found[k] = found[k].filter((s) => !ssn.some((x) => s.start < x.end && s.end > x.start && !(s.start <= x.start && s.end >= x.end && s.end - s.start > x.end - x.start)));
     for (const x of ssn) if (!found[k].some((s) => s.start <= x.start && s.end >= x.end)) found[k].push(x);
   });
+  // Excel numbers made text: the shown value alone ("219099999") lacks the header that said SSN.
+  if (file.numbers?.size) {
+    file.pieces.forEach((p, k) => {
+      const t = joined(p), type = file.numbers.get(t);
+      if (type && !found[k].some((s) => s.start <= 0 && s.end >= t.length)) found[k] = [{ start: 0, end: t.length, text: t, type }];
+    });
+  }
   if (file.kind === 'text' && /^\.(csv|tsv)$/.test(file.ext)) columns(file, found);
   // Health mode: dates are shifted or cut to the year, ZIPs and ages are cut, so a date,
   // ZIP or age find over them is left to those rules rather than given a stand-in.
@@ -571,7 +592,11 @@ export async function prepare(file, { health = null, fix = null, now = new Date(
     texts = file.pieces.map((p) => rewrite(p.texts, oneWayEdits(joined(p), { dates: health.dates, now, pivot, counts })));
   }
   if (!Object.keys(counts).length) return { file, counts };
-  if (file.kind === 'office') return { file: await readFile(file.name, await writeFile(file, texts)), counts };
+  if (file.kind === 'office') {
+    const again = await readFile(file.name, await writeFile(file, texts));
+    for (const [v, t] of file.numbers || []) again.numbers.set(v, t);
+    return { file: again, counts };
+  }
   return { file: fileWith(file, texts), counts };
 }
 

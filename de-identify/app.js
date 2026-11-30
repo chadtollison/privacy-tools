@@ -4,7 +4,7 @@ import { detect, fakeFor as engineFake, setFakeSeed, setRules, typeInfo, esc } f
 import { rulesPanelHTML, mountRules } from '../rules-ui.js?v=pt4';
 import { $, loadModel, download } from '../ui.js?v=pt4';
 import { docText } from '../leak-scanner/office.js?v=pt3';
-import { scanFile, planAll, build, reidentify, lockKey, unlockKey, makePassphrase, writeZip, fileText, tableOf, OFFICE_RE, PDF_RE, TEXT_RE } from './core.js?v=d2';
+import { scanFile, planAll, build, reidentify, lockKey, unlockKey, makePassphrase, writeZip, fileText, tableOf, OFFICE_RE, PDF_RE, TEXT_RE } from './core.js?v=d3';
 import { findRisk } from '../risk-panel.js?v=pt4';
 import { STEPS, describe } from '../risk.js?v=pt4';
 import { readZip } from '../leak-scanner/zip.js?v=pt3';
@@ -172,7 +172,8 @@ function render() {
   if (gen) checks.push(['ok', `${plural(gen, 'value')} generalized`, 'From the re-identification check below. One-way: the key can\'t bring the detail back.']);
   if (review.reject.size || review.add.length) checks.push(['ok', 'Your review is applied', `${plural(review.reject.size, 'value')} kept as it is, ${plural(review.add.length, 'value')} you added.`]);
   if (engine === 'fast' || !ready) checks.push(['warn', 'Rules only', 'The rules catch common names, street addresses and dates, but the AI model finds more names and places. It is off or not loaded yet.']);
-  if (rs.some((r) => /\.xlsx?m?$/i.test(r.name))) checks.push(['warn', 'Excel numbers', 'Text cells are de-identified; numbers stored as numbers (not text) are left as they are.']);
+  const nums = rs.reduce((s, r) => s + (r.file.numbers?.size || 0), 0);
+  if (nums) checks.push(['ok', 'Excel numbers checked', `${plural(nums, 'value')} stored as numbers (a phone, SSN, ID or birth date under its column header) de-identified too. They come back as text when re-identified.`]);
   if (rs.some((r) => r.file.kind === 'pdf')) checks.push(['warn', 'PDF to text', "A PDF's layout can't be rewritten safely here, so the copy is the PDF's text as a .txt file. For a redacted PDF, use the Image Redactor."]);
   for (const f of failed) checks.push(['warn', `Skipped ${f.name}`, f.error]);
   if (!total) checks.push(['warn', 'Nothing found', 'No personal data was found. Add a value in the review, or a rule, if something should be replaced.']);
