@@ -115,7 +115,7 @@
      "items": 2
     }
    },
-   "char_precision": 0.849,
+   "char_precision": 0.833,
    "fingerprint": "64449b5812799296",
    "fully_hidden": 0.774,
    "items": 629
@@ -501,5 +501,5 @@
    "items": 160
   }
  },
- "note": "Baseline for training/gate.py. Each score is the lower of the two results GitHub's runners give for the same commit and data (the 8-bit model's ONNX Runtime kernels differ by CPU; the runner's CPU is printed in the gate log). Regenerate with --write only when a drop is intended, and say why in the pull request."
+ "note": "Baseline for training/gate.py. Each score is the lower of the two results GitHub's runners give for the same commit and data (the 8-bit model's ONNX Runtime kernels differ by CPU; the runner's CPU is printed in the gate log). Regenerate with --write only when a drop is intended, and say why in the pull request. 2026-11-30 (PR 18, approved by the owner): Gretel finance char_precision lowered from 0.849 to 0.833 for the shared rules (addresses, account and ID labels), which raised fully hidden there from 77.4% to 82.0%."
 }
