@@ -171,7 +171,7 @@ function render() {
   const gen = rs.reduce((s, r) => s + (r.counts.generalized || 0), 0);
   if (gen) checks.push(['ok', `${plural(gen, 'value')} generalized`, 'From the re-identification check below. One-way: the key can\'t bring the detail back.']);
   if (review.reject.size || review.add.length) checks.push(['ok', 'Your review is applied', `${plural(review.reject.size, 'value')} kept as it is, ${plural(review.add.length, 'value')} you added.`]);
-  if (engine === 'fast' || !ready) checks.push(['warn', 'Rules only', 'Names and addresses are found by the AI model, which is off or not loaded yet.']);
+  if (engine === 'fast' || !ready) checks.push(['warn', 'Rules only', 'The rules catch common names, street addresses and dates, but the AI model finds more names and places. It is off or not loaded yet.']);
   if (rs.some((r) => /\.xlsx?m?$/i.test(r.name))) checks.push(['warn', 'Excel numbers', 'Text cells are de-identified; numbers stored as numbers (not text) are left as they are.']);
   if (rs.some((r) => r.file.kind === 'pdf')) checks.push(['warn', 'PDF to text', "A PDF's layout can't be rewritten safely here, so the copy is the PDF's text as a .txt file. For a redacted PDF, use the Image Redactor."]);
   for (const f of failed) checks.push(['warn', `Skipped ${f.name}`, f.error]);
