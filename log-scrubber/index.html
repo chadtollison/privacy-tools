@@ -24,7 +24,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../styles.css?v=pt5">
   <link rel="stylesheet" href="../redact.css?v=pt3">
   <link rel="stylesheet" href="../tools.css?v=pt3">
 </head>
@@ -53,6 +53,21 @@
         <div class="bar3"><i></i><i></i><i></i></div>
         <div class="term"><div class="roll"><p><span class="t">09:41:02</span> <span class="lv">INFO </span> auth: login ok user=<span class="sw" data-to="PERSON" style="--d:0.0s">j.alvarez</span> ip=<span class="sw" data-to="IP" style="--d:0.0s">73.12.8.201</span></p><p><span class="t">09:41:03</span> <span class="lv">INFO </span> billing: charge card=<span class="sw" data-to="CARD" style="--d:0.4s">4111 1111 1111 1111</span> amount=49.00</p><p><span class="t">09:41:05</span> <span class="lv">WARN </span> mail: bounce to=<span class="sw" data-to="EMAIL" style="--d:0.8s">tina.cho@gmail.com</span></p><p><span class="t">09:41:07</span> <span class="lv e">ERROR</span> api: 401 key=<span class="sw" data-to="API_KEY" style="--d:1.2s">sk_live_9fQ2xLm81Za0</span></p><p><span class="t">09:41:09</span> <span class="lv">INFO </span> kyc: verified ssn=<span class="sw" data-to="SSN" style="--d:0.0s">123-45-6789</span></p><p><span class="t">09:41:12</span> <span class="lv">INFO </span> sms: sent to=<span class="sw" data-to="PHONE" style="--d:0.4s">(415) 555-0198</span></p><p><span class="t">09:41:14</span> <span class="lv">INFO </span> auth: logout user=<span class="sw" data-to="PERSON" style="--d:0.8s">j.alvarez</span></p><p><span class="t">09:41:15</span> <span class="lv">INFO </span> health: ok 12ms</p><p><span class="t">09:41:02</span> <span class="lv">INFO </span> auth: login ok user=<span class="sw" data-to="PERSON" style="--d:0.0s">j.alvarez</span> ip=<span class="sw" data-to="IP" style="--d:0.0s">73.12.8.201</span></p><p><span class="t">09:41:03</span> <span class="lv">INFO </span> billing: charge card=<span class="sw" data-to="CARD" style="--d:0.4s">4111 1111 1111 1111</span> amount=49.00</p><p><span class="t">09:41:05</span> <span class="lv">WARN </span> mail: bounce to=<span class="sw" data-to="EMAIL" style="--d:0.8s">tina.cho@gmail.com</span></p><p><span class="t">09:41:07</span> <span class="lv e">ERROR</span> api: 401 key=<span class="sw" data-to="API_KEY" style="--d:1.2s">sk_live_9fQ2xLm81Za0</span></p><p><span class="t">09:41:09</span> <span class="lv">INFO </span> kyc: verified ssn=<span class="sw" data-to="SSN" style="--d:0.0s">123-45-6789</span></p><p><span class="t">09:41:12</span> <span class="lv">INFO </span> sms: sent to=<span class="sw" data-to="PHONE" style="--d:0.4s">(415) 555-0198</span></p><p><span class="t">09:41:14</span> <span class="lv">INFO </span> auth: logout user=<span class="sw" data-to="PERSON" style="--d:0.8s">j.alvarez</span></p><p><span class="t">09:41:15</span> <span class="lv">INFO </span> health: ok 12ms</p></div></div>
         <span class="cap">tail -f app.log | scrubpii --fast</span>
+      </div>
+    </section>
+
+    <section class="usecase" id="use-case" aria-labelledby="uc-h">
+      <div class="uc-card reactive" data-glow>
+        <div class="uc-story">
+          <small>WHEN TO USE IT · A REAL EXAMPLE</small>
+          <h2 id="uc-h">Send a log to a vendor without sending your customers.</h2>
+          <p>Checkout is failing, and your payment provider's support team asks for the server log. It's full of customer emails, card numbers and IP addresses. Drop the log here, download the scrubbed copy and attach that to the ticket. Timestamps, error codes and stack traces stay as they were, so they can still find the bug.</p>
+        </div>
+        <div class="uc-side">
+          <b>Also a good fit for</b>
+          <ul><li>Pasting a stack trace into Slack or a GitHub issue</li><li>Adding one line to Python logging so new logs never store personal data</li><li>Failing a pull request when a test file holds a real email</li></ul>
+          <p class="uc-not"><b>Not the right tool when</b>you want the logs you already store to be clean. A scrubbed copy doesn't change the original, so the raw logs still need access controls and a deletion schedule.</p>
+        </div>
       </div>
     </section>
 
