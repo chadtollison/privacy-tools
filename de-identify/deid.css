@@ -1,0 +1,59 @@
+/* De-Identifier page. Builds on styles.css, redact.css and tools.css. */
+.deid-art{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:center;margin-top:6px}
+.deid-art .doc{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(9,13,18,.6);font:.82rem/1.9 ui-monospace,SFMono-Regular,Menlo,monospace}
+.deid-art .doc small{display:block;color:var(--muted);font:700 .66rem/1 monospace;letter-spacing:.1em;margin-bottom:8px}
+.deid-art .doc p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deid-art .keycard{border:1px solid color-mix(in srgb,var(--tone) 45%,var(--line));border-radius:12px;padding:14px;background:color-mix(in srgb,var(--tone) 7%,transparent);display:grid;gap:6px;font-size:.78rem;color:var(--muted);animation:keyglow 3s ease-in-out infinite}
+.deid-art .keycard b{color:var(--text);font-size:.85rem}
+@keyframes keyglow{50%{box-shadow:0 0 28px color-mix(in srgb,var(--tone) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.deid-art .keycard{animation:none}}
+
+.deid-samples{align-items:center;margin:12px 0 18px}
+.deid-samples span{font-size:.8rem;color:var(--muted);margin-right:4px}
+#rules-slot{margin-bottom:18px}
+.deid-result{margin-top:8px}
+.file-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.file-line .chip{font-size:.85rem;color:var(--text);padding:4px 12px}
+.muted{color:var(--muted)}
+.small{font-size:.8rem}
+.deid-checks{list-style:none;margin:16px 0;padding:14px 16px;display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.deid-checks li{display:flex;gap:10px;align-items:baseline;font-size:.88rem}
+.deid-checks small{display:block;color:var(--muted);font-size:.78rem}
+.deid-checks .mark{flex:none;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:.72rem;font-weight:900}
+.deid-checks .ok .mark{background:rgba(92,219,182,.15);color:#5cdbb6}
+.deid-checks .warn .mark{background:rgba(240,183,90,.15);color:#f0b75a}
+.deid-preview{min-height:260px;max-height:420px;overflow:auto;white-space:pre}
+.deid-map-wrap{max-height:420px;overflow:auto;flex:1}
+.deid-map{width:100%;border-collapse:collapse;font-size:.82rem}
+.deid-map th{position:sticky;top:0;background:var(--panel);text-align:left;color:var(--muted);font-weight:700;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:9px 12px;border-bottom:1px solid var(--line)}
+.deid-map td{padding:7px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:top;word-break:break-word}
+.deid-map code{color:var(--tone);font-size:.8rem}
+.deid-map .hid{color:var(--muted);letter-spacing:.1em}
+.deid-map .kind{--c:var(--accent);font-size:.72rem;color:var(--muted);white-space:nowrap}
+.deid-map .kind:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:6px}
+
+.lockbox{margin-top:22px;border:1px solid color-mix(in srgb,var(--tone) 35%,var(--line));border-radius:16px;padding:20px 22px;background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 6%,transparent),transparent 70%)}
+.lockbox h3{margin:0 0 6px}
+.lockbox p{margin:0 0 12px;max-width:760px}
+.pass-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.pass-row input{flex:1 1 280px;max-width:460px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 14px;font:inherit;font-size:.95rem}
+.pass-row input:focus{outline:none;border-color:var(--tone)}
+.ghost-btn.small{padding:8px 14px;font-size:.85rem}
+.pass-hint{font-size:.82rem;color:var(--muted);min-height:1.2em;margin-bottom:14px!important}
+.pass-hint.good{color:var(--tone)}
+.lockbox .try-btn:disabled,.lockbox .ghost-btn:disabled,#reid-go:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.deid-error{border:1px solid rgba(255,122,122,.45);background:rgba(255,122,122,.08);color:#ffb4b4;border-radius:12px;padding:12px 16px;font-size:.9rem}
+
+.reid-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.drop.picked{border-style:solid;border-color:var(--tone)}
+.drop code{font-size:.8rem}
+.reid-msg{font-size:.9rem;color:var(--muted);min-height:1.3em}
+.reid-msg.good{color:var(--tone)}
+.reid-msg.bad{color:#ff9a9a}
+#honest .way p a,#code .sub a{color:var(--tone)}
+
+@media (max-width:760px){
+  .deid-art{grid-template-columns:1fr}
+  .reid-grid{grid-template-columns:1fr}
+  .lockbox{padding:16px}
+}

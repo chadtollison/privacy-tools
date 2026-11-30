@@ -1,0 +1,4 @@
+Visit notes (fictional)
+Contact: EMAIL_001, phone PHONE_001, SSN SSN_001.
+Billing card CREDIT_CARD_001. Second call from PHONE_001.
+Ünïcödé line: café owner reachable at EMAIL_002; IP IP_ADDRESS_001

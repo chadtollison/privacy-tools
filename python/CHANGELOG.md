@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+- De-identify and re-identify (`scrubpii.deid`, `scrubpii deidentify FILE`, `scrubpii reidentify FILE --key
+  KEY`): writes a copy of a Word, Excel, PowerPoint, PDF (as text), CSV, JSON or text file where each value
+  has one consistent stand-in (`PERSON_001`, or `--style realistic` for format-keeping fakes from a random
+  per-file seed), plus a key encrypted with a passphrase (PBKDF2-HMAC-SHA256, 600,000 rounds, AES-256-GCM).
+  Repeats the detector missed are replaced too, the round trip is checked before anything is written, and
+  text files come back byte for byte. The key format is the same as the De-Identifier web page's.
+  Encryption needs `pip install scrubpii[key]` (cryptography).
+
 ## 0.9.0
 - Whole files (`scrubpii.files`, `scrubpii redact FILE ...`): writes a redacted copy of Word, Excel and
   PowerPoint files that keeps their formatting, covering headers, footers, footnotes, comments, text boxes,

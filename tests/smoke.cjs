@@ -60,7 +60,7 @@ async function main() {
 
   await visit('', false);
   expect((await page.$$('a[href*="prompt-shield"]')).length > 0, 'home: links to the tools');
-  for (const t of ['ai-chat/', 'fake-data/related/', 'image-redact/', 'data-map/']) expect((await page.$$(`a[href$="${t}"]`)).length > 0, `home: links to ${t}`);
+  for (const t of ['ai-chat/', 'fake-data/related/', 'image-redact/', 'data-map/', 'de-identify/']) expect((await page.$$(`a[href$="${t}"]`)).length > 0, `home: links to ${t}`);
   noErrors('home');
 
   await visit('how-it-works/', false);
@@ -273,6 +273,38 @@ async function main() {
   const [png] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
   expect(fs.readFileSync(await png.path()).subarray(0, 4).toString('hex') === '89504e47', 'image redactor: downloads a PNG');
   noErrors('image redactor');
+
+  // De-Identifier: de-identify the sample CSV, lock the key, then re-identify it back to the original.
+  await visit('de-identify/');
+  await page.click('[data-sample="csv"]');
+  await until(() => !document.querySelector('#result').hidden && +document.querySelector('#s-items').textContent > 0 && /found with the AI model/.test(document.querySelector('#file-note').textContent), 120000);
+  const prev = await text('#preview');
+  expect(!/Maria Lopez|Priya Raman|312-555-0147|maria\.lopez@/.test(prev) && /PERSON_\d{3}/.test(prev), `de-identifier: the CSV preview has stand-ins, not names (${prev.slice(0, 120)})`);
+  expect(/Round trip checked/.test(await text('#checks')), 'de-identifier: round trip checked');
+  expect(await page.$eval('#dl-key', (b) => b.disabled), 'de-identifier: no key download without a passphrase');
+  await page.fill('#pass', 'smoke test passphrase'); await page.fill('#pass2', 'smoke test passphrase');
+  const [deidDl] = await Promise.all([page.waitForEvent('download'), page.click('#dl-file')]);
+  const [keyDl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#dl-key')]);
+  const deidPath = path.join(path.dirname(await deidDl.path()), deidDl.suggestedFilename()); fs.copyFileSync(await deidDl.path(), deidPath);
+  const keyPath = path.join(path.dirname(await keyDl.path()), keyDl.suggestedFilename()); fs.copyFileSync(await keyDl.path(), keyPath);
+  expect(deidDl.suggestedFilename() === 'clinic-visits.deidentified.csv' && keyDl.suggestedFilename() === 'clinic-visits.key.json', `de-identifier: file names (${deidDl.suggestedFilename()}, ${keyDl.suggestedFilename()})`);
+  expect(!/Maria|312-555/.test(fs.readFileSync(keyPath, 'utf8')), 'de-identifier: the key file holds no values in the clear');
+  await page.setInputFiles('#reid-file', deidPath);
+  await page.setInputFiles('#reid-key', keyPath);
+  await page.fill('#reid-pass', 'wrong passphrase!');
+  await page.click('#reid-go');
+  await until(() => /wrong passphrase/.test(document.querySelector('#reid-msg').textContent), 30000);
+  expect(/wrong passphrase/.test(await text('#reid-msg')), 'de-identifier: a wrong passphrase is refused');
+  await page.fill('#reid-pass', 'smoke test passphrase');
+  const [backDl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#reid-go')]);
+  const back = fs.readFileSync(await backDl.path(), 'utf8');
+  expect(/Maria Lopez,1984-03-12,312-555-0147/.test(back) && /byte for byte/.test(await text('#reid-msg')), 'de-identifier: re-identifying gives back the original, byte for byte');
+  await page.click('[data-sample="docx"]');
+  await until(() => document.querySelector('#file-name').textContent === 'referral-letter.docx' && +document.querySelector('#s-items').textContent > 0, 60000);
+  const [docxDl] = await Promise.all([page.waitForEvent('download'), page.click('#dl-file')]);
+  const docx = fs.readFileSync(await docxDl.path());
+  expect(docx.subarray(0, 2).toString() === 'PK' && !/Tom Baker/.test(await text('#preview')), 'de-identifier: the Word sample comes back as a .docx with stand-ins');
+  noErrors('de-identifier');
 
   // With the model's CDN blocked, the rules must still run and say so.
   const off = await browser.newContext();

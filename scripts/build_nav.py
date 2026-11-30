@@ -19,6 +19,7 @@ TOOLS = [  # (folder, name)
     ("paste-guard", "Paste Guard"),
     ("ai-chat", "AI Chat"),
     ("image-redact", "Image Redactor"),
+    ("de-identify", "De-Identifier"),
 ]
 PAGES = ["index.html", "scrubpii/index.html", "how-it-works/index.html"] + [f"{t}/index.html" for t, _ in TOOLS] + ["fake-data/related/index.html"]
 
