@@ -59,6 +59,7 @@ Install and speed ([benchmarks/speed.md](https://github.com/chadtollison/privacy
 | Start-up (new process, first answer) | **0.6 s** | 1.5 s |
 | Short texts (ai4privacy, English) | **4 ms** | 6 ms |
 | Long documents (finance) | 52 ms | 53 ms |
+| One 200,000-character document ([long-docs.md](https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/long-docs.md)) | **5.1 s** | 17.1 s |
 
 It runs on ONNX Runtime, so there is no PyTorch to install. The 8-bit model
 (about 66 MB) downloads on first use and is cached, so after that it starts in
@@ -219,6 +220,7 @@ The HTTP API has `POST /audit` too.
 
 ```bash
 pip install "scrubpii[files]"          # PDF support; Word, Excel and PowerPoint need nothing extra
+pip install "scrubpii[files,ocr]"      # also read scanned PDF pages (OCR, runs on your machine)
 scrubpii redact contract.docx          # writes contract.redacted.docx next to it
 scrubpii redact statements/*.pdf deck.pptx -o safe/ --report found.json
 ```
@@ -234,17 +236,25 @@ rep.notes        # anything you should know, e.g. pages it couldn't read
 - **Word, Excel and PowerPoint** copies keep their layout and formatting; only the words change. Headers,
   footers, footnotes, comments, text boxes, speaker notes, charts and tracked deletions are redacted too,
   and the author names in the file's properties are removed. A name split across differently formatted
-  runs is still found. In Excel, text cells are redacted; numbers stored as numbers are left alone.
+  runs is still found. In Excel, phone numbers, SSNs, account and ID numbers and birth dates stored as
+  numbers (not text) are caught too: each number cell is read the way Excel shows it (`000-00-0000` puts an
+  SSN's dashes and leading zero back, a date format turns 33604 into 1992-01-01) with its column header or
+  the label beside it, and a cell that holds personal data becomes a text cell holding the stand-in. A bare
+  10-digit number counts as a phone number only under a phone-like header or format, so order numbers and
+  amounts stay. Formula cells are left alone.
 - **PDF** copies are blacked out the strict way: every page is redrawn as an image with black boxes over
   what was found, so nothing hidden can be copied out from under a box. Form fields and annotations are
-  checked as well. The copy has no selectable text, and a scanned page with no text layer is reported as
-  not checked rather than passed as clean.
+  checked as well. The copy has no selectable text. A scanned page (no text layer) is read with OCR when
+  `scrubpii[ocr]` is installed ([RapidOCR](https://github.com/RapidAI/RapidOCR), Apache-2.0, models
+  included, nothing uploaded) and boxes go over each word that holds personal data; check those pages by eye,
+  since OCR can misread a word. Without OCR (or with `--no-ocr`) such a page is reported as not checked
+  rather than passed as clean.
 - The report never holds the values themselves. The original file is never changed.
 
 ## De-identify a file, re-identify it later
 
 ```bash
-pip install "scrubpii[key,files]"      # key: encryption (cryptography); files: reading PDFs
+pip install "scrubpii[key,files]"      # key: encryption (cryptography); files: reading PDFs (add ocr for scans)
 scrubpii deidentify visits.csv --new-passphrase   # visits.deidentified.csv + visits.key.json
 scrubpii deidentify letter.docx --style realistic --passphrase-env DEID_PASS
 scrubpii reidentify visits.deidentified.csv --key visits.key.json   # visits.reidentified.csv
@@ -304,6 +314,21 @@ redact_csv(open("customers.csv").read(), columns=["name", "email", "notes"])
 
 safe_df = redact_dataframe(df, mode="fake")        # pip install "scrubpii[pandas]"
 ```
+
+On Apache Spark (`pip install "scrubpii[spark]"` on the driver and every executor):
+
+```python
+from scrubpii.spark import redact_columns, apply_recipe
+
+safe = redact_columns(df, ["notes", "email"])                  # model + rules, schema unchanged
+safe = redact_columns(df, fast=True, mode="mask")              # rules only, every string column
+safe = apply_recipe(df, recipe, salt=os.environ["SCRUBPII_SALT"])  # a Data Map recipe, same output as below
+```
+
+Both run with `mapInPandas`, so each Python worker loads the model once and reads a batch of rows per
+call. `label`, `mask` and `fake` give the same output for a value in every partition; `token` isn't
+offered on Spark because its key would be split across workers. To keep a cluster offline, copy the model
+folder to each node and pass `model="/path/to/pii-distilbert-v5"`.
 
 ## Recipes: protect whole datasets, the same way everywhere
 

@@ -16,6 +16,7 @@ runs start fast and work offline.
 """
 from __future__ import annotations
 
+import bisect
 import hashlib
 import unicodedata
 import ipaddress
@@ -29,7 +30,7 @@ __all__ = ["Entity", "find", "find_many", "redact", "redact_many", "tokenize", "
            "redact_json", "redact_csv", "redact_dataframe", "Guard",
            "add_rule", "add_words", "allow", "teach", "understand", "clear_rules", "load_rules", "rules", "audit", "audit_markdown",
            "ScrubFilter", "scrub_logs", "ENTITY_TYPES"]
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 
 # Every kind of personal data scrubpii finds, the same list as the browser tools
 # (engine.js ENTITY_TYPES). The rules alone (fast=True) find all of them.
@@ -484,15 +485,22 @@ def _model_entities(text: str, model: str, items=None) -> List[Entity]:
 
 def _grow(ents: List[Entity], text: str) -> None:
     """Grow a partly-found item to the full email, phone, card... it is part of."""
+    # Each shape is matched over the text once; a find then looks up the first
+    # match that overlaps it (matches don't overlap, so their ends are sorted).
+    spans: Dict[str, Tuple[List[int], List[Tuple[int, int]]]] = {}
     for e in ents:
         rx = SHAPES.get(e.type)
         if not rx:
             continue
-        for m in rx.finditer(text):
-            if m.start() < e.end and m.end() > e.start:
-                e.start, e.end = min(e.start, m.start()), max(e.end, m.end())
-                e.text = text[e.start:e.end]
-                break
+        if e.type not in spans:
+            ms = [m.span() for m in rx.finditer(text)]
+            spans[e.type] = ([b for _, b in ms], ms)
+        ends, ms = spans[e.type]
+        k = bisect.bisect_right(ends, e.start)
+        if k < len(ms) and ms[k][0] < e.end:
+            a, b = ms[k]
+            e.start, e.end = min(e.start, a), max(e.end, b)
+            e.text = text[e.start:e.end]
         if e.type in ("SSN", "PHONE"):
             digits = re.sub(r"\D", "", e.text)
             if re.fullmatch(r"\d{3}-\d{2}-\d{4}", e.text.strip()):

@@ -80,6 +80,7 @@ class _File:
     bom: bool = False
     zip_bytes: Optional[bytes] = None
     parts: Dict[str, str] = field(default_factory=dict)
+    numbers: Dict[str, str] = field(default_factory=dict)   # Excel numbers made text: shown value -> type
 
     def words(self) -> str:
         return ("\n" if self.kind == "office" else "").join(p.text for p in self.pieces)
@@ -122,23 +123,35 @@ def _pdf_pages(data: bytes) -> List[str]:
         pdf = pdfium.PdfDocument(data)
     except pdfium.PdfiumError as e:
         raise UnsupportedFile(f"can't open this PDF ({e}); it may be password-protected or damaged")
+    from . import _ocr
     pages = []
     for i in range(len(pdf)):
         tp = pdf[i].get_textpage()
-        pages.append(tp.get_text_range().replace("\r\n", "\n"))
+        text = tp.get_text_range().replace("\r\n", "\n")
         tp.close()
+        if not text.strip() and _ocr.available():
+            # A scanned page: read its words with OCR (scrubpii[ocr]).
+            text, _ = _ocr.read_image(pdf[i].render(scale=150 / 72).to_pil())
+        pages.append(text)
     pdf.close()
     return pages
 
 
-def _read(name: str, data: bytes) -> _File:
+def _read(name: str, data: bytes, numbers: bool = False) -> _File:
+    """numbers=True: Excel number cells that hold personal data (a phone, SSN, ID or birth date
+    stored as a number) become text cells first, so they are de-identified like text."""
     ext = Path(name).suffix.lower()
     if ext in OFFICE:
         try:
             z = zipfile.ZipFile(io.BytesIO(data))
         except zipfile.BadZipFile:
             raise UnsupportedFile("this document is password-protected or damaged (it is not a zip package)")
-        f = _File("office", name, [], zip_bytes=data)
+        found_numbers: Dict[str, str] = {}
+        if numbers and ext in (".xlsx", ".xlsm"):
+            from ._xlsx import numbers_to_text
+            data, found_numbers = numbers_to_text(data)
+            z = zipfile.ZipFile(io.BytesIO(data))
+        f = _File("office", name, [], zip_bytes=data, numbers=found_numbers)
         for n in z.namelist():
             if not n.endswith(".xml"):
                 continue
@@ -159,7 +172,9 @@ def _read(name: str, data: bytes) -> _File:
     if ext == ".pdf":
         pages = _pdf_pages(data)
         if not "".join(pages).strip():
-            raise UnsupportedFile("this PDF has no text layer (a scanned image?)")
+            from . import _ocr
+            raise UnsupportedFile("this PDF has no text layer (a scanned image?)" + (
+                "" if _ocr.available() else "; install OCR to read it: pip install scrubpii[ocr]"))
         return _File("pdf", name, _text_pieces("\n\f\n".join(pages)))
     if ext and ext not in TEXT and ext not in (".csv", ".json", ".jsonl"):
         raise UnsupportedFile(f"{ext} files aren't supported")
@@ -195,6 +210,12 @@ def _detect_all(f: _File, min_score: float, model: str, fast: bool, health: Opti
             if not any(e.start <= x["start"] and e.end >= x["end"] for e in found[k]):
                 found[k].append(Entity("SSN", x["text"], x["start"], x["end"], 1.0, source="ssn-last4" if x.get("last4") else "ssn"))
         found[k].sort(key=lambda e: e.start)
+    # Excel numbers made text: the shown value alone ("123456789") lacks the header that said SSN.
+    if f.numbers:
+        for k, p in enumerate(f.pieces):
+            typ = f.numbers.get(p.text)
+            if typ and not any(e.start <= 0 and e.end >= len(p.text) for e in found[k]):
+                found[k] = [Entity(typ, p.text, 0, len(p.text), 1.0, "a number cell with a personal-data header", "rule")]
     if f.kind == "text" and Path(f.name).suffix.lower() in (".csv", ".tsv"):
         _columns(f, found)
     # Health mode: dates, ZIPs and ages have their own rules, so a date find over them gets no stand-in.
@@ -610,7 +631,8 @@ def _delim(f: _File) -> str:
 
 
 def _with_texts(f: _File, texts: List[List[str]]) -> _File:
-    return _File(f.kind, f.name, [Piece(list(t), p.part, p.nodes) for p, t in zip(f.pieces, texts)], f.bom, f.zip_bytes, f.parts)
+    return _File(f.kind, f.name, [Piece(list(t), p.part, p.nodes) for p, t in zip(f.pieces, texts)], f.bom, f.zip_bytes, f.parts,
+                 f.numbers)
 
 
 def _edit_pieces(texts: List[List[str]], edits: List[Tuple[int, int, str]]) -> List[List[str]]:
@@ -688,7 +710,9 @@ def _prepare(f: _File, health: Optional[dict], fix: Optional[dict], now: int):
     if not counts:
         return f, counts
     if f.kind == "office":
-        return _read(f.name, _write(f, texts)), counts
+        g = _read(f.name, _write(f, texts))
+        g.numbers = f.numbers
+        return g, counts
     return _with_texts(f, texts), counts
 
 
@@ -754,7 +778,7 @@ class _Scan:
 
 
 def _scan(name: str, data: bytes, min_score: float, model: str, fast: bool, health: Optional[dict], fix: Optional[dict], now: int) -> _Scan:
-    f, counts = _prepare(_read(name, data), health, fix, now)
+    f, counts = _prepare(_read(name, data, numbers=True), health, fix, now)
     return _Scan(name, data, f, _detect_all(f, min_score, model, fast, health, now), counts)
 
 
@@ -862,7 +886,8 @@ def _notes(payload: dict, names: List[str]) -> List[str]:
     if any(m["source"]["kind"] == "pdf" for m in metas):
         notes.append("PDF: the de-identified copy is the PDF's text, as a .txt file")
     if any(Path(n).suffix.lower() in (".xlsx", ".xlsm") for n in names):
-        notes.append("Excel: text cells are de-identified; numbers stored as numbers are left as they are")
+        notes.append("Excel: phone numbers, SSNs, IDs and birth dates stored as numbers are de-identified too, "
+                     "and come back as text when re-identified")
     if any("properties" in m for m in metas):
         notes.append("removed the author names from the file's properties (the key puts them back)")
     one: Dict[str, int] = {}

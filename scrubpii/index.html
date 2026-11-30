@@ -122,6 +122,11 @@ redact_json({"user": {"name": "Sarah Johnson", "email": "sarah.j@example.com", "
 # {"user": {"name": "[PERSON]", "email": "[EMAIL]", "age": 41}}
 redact_csv(open("customers.csv").read(), columns=["name", "email", "notes"], mode="token")
 safe_df = redact_dataframe(df, mode="fake")     # pip install "scrubpii[pandas]"</code></pre></div>
+      <p>On Apache Spark, the same work runs on the executors, a batch of rows at a time (tested on a local Spark session):</p>
+      <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii.spark import redact_columns, apply_recipe   # pip install "scrubpii[spark]"
+
+safe = redact_columns(df, ["notes", "email"])            # schema unchanged
+safe = apply_recipe(df, recipe, salt=os.environ["SCRUBPII_SALT"])</code></pre></div>
 
       <h2 id="llm">Keep personal data out of LLM prompts</h2>
       <p>Scrub prompts before they reach a hosted model, then put the real values back into its reply. One key covers the whole conversation, so the same person stays <code>&lt;PERSON_1&gt;</code> in every turn.</p>
@@ -171,7 +176,9 @@ curl -X POST localhost:8000/redact -H 'content-type: application/json' \
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>scrubpii "Call Sarah at 662-634-1142"
 cat notes.txt | scrubpii --mode mask &gt; notes-safe.txt
 scrubpii --file customers.csv --columns name,email -o customers-safe.csv   # .csv .json .jsonl .txt
-scrubpii --find "My SSN is 123-45-6789"</code></pre></div>
+scrubpii --find "My SSN is 123-45-6789"
+scrubpii redact contract.docx people.xlsx scan.pdf -o safe/    # whole files; pip install "scrubpii[files,ocr]" for scans</code></pre></div>
+      <p>Whole files keep their formatting. In Excel, phone numbers, SSNs, IDs and birth dates stored as numbers are caught too, read the way Excel shows them with their column header. Scanned PDF pages are read with OCR on your machine, and each word holding personal data is blacked out.</p>
 
       <h2 id="types">What it finds</h2>
       <div class="wrap-x"><table class="plain">

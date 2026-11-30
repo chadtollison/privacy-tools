@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "cpu": "x86_64",
+    "cores": 4,
+    "python": "3.13.18",
+    "repeats": 3,
+    "model": "models/pii-distilbert-v5 (8-bit ONNX)",
+    "date": "2026-11-30"
+  },
+  "results": {
+    "scrubpii 0.11.0": [
+      {
+        "chars": 2016,
+        "items": 36,
+        "ms": 68.9,
+        "fully_hidden": 1.0
+      },
+      {
+        "chars": 10111,
+        "items": 171,
+        "ms": 650.5,
+        "fully_hidden": 1.0
+      },
+      {
+        "chars": 50090,
+        "items": 853,
+        "ms": 11820.1,
+        "fully_hidden": 0.9918
+      },
+      {
+        "chars": 200054,
+        "items": 3424,
+        "ms": 193472.6,
+        "fully_hidden": 0.9936
+      }
+    ],
+    "scrubpii 0.12.0": [
+      {
+        "chars": 2016,
+        "items": 36,
+        "ms": 66.5,
+        "fully_hidden": 1.0
+      },
+      {
+        "chars": 10111,
+        "items": 171,
+        "ms": 279.8,
+        "fully_hidden": 1.0
+      },
+      {
+        "chars": 50090,
+        "items": 853,
+        "ms": 1511.9,
+        "fully_hidden": 0.9918
+      },
+      {
+        "chars": 200054,
+        "items": 3424,
+        "ms": 5101.7,
+        "fully_hidden": 0.993
+      }
+    ],
+    "Microsoft Presidio 2.2 (English default, spaCy lg)": [
+      {
+        "chars": 2016,
+        "items": 36,
+        "ms": 74.9,
+        "fully_hidden": 0.8889
+      },
+      {
+        "chars": 10111,
+        "items": 171,
+        "ms": 333.2,
+        "fully_hidden": 0.9181
+      },
+      {
+        "chars": 50090,
+        "items": 853,
+        "ms": 2247.2,
+        "fully_hidden": 0.9109
+      },
+      {
+        "chars": 200054,
+        "items": 3424,
+        "ms": 17063.3,
+        "fully_hidden": 0.9103
+      }
+    ]
+  }
+}

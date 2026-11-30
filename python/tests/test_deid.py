@@ -281,3 +281,40 @@ def test_cli_folder_health_and_risk(tmp_path, monkeypatch, capsys):
         cli_main(["deidentify", str(src), "-o", str(tmp_path / "g.csv"), "--no-key", "--fast", "--generalize", "age=band10", "--generalize", "zip=drop"])
     assert e.value.code == 0
     assert "*" in (tmp_path / "g.csv").read_text()
+
+
+def test_excel_numbers_round_trip(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Name", "SSN", "Phone", "Visits"])
+    ws.append(["Maria Lopez", 219099999, 3125550147, 4])
+    ws["B2"].number_format = "000-00-0000"
+    src = tmp_path / "patients.xlsx"
+    wb.save(src)
+    rep = deid.deidentify_file(src, passphrase="correct horse battery")
+    rows = list(openpyxl.load_workbook(rep.output).active.values)
+    assert rows[1][0].startswith("PERSON_") and rows[1][1].startswith("SSN_") and rows[1][2].startswith("PHONE_")
+    assert rows[1][3] == 4
+    assert any("stored as numbers" in n for n in rep.notes)
+    back = deid.reidentify_file(rep.output, rep.key_path, "correct horse battery")
+    rows = list(openpyxl.load_workbook(back.output).active.values)
+    assert rows[1] == ("Maria Lopez", "219-09-9999", "3125550147", 4)     # numbers come back as text, as shown
+
+
+def test_scanned_pdf_is_read_with_ocr(tmp_path):
+    pytest.importorskip("pypdfium2")
+    pytest.importorskip("rapidocr")
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new("RGB", (1275, 1650), "white")
+    d = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 30)
+    except OSError:
+        font = ImageFont.load_default(size=30)
+    d.text((90, 150), "Email maria.lopez@example.com or call 312-555-0147", font=font, fill="black")
+    src = tmp_path / "scan.pdf"
+    img.save(src, "PDF", resolution=150)
+    rep = deid.deidentify_file(src, passphrase="correct horse battery")
+    text = Path(rep.output).read_text()
+    assert "maria.lopez@" not in text and "312-555-0147" not in text and "EMAIL_001" in text
