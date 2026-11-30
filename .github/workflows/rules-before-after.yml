@@ -3,7 +3,7 @@ name: rules before and after
 on:
   push:
     branches: ["claude/project-thread-vu28uw"]
-    paths: ["python/src/**", "names.js", ".github/workflows/rules-before-after.yml"]
+    paths: ["python/src/**", "names.js", "training/probe_rules.py", ".github/workflows/rules-before-after.yml"]
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,11 @@ jobs:
           /tmp/old/bin/python compare.py --rows 200 --out rules-main --system scrubpii-rules
           /tmp/new/bin/python compare.py --rows 200 --out rules-branch --system scrubpii-rules
           cat ../benchmarks/rules-main.md ../benchmarks/rules-branch.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Where precision goes (model + rules, then rules only)
+        run: |
+          cd training
+          SCRUBPII_MODEL=../models/pii-distilbert-v5 /tmp/new/bin/python probe_rules.py --rows 200 --set Medical --set finance --set "Gretel PII"
+          /tmp/new/bin/python probe_rules.py --rows 200 --fast
       - uses: actions/upload-artifact@v4
         with:
           name: rules-before-after
