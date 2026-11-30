@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=pt3">
+  <link rel="stylesheet" href="styles.css?v=pt5">
   <link rel="stylesheet" href="tools.css?v=pt3">
   <style>
 .pipe{display:block!important;margin:0;background:#0b1118;border:1px solid var(--line);border-radius:12px;padding:22px 22px 20px;align-self:start}
@@ -53,7 +53,7 @@
     <section class="home-hero">
       <p class="kicker">FREE · SOURCE AVAILABLE · RUNS ON YOUR DEVICE</p>
       <h1>Your data<em>.</em><br>Nobody else's<em>.</em></h1>
-      <p class="lead">Five small tools that find personal data and hide it before it ends up in an AI chatbot, a log file, a shared bucket or a test database. They're built on scrubpii, a redactor I trained, and they all run on your own device.</p>
+      <p class="lead">Small tools that find personal data and hide it before it ends up in an AI chatbot, a log file, a shared bucket or a test database. They're built on scrubpii, a redactor I trained, and they all run on your own device.</p>
       <div class="buttons">
         <a class="primary magnetic" href="#tools">See the tools</a>
         <a class="secondary magnetic" href="pii/">Try the live redactor</a>
@@ -73,6 +73,7 @@
           <small>AI PROMPTS</small>
           <h3>Prompt Shield</h3>
           <p>Ask ChatGPT, Claude or Gemini anything without handing over names and numbers. Placeholders go out, the real values come back in the answer.</p>
+          <p class="uc-line"><b>Use it when</b>Getting ChatGPT to write a letter to a real tenant or customer, without telling it who they are.</p>
           <div class="mini">Email <span class="sw" data-to="PERSON_1">Maria Lopez</span> at <span class="sw" data-to="EMAIL_1" style="--d:.3s">maria@lopez.co</span> about the refund on <span class="sw" data-to="CARD_1" style="--d:.6s">4111 1111 1111 1111</span>.</div>
           <div class="links"><a class="projectlink" href="prompt-shield/">Open Prompt Shield <span>→</span></a></div>
         </article>
@@ -81,6 +82,7 @@
           <small>LOGS</small>
           <h3>Log Scrubber</h3>
           <p>Clean a log before it goes in a ticket, keep PII out of logs with one line of Python, and fail CI when it slips through.</p>
+          <p class="uc-line"><b>Use it when</b>Your payment provider's support team asks for the server log.</p>
           <div class="mini mono">09:41:03 INFO charge card=<span class="sw" data-to="CREDIT_CARD">4111 1111 1111 1111</span><br>09:41:07 ERROR 401 key=<span class="sw" data-to="API_KEY" style="--d:.4s">sk_live_9fQ2xLm81Za0</span></div>
           <div class="links"><a class="projectlink" href="log-scrubber/">Open Log Scrubber <span>→</span></a></div>
         </article>
@@ -89,6 +91,7 @@
           <small>FILES &amp; BUCKETS</small>
           <h3>Leak Scanner</h3>
           <p>Scan a folder, repo, S3 or GCS bucket and get a shareable report of where personal data lives.</p>
+          <p class="uc-line"><b>Use it when</b>Before you make an old repo public or hand a bucket over in an audit.</p>
           <div class="mini"><div class="sq"><i class="h"></i><i></i><i class="l"></i><i></i><i class="m"></i><i></i><i></i><i class="h" style="--d:.8s"></i><i></i><i class="l"></i><i></i><i></i><i class="m"></i><i></i><i class="h" style="--d:1.6s"></i><i></i><i></i><i class="l"></i><i></i><i></i></div></div>
           <div class="links"><a class="projectlink" href="leak-scanner/">Open Leak Scanner <span>→</span></a></div>
         </article>
@@ -97,6 +100,7 @@
           <small>DATASETS &amp; DATABASES</small>
           <h3>Data Map</h3>
           <p>Drop a CSV, Parquet file or SQLite database and see which columns hold personal data, how sure the map is, and how easily people could be picked out. Get the SQL, dbt schema and data contract to protect it.</p>
+          <p class="uc-line"><b>Use it when</b>A vendor wants your customer table and you need to know which columns to drop.</p>
           <div class="mini mono">email<span class="arrow">→</span>direct · hash<br>zip + birth date<span class="arrow">→</span>k = 1, fix: 021**</div>
           <div class="links"><a class="projectlink" href="data-map/">Open Data Map <span>→</span></a></div>
         </article>
@@ -105,6 +109,7 @@
           <small>TEST DATA</small>
           <h3>Fake Data</h3>
           <p>Turn a real CSV or JSON export into realistic, consistent test data that belongs to nobody.</p>
+          <p class="uc-line"><b>Use it when</b>You need production-like records on your laptop to chase a bug.</p>
           <div class="mini mono">Maria Lopez<span class="arrow">→</span>Jordan Brooks<br>312-555-8841<span class="arrow">→</span>(202) 555-0147</div>
           <div class="links"><a class="projectlink" href="fake-data/">Open Fake Data <span>→</span></a></div>
         </article>
@@ -113,6 +118,7 @@
           <small>BROWSER EXTENSION</small>
           <h3>Paste Guard</h3>
           <p>Warns before you paste an email, card number or API key into a chatbot or web form.</p>
+          <p class="uc-line"><b>Use it when</b>Pasting tickets and notes into AI chats and web forms. Not for search boxes, which need the exact value.</p>
           <div class="mini"><div class="toastm"><b>!</b>This paste has personal data <em>Paste without it</em></div></div>
           <div class="links"><a class="projectlink" href="paste-guard/">Get Paste Guard <span>→</span></a></div>
         </article>
@@ -121,6 +127,7 @@
           <small>FILES · REVERSIBLE</small>
           <h3>De-Identifier</h3>
           <p>Drop a Word, Excel, PowerPoint, PDF or CSV file and get a copy where every person, email and ID is a consistent stand-in, plus a key locked with your passphrase that puts the real values back with one click.</p>
+          <p class="uc-line"><b>Use it when</b>An outside analyst works on your records, and you still need to know who PERSON_014 is.</p>
           <div class="mini mono">Maria Lopez<span class="arrow">→</span>PERSON_001 (everywhere)<br>visits.key.json<span class="arrow">→</span>🔒 AES-256-GCM</div>
           <div class="links"><a class="projectlink" href="de-identify/">Open the De-Identifier <span>→</span></a></div>
         </article>
@@ -135,6 +142,7 @@
           <small>AI CHAT</small>
           <h3>Private AI Chat</h3>
           <p>Chat with an AI while personal data stays on your device. See your message, the exact masked request, the streamed reply and the answer restored locally.</p>
+          <p class="uc-line"><b>Use it when</b>A support agent wants AI to draft a reply without sending the customer's name or card.</p>
           <div class="mini">My card <span class="sw" data-to="CARD_NUMBER_1">4111 1111 1111 1111</span> was charged twice. I'm <span class="sw" data-to="NAME_1" style="--d:.4s">Maria Lopez</span>.</div>
           <div class="links"><a class="projectlink" href="ai-chat/">Open Private AI Chat <span>→</span></a></div>
         </article>
@@ -142,6 +150,7 @@
           <small>TEST DATA · SEVERAL FILES</small>
           <h3>Related files</h3>
           <p>Anonymize customers, orders and tickets together. The same person gets the same fake values in every file, so IDs and joins still work.</p>
+          <p class="uc-line"><b>Use it when</b>QA needs staging copies of tables that still join to each other.</p>
           <div class="mini mono">customers.csv <span class="arrow">↔</span> orders.csv<br>C-1001 <span class="arrow">→</span> C-4827 in both</div>
           <div class="links"><a class="projectlink" href="fake-data/related/">Open the workspace <span>→</span></a></div>
         </article>
@@ -149,6 +158,7 @@
           <small>SCREENSHOTS &amp; SCANS</small>
           <h3>Image Redactor</h3>
           <p>Drop a screenshot or scanned PDF. OCR reads it in your browser, you adjust the boxes, and the download is a flat image with nothing underneath.</p>
+          <p class="uc-line"><b>Use it when</b>Your bug-report screenshot shows a customer's email and phone number.</p>
           <div class="mini">Call me at <span class="sw" data-to="PHONE">312-555-0147</span>, email <span class="sw" data-to="EMAIL" style="--d:.4s">maria@lopez.co</span>.</div>
           <div class="links"><a class="projectlink" href="image-redact/">Open Image Redactor <span>→</span></a></div>
         </article>
@@ -163,6 +173,7 @@
             <small>PYTHON PACKAGE · PYPI · FREE FOR NONCOMMERCIAL USE</small>
             <h3>scrubpii</h3>
             <p class="headline">Finds and redacts personal data with one line of Python, fully offline, in five languages.</p>
+          <p class="uc-line"><b>Use it when</b>Cleaning chats, logs and whole Word, Excel and PDF files inside your own code.</p>
             <div class="code-line"><span>$</span> pip install scrubpii</div>
             <div class="links">
               <a class="projectlink live" href="scrubpii/">Read the docs <span>→</span></a>
@@ -185,6 +196,7 @@
           <small>LIVE DEMO</small>
           <h3>Redact me</h3>
           <p>Paste any text, PDF or CSV and watch the model find personal data in five languages, right in the page. Switch between labels, black bars, fake values and reversible tokens.</p>
+          <p class="uc-line"><b>Use it when</b>Checking a message before you post it on a public forum.</p>
           <div class="mini">Hola, soy <span class="sw" data-to="PERSON">María García</span>. Mi IBAN es <span class="sw" data-to="IBAN" style="--d:.4s">ES91 2100 0418 4502 0005 1332</span>.</div>
           <div class="links"><a class="projectlink" href="pii/" style="color:var(--accent)">Try the live demo <span>→</span></a></div>
         </article>

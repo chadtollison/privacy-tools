@@ -17,7 +17,7 @@
   <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
   <meta property="og:title" content="Related Test Data | Fake data that still joins">
   <meta property="og:description" content="Customers, orders and tickets, faked together: consistent stand-ins across files, keys and joins preserved, dates shifted with their gaps intact, and every join checked.">
-  <link rel="stylesheet" href="../../styles.css?v=pt3">
+  <link rel="stylesheet" href="../../styles.css?v=pt5">
   <link rel="stylesheet" href="../../redact.css?v=pt3">
   <link rel="stylesheet" href="../../tools.css?v=pt3">
   <link rel="stylesheet" href="related.css?v=r2">
@@ -52,6 +52,21 @@
           <path class="lnk" d="M130 62 C 180 62, 180 72, 230 72"/><path class="lnk" d="M130 102 C 190 102, 170 184, 230 184" style="animation-delay:.6s"/><path class="lnk" d="M350 52 C 380 52, 380 164, 350 164" style="animation-delay:1.2s"/>
         </svg>
         <p class="mini-caption"><b>Maria Lopez</b> → <b class="fk">Tatum Underwood</b> in all three files</p>
+      </div>
+    </section>
+
+    <section class="usecase" id="use-case" aria-labelledby="uc-h">
+      <div class="uc-card reactive" data-glow>
+        <div class="uc-story">
+          <small>WHEN TO USE IT · A REAL EXAMPLE</small>
+          <h2 id="uc-h">Make test data where the joins still work.</h2>
+          <p>QA needs staging copies of customers.csv, orders.csv and tickets.csv. Faking each file on its own would break the links: customer C-1001 would point at orders that no longer match. Load all three here, and C-1001 becomes the same new ID in every file, so every order and ticket still lines up. Each relationship is checked row by row before you download.</p>
+        </div>
+        <div class="uc-side">
+          <b>Also a good fit for</b>
+          <ul><li>A demo database for a sales call</li><li>Reproducing a bug that spans several tables</li><li>Handing a contractor a realistic data set</li></ul>
+          <p class="uc-not"><b>Not the right tool when</b>you have one file on its own. Use <a href="../">Fake Data</a>. If you'll need the real values back, use the <a href="../../de-identify/">De-Identifier</a>.</p>
+        </div>
       </div>
     </section>
 

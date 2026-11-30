@@ -19,7 +19,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../styles.css?v=pt5">
   <link rel="stylesheet" href="../redact.css?v=pt3">
   <link rel="stylesheet" href="../tools.css?v=pt3">
   <link rel="stylesheet" href="data-map.css?v=pt4">
@@ -58,6 +58,21 @@
           <div class="mrow" style="--d:1.5s"><span>plan</span><b class="chip none">None</b><code>keep</code></div>
         </div>
         <span class="cap">k = 1 → groups of 5+ after 2 changes</span>
+      </div>
+    </section>
+
+    <section class="usecase" id="use-case" aria-labelledby="uc-h">
+      <div class="uc-card reactive" data-glow>
+        <div class="uc-story">
+          <small>WHEN TO USE IT · A REAL EXAMPLE</small>
+          <h2 id="uc-h">Share a table without guessing which columns are personal.</h2>
+          <p>A vendor asks for your customer table to build a churn model. Drop in the export or the database. Data Map marks the columns that identify people on their own (email, phone), the ones that do it together (ZIP code plus birth date), and how many people would still stand out. Copy the SQL view it writes, which drops or hashes those columns, and send the vendor that instead.</p>
+        </div>
+        <div class="uc-side">
+          <b>Also a good fit for</b>
+          <ul><li>Tagging personal-data columns in a dbt project</li><li>Writing a data contract for a new warehouse table</li><li>Checking that an "anonymized" export really is</li></ul>
+          <p class="uc-not"><b>Not the right tool when</b>the personal data is in free text, like emails, notes or contracts. Use <a href="../leak-scanner/">Leak Scanner</a> to find it, or <a href="../pii/">Redact me</a> to clean it.</p>
+        </div>
       </div>
     </section>
 
