@@ -29,7 +29,7 @@ jobs:
       - name: Where precision goes (model + rules, then rules only)
         run: |
           cd training
-          SCRUBPII_MODEL=../models/pii-distilbert-v5 /tmp/new/bin/python probe_rules.py --rows 200 --set Medical --set finance --set "Gretel PII"
+          SCRUBPII_MODEL=../models/pii-distilbert-v5 /tmp/new/bin/python probe_rules.py --rows 200 --set finance --set Medical --set "Gretel PII"
           /tmp/new/bin/python probe_rules.py --rows 200 --fast
       - uses: actions/upload-artifact@v4
         with:

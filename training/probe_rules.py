@@ -22,7 +22,7 @@ for name, (lang, load) in compare.DATASETS.items():
     for text, gold in rows:
         mask = [False] * len(text)
         for s, e, _ in gold:
-            for i in range(s, e):
+            for i in range(max(0, s), min(e, len(text))):
                 mask[i] = True
         for ent in scrubpii.find(text, fast=a.fast):
             key = f"{ent.source}: {ent.rule or ent.type}"
