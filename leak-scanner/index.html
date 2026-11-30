@@ -24,7 +24,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../styles.css?v=pt5">
   <link rel="stylesheet" href="../redact.css?v=pt3">
   <link rel="stylesheet" href="../tools.css?v=pt3">
 </head>
@@ -52,6 +52,21 @@
       <div class="art reactive" data-glow aria-hidden="true">
         <div class="radar"><span class="ring" style="width:80px;height:80px"></span><span class="ring" style="width:160px;height:160px"></span><span class="ring" style="width:236px;height:236px"></span><span class="sweep"></span><span class="f hit" style="left:18%;top:14%;--d:0.3s"><i></i>exports/users.csv <b>PII</b></span><span class="f hit" style="left:64%;top:10%;--d:1.4s"><i></i>logs/app.log <b>PII</b></span><span class="f" style="left:8%;top:52%;--d:0s"><i></i>README.md</span><span class="f hit" style="left:70%;top:46%;--d:2.6s"><i></i>src/config.py <b>PII</b></span><span class="f hit" style="left:22%;top:80%;--d:3.2s"><i></i>tests/fixtures.json <b>PII</b></span><span class="f" style="left:58%;top:84%;--d:0s"><i></i>docs/guide.md</span><span class="f" style="left:40%;top:30%;--d:0s"><i></i>src/main.py</span><span class="f hit" style="left:44%;top:64%;--d:2.0s"><i></i>backup.sql <b>PII</b></span></div>
         <span class="cap">scrubpii scan ./ s3://bucket gs://bucket</span>
+      </div>
+    </section>
+
+    <section class="usecase" id="use-case" aria-labelledby="uc-h">
+      <div class="uc-card reactive" data-glow>
+        <div class="uc-story">
+          <small>WHEN TO USE IT · A REAL EXAMPLE</small>
+          <h2 id="uc-h">Know what's in a repo or bucket before you open it up.</h2>
+          <p>Your team is about to make an old internal repo public, or hand over a shared drive for an audit. Point Leak Scanner at it and get a list of the files that hold emails, SSNs, card numbers or API keys, with the line numbers. The report never shows the values themselves, so you can post it in the ticket and assign the cleanup.</p>
+        </div>
+        <div class="uc-side">
+          <b>Also a good fit for</b>
+          <ul><li>Finding which S3 or Google Cloud buckets hold customer data</li><li>Checking a zip export before you send it to a partner</li><li>A yearly sweep of a file share for a privacy review</li></ul>
+          <p class="uc-not"><b>Not the right tool when</b>you want the files cleaned. It finds and reports, and changes nothing. To make a clean copy, use <a href="../scrubpii/#files">scrubpii redact</a> or the <a href="../de-identify/">De-Identifier</a>.</p>
+        </div>
       </div>
     </section>
 

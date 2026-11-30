@@ -350,3 +350,23 @@ header .pt-nav{display:flex;align-items:center;gap:2px;margin-left:auto;margin-r
   .pt-nav a{background:rgba(255,255,255,.03);border:1px solid #26334199}
 }
 @media (max-width:560px){header .pt-nav{margin:0 -20px;padding:0 20px 4px;scroll-padding:0 20px}}
+
+/* "When to use it" example on each tool page, and the one-line version on the home cards */
+main>section.usecase{padding-top:4px!important;padding-bottom:30px!important}
+.uc-card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;border:1px solid color-mix(in srgb,var(--tone,var(--accent)) 28%,var(--line));border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--tone,var(--accent)) 7%,var(--panel)),var(--panel) 60%);padding:24px 26px}
+.uc-story small{font:700 .68rem/1 monospace;letter-spacing:.12em;color:var(--tone,var(--accent))}
+.uc-story h2{font-size:1.45rem;letter-spacing:-.03em;line-height:1.2;margin:10px 0 10px}
+.uc-story p{margin:0;color:#c7d3de;line-height:1.65}
+.uc-story code,.uc-side code{font:500 .85em ui-monospace,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.uc-side{border-left:1px dashed var(--line);padding-left:24px;font-size:.9rem}
+.uc-side>b,.uc-not b{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.uc-side ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:5px}
+.uc-side li{padding-left:20px;position:relative;color:var(--text)}
+.uc-side li:before{content:"✓";position:absolute;left:0;color:var(--tone,var(--accent));font-weight:800}
+.uc-not{margin:0;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.uc-not b{color:#f0b75a}
+.uc-side a,.uc-story a,.uc-inline a{color:var(--tone,var(--accent))}
+.uc-inline{border-left:3px solid var(--accent);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px}
+.uc-line{font-size:.86rem;color:#c7d3de;margin:-2px 0 12px;line-height:1.5}
+.uc-line b{display:block;font:700 .64rem/1 monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--tone,var(--accent));margin-bottom:5px}
+@media (max-width:800px){.uc-card{grid-template-columns:1fr;gap:18px;padding:20px}.uc-side{border-left:0;padding-left:0;border-top:1px dashed var(--line);padding-top:16px}}

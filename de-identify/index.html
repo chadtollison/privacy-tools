@@ -19,7 +19,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../styles.css?v=pt5">
   <link rel="stylesheet" href="../redact.css?v=pt3">
   <link rel="stylesheet" href="../tools.css?v=pt3">
   <link rel="stylesheet" href="deid.css?v=d2">
@@ -56,6 +56,21 @@
           <div class="keycard"><b>🔒 visits.key.json</b><span>PBKDF2 · AES-256-GCM</span><span>PERSON_001 → ••••••</span></div>
         </div>
         <span class="cap">same value · same stand-in · locked key</span>
+      </div>
+    </section>
+
+    <section class="usecase" id="use-case" aria-labelledby="uc-h">
+      <div class="uc-card reactive" data-glow>
+        <div class="uc-story">
+          <small>WHEN TO USE IT · A REAL EXAMPLE</small>
+          <h2 id="uc-h">Let someone analyze your data, and still know who's who.</h2>
+          <p>A clinic sends a year of visit records to an outside analyst to find patients who miss follow-ups. The analyst gets a copy where each patient is PERSON_001, PERSON_002 and so on, the same in every file. When the analysis flags PERSON_014, the clinic opens the key with its passphrase to see who that is. The analyst never can.</p>
+        </div>
+        <div class="uc-side">
+          <b>Also a good fit for</b>
+          <ul><li>Sending case files to outside counsel or a consultant</li><li>Research data where you may need to contact participants later</li><li>A folder of Word, Excel and PDF files under one key</li></ul>
+          <p class="uc-not"><b>Not the right tool when</b>the data must never be traced back. Anyone with the key and passphrase can undo it, so the copy still counts as personal data. For a one-way copy, use <a href="../fake-data/">Fake Data</a>.</p>
+        </div>
       </div>
     </section>
 

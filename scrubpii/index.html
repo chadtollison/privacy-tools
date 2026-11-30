@@ -17,7 +17,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../styles.css?v=pt5">
   <link rel="stylesheet" href="../redact.css?v=pt3">
   <style>
     .docs{max-width:900px}
@@ -69,8 +69,23 @@
       </div>
       <nav class="toc" aria-label="On this page">
         <a href="#why">Why</a><a href="#benchmark">Benchmark</a><a href="#modes">Redaction modes</a><a href="#data">JSON, CSV, pandas</a>
-        <a href="#llm">LLM prompts</a><a href="#proxy">LLM proxy</a><a href="#logs">Logs</a><a href="#scan">Scan files &amp; buckets</a><a href="#api">HTTP API</a><a href="#cli">Command line</a><a href="#types">What it finds</a><a href="#privacy">Privacy</a>
+        <a href="#llm">LLM prompts</a><a href="#proxy">LLM proxy</a><a href="#logs">Logs</a><a href="#scan">Scan files &amp; buckets</a><a href="#files">Whole files</a><a href="#api">HTTP API</a><a href="#cli">Command line</a><a href="#types">What it finds</a><a href="#privacy">Privacy</a>
       </nav>
+    </section>
+
+    <section class="usecase" id="use-case" aria-labelledby="uc-h">
+      <div class="uc-card reactive" data-glow>
+        <div class="uc-story">
+          <small>WHEN TO USE IT · A REAL EXAMPLE</small>
+          <h2 id="uc-h">Clean text inside your own app or pipeline.</h2>
+          <p>Your support app saves every customer chat and sends some to an LLM for summaries. Call <code>redact()</code> before the text is saved or sent, and names, emails, card numbers and keys never reach the database or the model. It runs on your own server, so the raw text isn't sent to another service to be checked.</p>
+        </div>
+        <div class="uc-side">
+          <b>Also a good fit for</b>
+          <ul><li>A folder of Word, Excel, PowerPoint and PDF files (<a href="#files">below</a>)</li><li>A CSV or pandas DataFrame before analysis</li><li>Keeping personal data out of Python logs</li><li>Scanning buckets in a nightly job</li></ul>
+          <p class="uc-not"><b>Not the right tool when</b>you want to check something by hand, with no code. <a href="../pii/">Redact me</a> and the other tools on this site run in your browser.</p>
+        </div>
+      </div>
     </section>
 
     <section class="docs">
@@ -151,6 +166,18 @@ logging.info("charge %s", "4111 1111 1111 1111")   # INFO:root:charge [CREDIT_CA
       <h2 id="scan">Scan folders and buckets</h2>
       <p>Find where personal data lives in folders, <code>s3://</code> and <code>gs://</code> buckets: code, logs, exports, and the words inside Word, Excel, PowerPoint and OpenDocument files (PDFs too with <code>pip install "scrubpii[pdf]"</code>). A file it can't read, like a password-protected document, is listed as not checked. Reports (HTML, Markdown or JSON) list files, types and line numbers, never the values. <code>--fail</code> or <code>--fail-on SSN,CREDIT_CARD</code> make it a CI check; there's a ready-made <a href="https://github.com/chadtollison/privacy-tools/tree/main/pii-check">GitHub Action</a>. See <a href="../leak-scanner/">Leak Scanner</a>.</p>
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>scrubpii scan ./exports s3://acme-logs/ gs://acme-backups --fast --report pii-report.html</code></pre></div>
+
+      <h2 id="files">Whole files: Word, Excel, PowerPoint and PDF</h2>
+      <p class="uc-inline"><b>When to use it:</b> a paralegal has to send 40 signed contracts to an outside reviewer with the people's names, emails and phone numbers taken out. One command writes a redacted copy of each, with the same layout and formatting, plus a report of what was found. The originals aren't touched.</p>
+      <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install "scrubpii[files]"          # PDF support; Word, Excel and PowerPoint need nothing extra
+scrubpii redact contract.docx          # writes contract.redacted.docx next to it
+scrubpii redact contracts/*.docx deck.pptx -o safe/ --report found.json</code></pre></div>
+      <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii.files import redact_file
+
+rep = redact_file("contract.docx", "contract-safe.docx", mode="label")
+rep.found        # {"PERSON": 4, "EMAIL": 2, "PHONE": 1}
+rep.notes        # anything you should know, e.g. pages it couldn't read</code></pre></div>
+      <p><strong>Word, Excel and PowerPoint</strong> copies keep their layout; only the words change. Headers, footers, footnotes, comments, text boxes, speaker notes, charts and tracked deletions are redacted too, and author names are removed from the file's properties. In Excel, text cells are redacted and numbers stored as numbers are left alone. <strong>PDF</strong> copies are blacked out the strict way: each page is redrawn as an image with black boxes, so nothing can be copied out from under a box. A scanned page with no text layer is reported as not checked, not passed as clean; use the <a href="../image-redact/">Image Redactor</a>, which reads scans with OCR. If you need the real values back later, use <a href="#deid">de-identify</a> instead. The report never holds the values themselves.</p>
 
       <h2 id="deid">De-identify, then re-identify</h2>
       <p>A copy of a Word, Excel, PowerPoint, PDF (as text), CSV or text file where each value has one consistent stand-in (<code>PERSON_001</code>, or realistic fakes in the same format), plus a key locked with a passphrase (PBKDF2 + AES-256-GCM) that puts the real values back. The key format is the same as the <a href="../de-identify/">De-Identifier</a> page's, so keys open in either. Since 0.11.0: a whole folder with one key, SSNs in every format, and <code>--health</code> for HIPAA Safe Harbor's date, ZIP and age rules.</p>

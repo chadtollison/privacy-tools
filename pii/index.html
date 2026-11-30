@@ -19,7 +19,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../styles.css?v=pt3">
+  <link rel="stylesheet" href="../styles.css?v=pt5">
   <link rel="stylesheet" href="../redact.css?v=pt3">
 </head>
 <body>
@@ -37,6 +37,21 @@
       <div class="try-row">
         <button type="button" id="try" class="try-btn">▶ Try me</button>
         <span>Watch it catch personal data in a sample message, or type your own below. Need your own IDs caught too? <a href="#my-rules" class="rules-jump">Add a rule in plain English</a>, like <em>PO then 3 to 9 digits</em>.</span>
+      </div>
+    </section>
+
+    <section class="usecase" id="use-case" aria-labelledby="uc-h">
+      <div class="uc-card reactive" data-glow>
+        <div class="uc-story">
+          <small>WHEN TO USE IT · A REAL EXAMPLE</small>
+          <h2 id="uc-h">Check a message before you post it.</h2>
+          <p>You want help on a public forum with an error email from a customer, and it still has their name, phone number and account number in it. Paste it here, switch to black bars or labels, and copy the clean text into your post. Every item it found is listed with its reason, so you can spot anything it missed before you press Post.</p>
+        </div>
+        <div class="uc-side">
+          <b>Also a good fit for</b>
+          <ul><li>Seeing what counts as personal data in a PDF or CSV before you share it</li><li>Text in Spanish, French, German or Italian</li><li>Swapping real names for fake ones in an example you're writing</li></ul>
+          <p class="uc-not"><b>Not the right tool when</b>you need the real values back after an AI answers. Use <a href="../prompt-shield/">Prompt Shield</a>. For a Word or Excel file that has to keep its formatting, use the <a href="../de-identify/">De-Identifier</a> or <a href="../scrubpii/#files">scrubpii redact</a>.</p>
+        </div>
       </div>
     </section>
 
