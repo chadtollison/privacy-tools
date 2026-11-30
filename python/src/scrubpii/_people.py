@@ -51,6 +51,22 @@ NOT_SURNAME = frozenset("street st avenue ave road rd lane ln drive dr court ct 
                         "april may june july august september october november december".split())
 
 
+# "my name is" names any capitalized words; a role word ("Patient", "Dear", "Name:")
+# also starts headings ("Patient Intake Form"), so after one a listed name must appear.
+SELF_CUE_RE = re.compile(r"(?i)my name(?: is|'s)|name is|me llamo|mi nombre es|je m'appelle|mon nom est|ich hei(?:ß|ss)e|mein name ist|mi chiamo|il mio nome è")
+
+
+def has_known_name(v: str) -> bool:
+    return any(w in FIRST_NAMES or w in LAST_NAMES for w in re.split(r"[\s,]+", v))
+
+
+def _role_name(v: str, m, label: bool = False):
+    if label and m.group("pre") and NOT_NAME_PRE.fullmatch(m.group("pre")):
+        return False
+    r = name_value(v)
+    return r and ((not label and SELF_CUE_RE.match(m.group(0))) or has_known_name(r)) and r
+
+
 def is_common(w: str) -> bool:
     return w.lower() in COMMON_WORDS or w.lower() in NOT_SURNAME
 
@@ -78,7 +94,7 @@ def name_value(v: str, need_first: bool = False, min_words: int = 1):
 
 NOT_NAME_PRE = re.compile(r"(?i)(?:file|company|business|product|host|domain|server|display|user|screen|brand|project|app|table|column|field|team|group"
                           r"|org|organization|event|device|bucket|key|class|function|variable|model|street|city|place|store|shop|site|page|item|plan"
-                          r"|package|account|bank|school|hospital|pet|dog|cat|ship|vessel|course|room|building)[ _]")
+                          r"|package|account|bank|school|hospital|medication|drug|pet|dog|cat|ship|vessel|course|room|building)[ _]")
 
 MONTHS = ("jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
           "|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre"
@@ -111,7 +127,7 @@ _ID_SUFFIX = r"(?:[ \t]?(?:number|num|no\.?|nr\.?|n[º°o]\.?|#|id|code|número|
 ABBR_ID_RE = re.compile(r"\b(?P<k>MRN|EIN|ITIN|TIN|VIN|NHS(?: [Nn]umber| [Nn]o\.?)?|NINO|DLN?|SIN|NIF|NIE|DNI|CURP|RFC|PPSN|BSN|AHV|SVNR|PESEL)\b\W{0,6}(?:is[ \t]+)?" + ID_VALUE)
 WORD_ID_RE = re.compile(r"(?i)\b(?P<k>(?:passport|account|acct\.?|a/c|routing|aba|driver'?s?[ -]licen[cs]e|driving licen[cs]e|codice fiscale|steuer-?id)"
                         + _ID_SUFFIX + r"?|(?:medical record|patient|chart|bank account|checking|savings|policy|member|subscriber|beneficiary|insurance"
-                        r"|health plan|medicaid|medicare|loan|mortgage|employee|staff|student|badge|claim|case|licen[cs]e|permit|tax|taxpayer"
+                        r"|health plan|medicaid|medicare|loan|mortgage|employee|staff|student|badge|licen[cs]e|permit|tax|taxpayer"
                         r"|national insurance|national id|citizen|voter|vehicle|license plate|serial|pasaporte|passeport|reisepass|passaporto|cuenta"
                         r"|compte|konto|conto)" + _ID_SUFFIX + r")\W{0,6}(?:is[ \t]+)?" + ID_VALUE)
 
@@ -165,7 +181,7 @@ PO_BOX_RE = re.compile(r"(?i)\b(?:P\.?[ \t]?O\.?|Post Office)[ \t]*Box[ \t]+\d{1
 CITY_STATE_ZIP_RE = re.compile("(?<![" + LETTER + "])" + CITY + r",[ \t]*(?:" + STATES + r")[ \t]+\d{5}(?:-\d{4})?\b")
 ADDRESS_KV_RE = re.compile("(?<![" + LETTER + r"])(?P<pre>(?:email|e-mail|ip|mac|web|url|wallet|bitcoin|btc|eth|server|host|memory)[ _-]?)?(?:"
                            + ci("address") + "|" + ci("addr") + "|" + ci("dirección") + "|" + ci("direccion") + "|" + ci("adresse") + "|"
-                           + ci("indirizzo") + "|" + ci("anschrift") + r")[\"']?[ \t]*[:=][ \t]*[\"']?(?P<v>(?=[^\n\"']*\d)[A-Za-z0-9À-ÿ#][^\n\"';|]{5,100}?)"
+                           + ci("indirizzo") + "|" + ci("anschrift") + r")[\"']?[ \t]*[:=][ \t]*[\"']?(?P<v>(?=[^\n\"']*\d)[A-Za-z0-9À-ÿ#][^\n\"';|*(]{5,100}?)"
                            r"(?=[ \t]*[\"';|\n]|[ \t]*\Z)")
 
 _true = lambda v, m: True   # noqa: E731
@@ -189,9 +205,9 @@ CHECKS = [
     ("ADDRESS", ADDRESS_KV_RE, lambda v, m: not m.group("pre"), "a value after 'address:'", "same"),
 ]
 NAME_CHECKS = [
-    ("PERSON", NAME_LABEL_RE, lambda v, m: not (m.group("pre") and NOT_NAME_PRE.fullmatch(m.group("pre"))) and name_value(v), "a value after 'Name:'", "soft"),
+    ("PERSON", NAME_LABEL_RE, lambda v, m: _role_name(v, m, label=True), "a value after 'Name:'", "soft"),
     ("PERSON", TITLE_NAME_RE, lambda v, m: name_value(v), "a name after 'Mr', 'Ms' or 'Dr'", "soft"),
-    ("PERSON", CUE_NAME_RE, lambda v, m: name_value(v), "a name after 'my name is', 'Dear' or 'patient'", "soft"),
+    ("PERSON", CUE_NAME_RE, lambda v, m: _role_name(v, m), "a name after 'my name is', 'Dear' or 'patient'", "soft"),
     ("PERSON", GREET_NAME_RE, lambda v, m: v in FIRST_NAMES and v, "a first name after 'Hi' or 'Thanks'", "soft"),
     ("PERSON", FIRST_LAST_RE, lambda v, m: name_value(v, need_first=True, min_words=2), "a known first name and a surname", "soft"),
     ("PERSON", LAST_FIRST_RE, lambda v, m: (lambda l, f: l in LAST_NAMES and f in FIRST_NAMES and not is_common(l) and v)(*re.split(r",\s+", v)),

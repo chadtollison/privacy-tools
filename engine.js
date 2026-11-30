@@ -115,6 +115,10 @@ const NAME_LABEL_RE = new RegExp(`(?<![${LETTER}])(?<pre>[${LETTER}]+[ _])?(?:${
 const FIRST_LAST_RE = new RegExp(`(?<![${LETTER}0-9'’-])(?=(?<v>${NW}(?:[ \\t]+${PARTICLE}?${NW}){1,2}))`, 'g');
 const LAST_FIRST_RE = new RegExp(`(?<![${LETTER}0-9'’-])(?=(?<v>${NW},[ \\t]+${NW}))`, 'g');
 const NOT_SURNAME = new Set('street st avenue ave road rd lane ln drive dr court ct way place boulevard blvd inc llc ltd corp co company group university college hospital clinic bank foundation institute school center centre church county city state park river lake mountain airport station hotel monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december'.split(' '));
+// "my name is" names any capitalized words; a role word ("Patient", "Dear", "Name:")
+// also starts headings ("Patient Intake Form"), so after one a listed name must appear.
+const SELF_CUE_RE = /^(?:my name(?: is|'s)|name is|me llamo|mi nombre es|je m'appelle|mon nom est|ich hei(?:ß|ss)e|mein name ist|mi chiamo|il mio nome è)/i;
+const hasKnownName = (v) => v.split(/[\s,]+/).some((w) => FIRST_NAMES.has(w) || LAST_NAMES.has(w));
 const isCommon = (w) => COMMON_WORDS.has(w.toLowerCase()) || NOT_SURNAME.has(w.toLowerCase());
 // Keep a found name up to its last real name word: "Sarah Johnson Said" -> "Sarah Johnson".
 function nameValue(v, { needFirst = false, minWords = 1 } = {}) {
@@ -131,7 +135,7 @@ function nameValue(v, { needFirst = false, minWords = 1 } = {}) {
   const last = words[keep - 1];
   return v.slice(0, last.index + last[0].length);
 }
-const NOT_NAME_PRE = /^(?:file|company|business|product|host|domain|server|display|user|screen|brand|project|app|table|column|field|team|group|org|organization|event|device|bucket|key|class|function|variable|model|street|city|place|store|shop|site|page|item|plan|package|account|bank|school|hospital|pet|dog|cat|ship|vessel|course|room|building)[ _]$/i;
+const NOT_NAME_PRE = /^(?:file|company|business|product|host|domain|server|display|user|screen|brand|project|app|table|column|field|team|group|org|organization|event|device|bucket|key|class|function|variable|model|street|city|place|store|shop|site|page|item|plan|package|account|bank|school|hospital|medication|drug|pet|dog|cat|ship|vessel|course|room|building)[ _]$/i;
 // Dates: numbers, or day + month name + year, in English, Spanish, French, German and Italian.
 const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
   + '|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre'
@@ -149,7 +153,7 @@ const itinOk = (v) => /^9\d{2}[-. ]?(?:5\d|6[0-5]|7\d|8[0-8]|9[0-24-9])[-. ]?\d{
 // IDs written after what they are: "MRN 4471-22", "account no. 00123456", "passport: X1234567".
 const ID_VALUE = '(?<v>(?=[A-Za-z0-9-]*\\d)[A-Za-z0-9](?:[A-Za-z0-9-]{2,22}[A-Za-z0-9]))(?![A-Za-z0-9-])';
 const ABBR_ID_RE = new RegExp(`\\b(?<k>MRN|EIN|ITIN|TIN|VIN|NHS(?: [Nn]umber| [Nn]o\\.?)?|NINO|DLN?|SIN|NIF|NIE|DNI|CURP|RFC|PPSN|BSN|AHV|SVNR|PESEL)\\b\\W{0,6}(?:is[ \\t]+)?${ID_VALUE}`, 'g');
-const WORD_ID_RE = new RegExp(`\\b(?<k>(?:passport|account|acct\\.?|a/c|routing|aba|driver'?s?[ -]licen[cs]e|driving licen[cs]e|codice fiscale|steuer-?id)(?:[ \\t]?(?:number|num|no\\.?|nr\\.?|n[º°o]\\.?|#|id|code|número|numéro|nummer|numero))?|(?:medical record|patient|chart|bank account|checking|savings|policy|member|subscriber|beneficiary|insurance|health plan|medicaid|medicare|loan|mortgage|employee|staff|student|badge|claim|case|licen[cs]e|permit|tax|taxpayer|national insurance|national id|citizen|voter|vehicle|license plate|serial|pasaporte|passeport|reisepass|passaporto|cuenta|compte|konto|conto)[ \\t]?(?:number|num|no\\.?|nr\\.?|n[º°o]\\.?|#|id|code|número|numéro|nummer|numero))\\W{0,6}(?:is[ \\t]+)?${ID_VALUE}`, 'gi');
+const WORD_ID_RE = new RegExp(`\\b(?<k>(?:passport|account|acct\\.?|a/c|routing|aba|driver'?s?[ -]licen[cs]e|driving licen[cs]e|codice fiscale|steuer-?id)(?:[ \\t]?(?:number|num|no\\.?|nr\\.?|n[º°o]\\.?|#|id|code|número|numéro|nummer|numero))?|(?:medical record|patient|chart|bank account|checking|savings|policy|member|subscriber|beneficiary|insurance|health plan|medicaid|medicare|loan|mortgage|employee|staff|student|badge|licen[cs]e|permit|tax|taxpayer|national insurance|national id|citizen|voter|vehicle|license plate|serial|pasaporte|passeport|reisepass|passaporto|cuenta|compte|konto|conto)[ \\t]?(?:number|num|no\\.?|nr\\.?|n[º°o]\\.?|#|id|code|número|numéro|nummer|numero))\\W{0,6}(?:is[ \\t]+)?${ID_VALUE}`, 'gi');
 const idType = (k) => (/pass|reisepass/i.test(k) ? 'PASSPORT' : /licen|^DLN?$/i.test(k) ? 'DRIVER_LICENSE' : /acc|acct|a\/c|routing|aba|checking|savings|cuenta|compte|konto|conto/i.test(k) ? 'ACCOUNT' : 'ID_NUMBER');
 const idOk = (v) => !/^(?:19|20)\d{2}$/.test(v) && !/^\d{1,3}$/.test(v);
 const VIN_RE = /\b(?=[A-HJ-NPR-Z0-9]*\d)(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}\b/g;
@@ -175,7 +179,7 @@ const FR_STREET_RE = new RegExp(`\\b\\d{1,5}(?:[ \\t]?(?:bis|ter))?,?[ \\t]+(?:r
 const DE_STREET_RE = new RegExp(`(?<![${LETTER}])[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)*(?:straße|strasse|str\\.|weg|gasse|platz|allee|damm|ufer)[ \\t]+\\d{1,4}[a-z]?\\b${EU_TAIL}`, 'g');
 const PO_BOX_RE = /\b(?:P\.?[ \t]?O\.?|Post Office)[ \t]*Box[ \t]+\d{1,6}\b/gi;
 const CITY_STATE_ZIP_RE = new RegExp(`(?<![${LETTER}])${CITY},[ \\t]*(?:${STATES})[ \\t]+\\d{5}(?:-\\d{4})?\\b`, 'g');
-const ADDRESS_KV_RE = new RegExp(`(?<![${LETTER}])(?<pre>(?:email|e-mail|ip|mac|web|url|wallet|bitcoin|btc|eth|server|host|memory)[ _-]?)?(?:${ci('address')}|${ci('addr')}|${ci('dirección')}|${ci('direccion')}|${ci('adresse')}|${ci('indirizzo')}|${ci('anschrift')})["']?[ \\t]*[:=][ \\t]*["']?(?<v>(?=[^\\n"']*\\d)[A-Za-z0-9À-ÿ#][^\\n"';|]{5,100}?)(?=[ \\t]*["';|\\n]|[ \\t]*$)`, 'g');
+const ADDRESS_KV_RE = new RegExp(`(?<![${LETTER}])(?<pre>(?:email|e-mail|ip|mac|web|url|wallet|bitcoin|btc|eth|server|host|memory)[ _-]?)?(?:${ci('address')}|${ci('addr')}|${ci('dirección')}|${ci('direccion')}|${ci('adresse')}|${ci('indirizzo')}|${ci('anschrift')})["']?[ \\t]*[:=][ \\t]*["']?(?<v>(?=[^\\n"']*\\d)[A-Za-z0-9À-ÿ#][^\\n"';|*(]{5,100}?)(?=[ \\t]*["';|\\n]|[ \\t]*$)`, 'g');
 const IBAN_RE = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g;
 // Area codes in use in the US and Canada (from Google's libphonenumber data).
 const AREA_CODES = new Set('201 202 203 204 205 206 207 208 209 210 212 213 214 215 216 217 218 219 220 223 224 225 226 227 228 229 231 234 235 236 239 240 242 246 248 249 250 251 252 253 254 256 260 262 263 267 269 270 272 274 276 279 281 283 284 289 301 302 303 304 305 306 307 308 309 310 312 313 314 315 316 317 318 319 320 321 323 325 326 327 329 330 331 332 334 336 337 339 340 341 343 345 346 347 350 351 352 354 360 361 363 364 365 367 368 369 380 382 385 386 401 402 403 404 405 406 407 408 409 410 412 413 414 415 416 417 418 419 423 424 425 428 430 431 432 434 435 437 438 440 441 442 443 445 447 448 450 458 463 464 468 469 470 472 473 474 475 478 479 480 484 500 501 502 503 504 505 506 507 508 509 510 512 513 514 515 516 517 518 519 520 521 522 523 524 525 526 527 528 529 530 531 533 534 539 540 541 544 548 551 557 559 561 562 563 564 566 567 570 571 572 573 574 575 577 579 580 581 582 584 585 586 587 588 600 601 602 603 604 605 606 607 608 609 610 612 613 614 615 616 617 618 619 620 622 623 626 628 629 630 631 633 636 639 640 641 645 646 647 649 650 651 656 657 658 659 660 661 662 667 669 670 671 672 678 680 681 682 683 689 701 702 703 704 705 706 707 708 709 712 713 714 715 716 717 718 719 720 724 725 726 727 728 730 731 732 734 737 740 742 743 747 753 754 757 758 760 762 763 765 769 770 771 772 773 774 775 778 779 780 781 782 784 785 786 787 800 801 802 803 804 805 806 807 808 809 810 812 813 814 815 816 817 818 819 820 825 826 828 829 830 831 832 833 835 838 839 840 843 844 845 847 848 849 850 854 855 856 857 858 859 860 862 863 864 865 866 867 868 870 872 873 876 877 878 879 888 900 901 902 903 904 905 906 907 908 909 910 912 913 914 915 916 917 918 919 920 925 928 929 930 931 934 936 937 938 939 940 941 942 943 945 947 948 949 951 952 954 956 959 970 971 972 973 978 979 980 983 984 985 986 989'.split(' '));
@@ -411,9 +415,9 @@ function mergeSpans(text, labeled) {
     ['ADDRESS', ADDRESS_KV_RE, (v, m) => !m.groups.pre, "a value after 'address:'", 'same'],
     ['USERNAME', USER_KV_RE, (v) => !/^(?:id|null|none|anonymous|guest|system|root|admin|unknown|true|false)$/i.test(v), "a value after 'user='", true],
     ['PERSON', NAME_KV_RE, (v) => !/^(?:Null|None|Unknown|Test|Default|N\/A)$/.test(v), "a value after 'name='", true],
-    ['PERSON', NAME_LABEL_RE, (v, m) => !(m.groups.pre && NOT_NAME_PRE.test(m.groups.pre)) && nameValue(v), "a value after 'Name:'", true],
+    ['PERSON', NAME_LABEL_RE, (v, m) => { const r = !(m.groups.pre && NOT_NAME_PRE.test(m.groups.pre)) && nameValue(v); return r && hasKnownName(r) && r; }, "a value after 'Name:'", true],
     ['PERSON', TITLE_NAME_RE, (v) => nameValue(v), "a name after 'Mr', 'Ms' or 'Dr'", true],
-    ['PERSON', CUE_NAME_RE, (v) => nameValue(v), "a name after 'my name is', 'Dear' or 'patient'", true],
+    ['PERSON', CUE_NAME_RE, (v, m) => { const r = nameValue(v); return r && (SELF_CUE_RE.test(m[0]) || hasKnownName(r)) && r; }, "a name after 'my name is', 'Dear' or 'patient'", true],
     ['PERSON', GREET_NAME_RE, (v) => FIRST_NAMES.has(v) && v, "a first name after 'Hi' or 'Thanks'", true],
     ['PERSON', FIRST_LAST_RE, (v) => nameValue(v, { needFirst: true, minWords: 2 }), 'a known first name and a surname', true],
     ['PERSON', LAST_FIRST_RE, (v) => { const [l, f] = v.split(/,\s+/); return LAST_NAMES.has(l) && FIRST_NAMES.has(f) && !isCommon(l) && v; }, "a surname, then a known first name ('Johnson, Sarah')", true]]) {

@@ -84,6 +84,12 @@
   {"text": "Not addresses: in 1999 Main Street boomed; order 12345 shipped; version 1.2.3; took 12 ms.",
    "expect": []},
   {"text": "Not IDs: case number pending, account 2024, policy no. 12.",
-   "expect": []}
+   "expect": []},
+  {"text": "Patient Intake Form. Patient Demographics: none. Sehr geehrte Damen und Herren. Customer: Alright, done. Attn: Dispute Resolution. Medication Name: Amoxicillin. <metric name=\"Completeness\"> Case No.: 2023CR0001",
+   "expect": []},
+  {"text": "Patient: Elise Moreau, customer Priya Raman and Dear Mr. Okafor,",
+   "expect": [["PERSON", "Elise Moreau"], ["PERSON", "Priya Raman"], ["PERSON", "Okafor"]]},
+  {"text": "My name is Xochitl Quetzal.",
+   "expect": [["PERSON", "Xochitl Quetzal"]]}
  ]
 }
