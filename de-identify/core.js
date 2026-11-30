@@ -11,6 +11,10 @@
 // The key file format is shared with `scrubpii deidentify` / `scrubpii reidentify`,
 // so a key made here opens on the command line and the other way round.
 import { readZip } from '../leak-scanner/zip.js?v=pt3';
+import { generalize as generalizeValue } from '../risk.js?v=pt4';
+import { ssnSpans } from './ssn.js?v=d2';
+import { findDates, shiftDate, offsetFor, oneWayEdits, zip3, ZIP_COL, AGE_COL, BIRTH_COL, personColumn } from './health.js?v=d2';
+export { ssnSpans };
 
 export const TEXT_RE = /\.(txt|md|log|text|csv|tsv|json|jsonl|xml|html?|ya?ml|ini|cfg|conf|env|out|err)$/i;
 export const OFFICE_RE = /\.(docx|docm|xlsx|xlsm|pptx|pptm)$/i;
@@ -105,9 +109,12 @@ export const fileText = (file) => file.pieces.map(joined).join(file.kind === 'of
 
 // ---------------------------------------------------------------- finding
 // detect(text) -> [{ start, end, text, type }]. Pieces are read in chunks of about
-// 2,000 characters. Then every other place a found value appears is hidden too, even
-// where the detector missed it, so a name caught once is caught everywhere.
-export async function findAll(file, detect, { onProgress = () => {}, chunk = 2000 } = {}) {
+// 2,000 characters. Social Security numbers are also found by ssn.js on top of the
+// detector, in every common way of writing them. Returns what was found per piece,
+// before repeats are spread (planAll does that, over every file of a batch at once).
+const DATEISH = /DATE|DOB|BIRTH|AGE|ZIP|POSTAL/i;
+const HEALTH_KEPT = /^(\d{4}|\d{3}\*\*|90\+|\d{4} or earlier)$/;
+export async function detectAll(file, detect, { onProgress = () => {}, chunk = 2000, health = null, pivot } = {}) {
   const found = file.pieces.map(() => []);
   let i = 0;
   while (i < file.pieces.length) {
@@ -130,15 +137,35 @@ export async function findAll(file, detect, { onProgress = () => {}, chunk = 200
     });
     onProgress(i / file.pieces.length);
   }
+  // SSNs: the SSN pass wins over a detector find it overlaps, unless that find holds it whole.
+  file.pieces.forEach((p, k) => {
+    const ssn = ssnSpans(joined(p));
+    if (!ssn.length) return;
+    found[k] = found[k].filter((s) => !ssn.some((x) => s.start < x.end && s.end > x.start && !(s.start <= x.start && s.end >= x.end && s.end - s.start > x.end - x.start)));
+    for (const x of ssn) if (!found[k].some((s) => s.start <= x.start && s.end >= x.end)) found[k].push(x);
+  });
   if (file.kind === 'text' && /^\.(csv|tsv)$/.test(file.ext)) columns(file, found);
-  return spread(file, found);
+  // Health mode: dates are shifted or cut to the year, ZIPs and ages are cut, so a date,
+  // ZIP or age find over them is left to those rules rather than given a stand-in.
+  if (health) {
+    file.pieces.forEach((p, k) => {
+      const dates = findDates(joined(p), { pivot });
+      found[k] = found[k].filter((s) => !(DATEISH.test(s.type) && (HEALTH_KEPT.test(s.text.trim()) || dates.some((d) => s.start < d.end && s.end > d.start))));
+    });
+  }
+  return found;
+}
+
+// One file's plan (detector + every repeat of what it found). Kept for the single-file API.
+export async function findAll(file, detect, opts = {}) {
+  return planAll([{ file, found: await detectAll(file, detect, opts) }])[0];
 }
 
 // CSV and TSV: a column of names is a column of names. When the header says so
 // ("patient", "email") or most of its cells were found as one kind, every cell in the
 // column is hidden whole, so "Maria Lopez" isn't left half done when only "Maria" was found.
 const HEADER_TYPES = [
-  [/e-?mail/i, 'EMAIL'], [/phone|mobile|cell|fax|tel\b/i, 'PHONE'], [/\b(ssn|social)/i, 'SSN'], [/dob|birth/i, 'DATE_OF_BIRTH'],
+  [/e-?mail/i, 'EMAIL'], [/phone|mobile|cell|fax|tel\b/i, 'PHONE'], [/(^|[^a-z])(ssn|social)/i, 'SSN'], [/dob|birth/i, 'DATE_OF_BIRTH'],
   [/address|street/i, 'ADDRESS'],
   [/^(?!.*(product|file|company|item|org|business|brand|street|city|state|country|host|domain|table|column|field|plan|drug|test|type)).*(name|patient|client|customer|clinician|doctor|physician|provider|contact|owner|employee|member|person|author|nurse|agent|guardian)/i, 'PERSON'],
 ];
@@ -208,29 +235,45 @@ function columns(file, found) {
 }
 
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function spread(file, found) {
+// Every other place a found value appears is hidden too, even where the detector missed
+// it, so a name caught once is caught everywhere, in every file of a batch.
+// Review: reject (a Set of real values) are left as they are; add ([{ text, type }]) are
+// values the detector missed, replaced everywhere they appear.
+export function planAll(scans, { reject = new Set(), add = [] } = {}) {
   const known = new Map();
-  for (const list of found) for (const s of list) if (s.text.trim().length >= 3 && !known.has(s.text)) known.set(s.text, s.type);
+  for (const a of add) if (a.text && a.text.trim() && !known.has(a.text)) known.set(a.text, a.type || 'OTHER');
+  for (const { found } of scans) for (const list of found) for (const s of list) if (!s.last4 && s.text.trim().length >= 3 && !known.has(s.text)) known.set(s.text, s.type);
+  for (const v of reject) known.delete(v);
   // First and last names on their own too ("Thanks, Priya"), with their capital letter.
   for (const [v, type] of [...known]) {
     if (!/PERSON|NAME/i.test(type) || !/\s/.test(v)) continue;
-    for (const part of v.split(/\s+/)) if (part.length > 3 && /^\p{Lu}\p{Ll}/u.test(part) && !known.has(part)) known.set(part, type);
+    for (const part of v.split(/\s+/)) if (part.length > 3 && /^\p{Lu}\p{Ll}/u.test(part) && !known.has(part) && !reject.has(part)) known.set(part, type);
   }
-  if (!known.size) return found.map(clean);
-  const vals = [...known.keys()].sort((a, b) => b.length - a.length);
-  const re = new RegExp(`(?<![\\p{L}\\p{N}_@.-])(?:${vals.map(escRe).join('|')})(?![\\p{L}\\p{N}_@-])`, 'gu');
-  return file.pieces.map((p, k) => {
+  const added = new Set(add.map((a) => a.text).filter((v) => v && v.trim() && !reject.has(v)));
+  const reOf = (vals) => (vals.length ? new RegExp(`(?<![\\p{L}\\p{N}_@.-])(?:${vals.sort((a, b) => b.length - a.length).map(escRe).join('|')})(?![\\p{L}\\p{N}_@-])`, 'gu') : null);
+  const addRe = reOf([...added]), re = reOf([...known.keys()].filter((v) => !added.has(v)));
+  return scans.map(({ file, found }) => file.pieces.map((p, k) => {
     const text = joined(p);
-    let spans = found[k].slice();
-    for (const m of text.matchAll(re)) {
-      const a = m.index, b = a + m[0].length, over = spans.filter((x) => x.start < b && x.end > a);
-      // A longer known value wins over shorter finds inside it ("Maria" -> "Maria Lopez").
-      if (over.some((x) => x.start < a || x.end > b || (x.start === a && x.end === b))) continue;
-      if (over.length) spans = spans.filter((x) => !over.includes(x));
-      spans.push({ start: a, end: b, text: m[0], type: known.get(m[0]), repeat: !over.length });
+    let spans = found[k].filter((s) => !reject.has(s.text));
+    // A value added in review wins over whatever it overlaps.
+    if (addRe) {
+      for (const m of text.matchAll(addRe)) {
+        const a = m.index, b = a + m[0].length;
+        spans = spans.filter((x) => !(x.start < b && x.end > a));
+        spans.push({ start: a, end: b, text: m[0], type: known.get(m[0]), added: true });
+      }
+    }
+    if (re) {
+      for (const m of text.matchAll(re)) {
+        const a = m.index, b = a + m[0].length, over = spans.filter((x) => x.start < b && x.end > a);
+        // A longer known value wins over shorter finds inside it ("Maria" -> "Maria Lopez").
+        if (over.some((x) => x.added || x.start < a || x.end > b || (x.start === a && x.end === b))) continue;
+        if (over.length) spans = spans.filter((x) => !over.includes(x));
+        spans.push({ start: a, end: b, text: m[0], type: known.get(m[0]), repeat: !over.length });
+      }
     }
     return clean(spans);
-  });
+  }));
 }
 
 // Sorted, no overlaps (the longer span wins), nothing empty.
@@ -252,13 +295,15 @@ function clean(spans) {
 // stand-in appears anywhere in the original file, so putting values back is exact.
 export const tokenName = (type) => String(type).toUpperCase().replace(/'/g, '').replace(/[^A-Z]+/g, '_').replace(/^_|_$/g, '') || 'VALUE';
 
-export function assign(file, plan, { style = 'token', fakeFor, tokName = tokenName, seed = '' } = {}) {
-  const original = fileText(file);
-  const byReal = new Map(), taken = new Set(), counts = {}, entries = [];
+// state is shared by every file of a batch, so one person gets one stand-in in all of them.
+export const newState = (original = '') => ({ byReal: new Map(), taken: new Set(), counts: {}, entries: [], original });
+export function assign(file, plan, { style = 'token', fakeFor, tokName = tokenName, seed = '', health = null } = {}, state = newState(fileText(file))) {
+  const { byReal, taken, counts, entries, original } = state;
   const pick = (s) => {
     if (byReal.has(s.text)) return byReal.get(s.text);
     let stand = null;
-    if (style === 'realistic' && fakeFor) {
+    // Health mode keeps dates as tokens: a fake date could be moved by the date shift.
+    if (style === 'realistic' && fakeFor && !(health && DATEISH.test(s.type))) {
       for (let salt = 0; salt < 80 && !stand; salt++) {
         const f = fakeFor({ type: s.type, text: s.text }, `${seed}|${salt}`);
         if (f && f !== s.text && !taken.has(f) && !original.includes(f) && f.trim() === f) stand = f;
@@ -425,7 +470,10 @@ async function aesKey(passphrase, salt, iterations, usage) {
 export async function lockKey(payload, passphrase, { iterations = ITERATIONS } = {}) {
   if (!passphrase || passphrase.length < 8) throw new Error('the passphrase must be at least 8 characters');
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const header = { format: KEY_FORMAT, version: 1, kdf: { name: 'PBKDF2-HMAC-SHA256', iterations, salt: b64(salt) }, cipher: { name: 'AES-256-GCM', iv: b64(iv) } };
+  // Version 2 marks a key that needs this release to be read right (a batch, or shifted
+  // dates), so an older reader refuses it instead of leaving dates moved.
+  const version = payload.batch || payload.health?.secret ? 2 : 1;
+  const header = { format: KEY_FORMAT, version, kdf: { name: 'PBKDF2-HMAC-SHA256', iterations, salt: b64(salt) }, cipher: { name: 'AES-256-GCM', iv: b64(iv) } };
   const aad = new TextEncoder().encode(KEY_FORMAT + '/1');
   const key = await aesKey(passphrase, salt, iterations, 'encrypt');
   const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, key, new TextEncoder().encode(JSON.stringify(payload))));
@@ -436,7 +484,7 @@ export async function unlockKey(text, passphrase) {
   let k;
   try { k = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error("this isn't a key file (it isn't JSON)"); }
   if (k?.format !== KEY_FORMAT || !k.kdf || !k.cipher || !k.data) throw new Error("this isn't a De-Identifier key file");
-  if (k.version !== 1) throw new Error(`this key file is version ${k.version}; this page reads version 1`);
+  if (k.version !== 1 && k.version !== 2) throw new Error(`this key file is version ${k.version}; this page reads versions 1 and 2`);
   const key = await aesKey(passphrase, unb64(k.kdf.salt), k.kdf.iterations, 'decrypt');
   let plain;
   try {
@@ -464,41 +512,223 @@ export function restoredName(name) {
   return `${m[1]}.reidentified${m[2] || ''}`;
 }
 
-// ---------------------------------------------------------------- whole jobs
-// De-identify one file. Checks the round trip before anything is offered: putting the
-// values back must give exactly the original words, or the job stops.
-export async function deidentify(name, bytes, { detect, style = 'token', fakeFor, tokName, pdfText, seed, onProgress } = {}) {
-  const file = await readFile(name, bytes, { pdfText });
-  const plan = await findAll(file, detect, { onProgress });
-  seed ??= b64(crypto.getRandomValues(new Uint8Array(12)));
-  const res = assign(file, plan, { style, fakeFor, tokName, seed });
-  let removedProps = {};
-  const outBytes = await writeFile(file, res.texts, { coreXml: (xml) => { const r = scrubProps(xml); removedProps = r.removed; return r.xml; } });
-  // Round trip: read the new file back, put the values back, compare with the original.
-  const again = await readFile(outName(name, file.kind), outBytes, { pdfText: async () => [] });
-  const back = restorePieces(again, res.entries);
-  const want = fileText(file), got = again.pieces.map((p, k) => back.texts[k].join('')).join(file.kind === 'office' ? '\n' : '');
-  if (got !== want) throw new Error("the round-trip check failed (putting the values back didn't give the original), so nothing was made. Try the other stand-in style.");
-  const payload = {
-    format: PAYLOAD_FORMAT, version: 1, created: new Date().toISOString(), style,
-    source: { name, kind: file.kind, sha256: await sha256(bytes) },
-    output: { name: outName(name, file.kind), sha256: await sha256(outBytes) },
-    entries: res.entries,
-    ...(Object.keys(removedProps).length ? { properties: removedProps } : {}),
-  };
-  return { file, plan, ...res, bytes: outBytes, payload, removedProps, outName: payload.output.name };
+// ---------------------------------------------------------------- health mode and table fixes
+const fileWith = (file, texts) => ({ ...file, pieces: file.pieces.map((p, k) => ({ ...p, texts: texts[k] })) });
+const isTable = (file) => file.kind === 'text' && /^\.(csv|tsv)$/.test(file.ext);
+const delimOf = (file) => (file.ext === '.tsv' ? '\t' : ',');
+const pieceStarts = (texts) => { const st = []; let o = 0; for (const t of texts) { st.push(o); o += t.join('').length; } return st; };
+// Whole-text edits [{ start, end, to }] of a text file, put into its pieces.
+function editPieces(texts, edits) {
+  const starts = pieceStarts(texts), per = texts.map(() => []);
+  for (const e of edits) {
+    let k = starts.length - 1;
+    while (k > 0 && starts[k] > e.start) k--;
+    const len = texts[k].join('').length;
+    if (e.end - starts[k] > len) continue;        // crosses into the next piece
+    per[k].push({ start: e.start - starts[k], end: e.end - starts[k], to: e.to });
+  }
+  return texts.map((t, k) => rewrite(t, per[k]));
+}
+// The table of a CSV/TSV text: header names and every row's cells, as offsets.
+export function tableCells(text, delim) {
+  const rows = csvCells(text, delim);
+  return { header: (rows[0] || []).map((c) => text.slice(c.start, c.end)), rows: rows.slice(1) };
+}
+export function tableOf(file, texts) {
+  const text = (texts || file.pieces.map((p) => p.texts)).map((t) => t.join('')).join('');
+  const { header, rows } = tableCells(text, delimOf(file));
+  return { cols: header, rows: rows.filter((r) => r.some((c) => c.end > c.start)).map((r) => header.map((_, j) => (r[j] ? text.slice(r[j].start, r[j].end) : ''))) };
 }
 
-// Re-identify: the de-identified file plus the opened key -> the original values back.
+// The one-way changes, made before anything is found: health mode's ZIP, age and
+// date-to-year rules, and the generalizing the risk check suggests for a table
+// (fix: { column: step } from risk.js). counts says what changed.
+export async function prepare(file, { health = null, fix = null, now = new Date().getUTCFullYear(), pivot = now } = {}) {
+  const counts = {};
+  const hasFix = fix && Object.keys(fix).length;
+  if (!health && !hasFix) return { file, counts };
+  let texts = file.pieces.map((p) => p.texts);
+  if (isTable(file)) {
+    const text = texts.map((t) => t.join('')).join('');
+    const { header, rows } = tableCells(text, delimOf(file)), edits = [];
+    for (const r of rows) {
+      r.forEach((c, j) => {
+        const v = text.slice(c.start, c.end), name = (header[j] || '').trim();
+        if (!v.trim()) return;
+        if (hasFix && fix[name]) {
+          const to = generalizeValue(v, fix[name]);
+          if (to !== v) { edits.push({ start: c.start, end: c.end, to }); counts.generalized = (counts.generalized || 0) + 1; }
+          return;
+        }
+        if (!health) return;
+        if (ZIP_COL.test(name) && /^\s*\d{5}(-\d{4})?\s*$/.test(v)) { edits.push({ start: c.start, end: c.end, to: zip3(v.trim()) }); counts.zip = (counts.zip || 0) + 1; return; }
+        if (AGE_COL.test(name) && /^\s*\d{2,3}\s*$/.test(v)) { if (+v >= 90) { edits.push({ start: c.start, end: c.end, to: '90+' }); counts.age = (counts.age || 0) + 1; } return; }
+        for (const e of oneWayEdits(v, { dates: health.dates, now, pivot, counts, birthContext: BIRTH_COL.test(name) ? () => true : undefined })) edits.push({ start: c.start + e.start, end: c.start + e.end, to: e.to });
+      });
+    }
+    texts = editPieces(texts, edits);
+  } else if (health) {
+    texts = file.pieces.map((p) => rewrite(p.texts, oneWayEdits(joined(p), { dates: health.dates, now, pivot, counts })));
+  }
+  if (!Object.keys(counts).length) return { file, counts };
+  if (file.kind === 'office') return { file: await readFile(file.name, await writeFile(file, texts)), counts };
+  return { file: fileWith(file, texts), counts };
+}
+
+// Date shifting. One offset per person: in a table, the person is the row's patient ID or
+// name column; in a document, the person it names most. Rows or documents with no
+// person use the file's own random offset. dir -1 moves the dates back.
+async function shiftTexts(file, texts, { meta, entries, secret, pivot, dir = 1 }) {
+  const cache = new Map(), days = async (person) => {
+    if (!person || !person.trim()) return meta.docOffset;
+    if (!cache.has(person)) cache.set(person, await offsetFor(secret, person));
+    return cache.get(person);
+  };
+  let shifted = 0;
+  if (isTable(file)) {
+    const text = texts.map((t) => t.join('')).join('');
+    const { header, rows } = tableCells(text, delimOf(file));
+    const pc = meta.personColumn != null ? header.findIndex((h) => h.trim() === meta.personColumn) : -1;
+    const edits = [];
+    for (const r of rows) {
+      const cell = pc >= 0 && r[pc] ? text.slice(r[pc].start, r[pc].end) : '';
+      const d = await days(restoreText(cell, entries));
+      for (const c of r) {
+        for (const dt of findDates(text.slice(c.start, c.end), { pivot })) {
+          edits.push({ start: c.start + dt.start, end: c.start + dt.end, to: shiftDate(dt, dir * d) }); shifted++;
+        }
+      }
+    }
+    return { texts: editPieces(texts, edits), shifted };
+  }
+  const d = meta.docPerson ? await days(meta.docPerson) : meta.docOffset;
+  const out = texts.map((t) => {
+    const e = findDates(t.join(''), { pivot }).map((dt) => ({ start: dt.start, end: dt.end, to: shiftDate(dt, dir * d) }));
+    shifted += e.length;
+    return rewrite(t, e);
+  });
+  return { texts: out, shifted };
+}
+function shiftMeta(file, plan) {
+  const docOffset = ((crypto.getRandomValues(new Uint32Array(1))[0] % 731) - 365) || 1;
+  if (isTable(file)) {
+    const { header } = tableCells(fileText(file), delimOf(file));
+    const j = personColumn(header);
+    return { ...(j >= 0 ? { personColumn: header[j].trim() } : {}), docOffset };
+  }
+  const n = new Map();
+  for (const list of plan) for (const s of list) if (/PERSON|NAME/i.test(s.type) && /\s/.test(s.text.trim())) n.set(s.text, (n.get(s.text) || 0) + 1);
+  const top = [...n].sort((a, b) => b[1] - a[1])[0];
+  return { ...(top ? { docPerson: top[0] } : {}), docOffset };
+}
+
+// ---------------------------------------------------------------- whole jobs
+// Three steps, so the page can let you review between them without finding again:
+//   scan = await scanFile(name, bytes, opts)      read, one-way rules, find
+//   plans = planAll(scans, { reject, add })        repeats, and your review
+//   out = await build(scans, plans, opts)          stand-ins, date shift, round trip, the key
+// health: null, or { dates: 'shift' | 'year' }. fix: { column: step } for a table.
+export async function scanFile(name, bytes, { detect, pdfText, health = null, fix = null, onProgress, now = new Date().getUTCFullYear() } = {}) {
+  const original = await readFile(name, bytes, { pdfText });
+  const { file, counts } = await prepare(original, { health, fix, now, pivot: now });
+  const found = await detectAll(file, detect, { onProgress, health, pivot: now });
+  return { name, bytes, original, file, found, counts };
+}
+
+export async function build(scans, plans, { style = 'token', fakeFor, tokName, seed, health = null, secret, now = new Date().getUTCFullYear(), batch = scans.length > 1 } = {}) {
+  seed ??= b64(crypto.getRandomValues(new Uint8Array(12)));
+  const shift = health?.dates === 'shift';
+  if (shift) secret ??= b64(crypto.getRandomValues(new Uint8Array(32)));
+  const state = newState(scans.map((s) => fileText(s.file)).join('\u0000'));
+  const results = [];
+  for (let i = 0; i < scans.length; i++) {
+    const sc = scans[i], plan = plans[i], file = sc.file;
+    const res = assign(file, plan, { style, fakeFor, tokName, seed, health }, state);
+    let texts = res.texts, meta = null, shifted = 0;
+    if (shift) {
+      meta = shiftMeta(file, plan);
+      ({ texts, shifted } = await shiftTexts(file, texts, { meta, entries: state.entries, secret, pivot: now }));
+    }
+    let removedProps = {};
+    const outBytes = await writeFile(file, texts, { coreXml: (xml) => { const r = scrubProps(xml); removedProps = r.removed; return r.xml; } });
+    // Round trip: read the new file back, move dates back, put the values back, compare.
+    const again = await readFile(outName(sc.name, file.kind), outBytes, { pdfText: async () => [] });
+    let back = again.pieces.map((p) => p.texts);
+    if (shift) back = (await shiftTexts(again, back, { meta, entries: state.entries, secret, pivot: now, dir: -1 })).texts;
+    const restored = restorePieces(fileWith(again, back), state.entries);
+    const got = restored.texts.map((t) => t.join('')).join(file.kind === 'office' ? '\n' : '');
+    if (got !== fileText(file)) throw new Error(`${sc.name}: the round-trip check failed (putting the values back didn't give the original), so nothing was made. Try the other stand-in style.`);
+    const fileMeta = {
+      source: { name: sc.name, kind: file.kind, sha256: await sha256(sc.bytes) },
+      output: { name: outName(sc.name, file.kind), sha256: await sha256(outBytes) },
+      ...(Object.keys(removedProps).length ? { properties: removedProps } : {}),
+      ...(meta ? { shift: meta } : {}),
+      ...(Object.keys(sc.counts).length ? { oneWay: sc.counts } : {}),
+    };
+    results.push({ name: sc.name, file, plan, texts, byType: res.byType, total: res.total, bytes: outBytes, removedProps, outName: fileMeta.output.name, counts: sc.counts, shifted, meta: fileMeta });
+  }
+  const healthInfo = health ? { health: { dates: health.dates, pivot: now, ...(shift ? { secret } : {}) } } : {};
+  const head = { format: PAYLOAD_FORMAT, version: batch || shift ? 2 : 1, created: new Date().toISOString(), style };
+  const payload = batch
+    ? { ...head, batch: true, files: results.map((r) => r.meta), entries: state.entries, ...healthInfo }
+    : { ...head, ...results[0].meta, entries: state.entries, ...healthInfo };
+  return { results, entries: state.entries, payload };
+}
+
+// De-identify one file. Checks the round trip before anything is offered: putting the
+// values back must give exactly the original words (after the one-way rules), or the job stops.
+export async function deidentify(name, bytes, { detect, style = 'token', fakeFor, tokName, pdfText, seed, onProgress, health = null, fix = null, reject, add, secret, now } = {}) {
+  const scan = await scanFile(name, bytes, { detect, pdfText, health, fix, onProgress, now });
+  const plans = planAll([scan], { reject, add });
+  const { results, entries, payload } = await build([scan], plans, { style, fakeFor, tokName, seed, health, secret, now, batch: false });
+  const r = results[0];
+  return { ...r, entries, payload, scan };
+}
+
+// Many files, one key: the same value gets the same stand-in in every file.
+// files: [{ name, bytes }] (name may hold a folder path). A file that can't be read is
+// skipped and listed in failed; the rest go ahead.
+export async function deidentifyBatch(files, { detect, pdfText, health = null, fix = {}, onProgress, reject, add, now, ...opts } = {}) {
+  const scans = [], failed = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    try {
+      scans.push(await scanFile(f.name, f.bytes, { detect, pdfText, health, fix: fix[f.name], now, onProgress: (x) => onProgress?.((i + x) / files.length, f.name) }));
+    } catch (e) { failed.push({ name: f.name, error: e.message }); }
+  }
+  if (!scans.length) return { scans, results: [], entries: [], payload: null, failed };
+  const plans = planAll(scans, { reject, add });
+  return { scans, ...(await build(scans, plans, { ...opts, health, now, batch: true })), failed };
+}
+
+// The part of a key that is about one file: the key itself for a one-file key, or the
+// batch entry for this file (by its fingerprint, then its name).
+export function fileMetaFor(payload, name, hash) {
+  if (!payload.files) return payload;
+  const base = (n) => String(n).split('/').pop();
+  return payload.files.find((f) => f.output?.sha256 === hash)
+    || payload.files.find((f) => f.output?.name === name)
+    || payload.files.find((f) => base(f.output?.name) === base(name)) || null;
+}
+
+// Re-identify: the de-identified file plus the opened key -> the original values back
+// (and shifted dates moved back). Values the one-way rules changed can't come back.
 export async function reidentify(name, bytes, payload) {
   const file = await readFile(name, bytes);
-  const { texts, counter } = restorePieces(file, payload.entries);
-  const outBytes = await writeFile(file, texts, { coreXml: payload.properties ? (xml) => putProps(xml, payload.properties) : undefined });
   const hash = await sha256(bytes);
-  const matches = hash === payload.output?.sha256;
+  const meta = fileMetaFor(payload, name, hash);
+  let texts = file.pieces.map((p) => p.texts), unshifted = 0, shiftUnknown = false;
+  if (payload.health?.secret) {
+    if (meta?.shift) ({ texts, shifted: unshifted } = await shiftTexts(file, texts, { meta: meta.shift, entries: payload.entries, secret: payload.health.secret, pivot: payload.health.pivot, dir: -1 }));
+    else shiftUnknown = true;
+  }
+  const { texts: back, counter } = restorePieces(fileWith(file, texts), payload.entries);
+  const outBytes = await writeFile(file, back, { coreXml: meta?.properties ? (xml) => putProps(xml, meta.properties) : undefined });
+  const matches = !!meta && hash === meta.output?.sha256;
   // A text file comes back byte for byte. Office files are re-zipped, so only their words can match.
-  const restoredOriginal = matches && file.kind === 'text' && payload.source?.kind === 'text' ? (await sha256(outBytes)) === payload.source?.sha256 : null;
-  const missing = payload.entries.filter((e) => !counter.has(e.standIn)).length;
+  const restoredOriginal = matches && file.kind === 'text' && meta.source?.kind === 'text' ? (await sha256(outBytes)) === meta.source?.sha256 : null;
+  // In a batch key, only this file's stand-ins count as missing.
+  const missing = payload.files ? null : payload.entries.filter((e) => !counter.has(e.standIn)).length;
   const restored = [...counter.values()].reduce((s, x) => s + x, 0);
-  return { bytes: outBytes, matches, restoredOriginal, restored, missing, outName: restoredName(name) };
+  return { bytes: outBytes, matches, restoredOriginal, restored, missing, outName: restoredName(name), unshifted, shiftUnknown, oneWay: meta?.oneWay || null };
 }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.11.0
+- De-identify a whole folder with one key (`scrubpii deidentify FOLDER`, `deidentify_batch`): the same value
+  gets the same stand-in in every file. Writes `FOLDER.deidentified/` (same layout) and `FOLDER.key.json`.
+  `scrubpii reidentify` takes the folder, or the .zip the De-Identifier page gives for a folder.
+- Health-data mode (`--health`, `health={"dates": ...}`): HIPAA Safe Harbor's date, ZIP code and age rules.
+  `--dates shift` moves each person's dates by one random number of days (the person is the row's patient
+  column in a table, or the person a document names most), so intervals stay true and the key moves them
+  back; shifted dates keep a month and day, which Safe Harbor doesn't allow. `--dates year` keeps the year
+  only (Safe Harbor). Either way ZIP codes keep 3 digits (the 17 low-population areas become 000), ages over
+  89 and birth dates that show them become 90+, and month-and-year dates become the year. Those are one-way.
+- Social Security numbers in every common format are replaced even when the detector misses them: dashed,
+  spaced, dotted, 9 digits after "SSN", masked (`XXX-XX-1234`, `***-**-1234`) and "SSN ending in 1234".
+- Review from the command line: `--keep VALUE` leaves a value as it is, `--add VALUE[=TYPE]` replaces one the
+  detector missed, everywhere. `--generalize COLUMN=STEP` coarsens a CSV column (one-way), and a CSV copy
+  whose kept columns (age, ZIP, sex...) single people out gets a re-identification warning with the fix.
+- Keys that hold a batch or shifted dates are key-file version 2, so older versions refuse them instead of
+  leaving dates moved. Keys stay shared with the De-Identifier page both ways.
+
 ## 0.10.0
 - De-identify and re-identify (`scrubpii.deid`, `scrubpii deidentify FILE`, `scrubpii reidentify FILE --key
   KEY`): writes a copy of a Word, Excel, PowerPoint, PDF (as text), CSV, JSON or text file where each value

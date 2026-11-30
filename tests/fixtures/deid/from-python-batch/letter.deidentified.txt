@@ -1,0 +1,2 @@
+Referral (fictional). Patient PERSON_001, born 2 September 1984, MRN on file.
+Seen 2024-06-27 by PERSON_002. Masked SSN SSN_003. PERSON_001 returns 07/27/2024.

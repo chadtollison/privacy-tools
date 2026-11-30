@@ -3,6 +3,7 @@
     scrubpii deidentify visits.csv                      -> visits.deidentified.csv + visits.key.json
     scrubpii deidentify letter.docx --style realistic   -> format-keeping fake values instead of PERSON_001
     scrubpii reidentify visits.deidentified.csv --key visits.key.json -> visits.reidentified.csv
+    scrubpii deidentify clinic/ --health                -> clinic.deidentified/ + clinic.key.json (one key)
 
     from scrubpii.deid import deidentify_file, reidentify_file
     rep = deidentify_file("visits.csv", passphrase="...")     # writes the copy and the key
@@ -18,6 +19,11 @@ This is pseudonymization, not anonymization: while the key exists the copy is st
 personal data under the GDPR (Article 4(5)), and a detector alone can't certify HIPAA
 de-identification. Keep the key apart from the copy. For a one-way copy with no key,
 use mode="fake" (scrubpii redact --mode fake).
+
+A folder gets one key, and the same value gets the same stand-in in every file. SSNs are
+replaced in every common format even where the detector misses them. health={"dates": "shift"}
+or {"dates": "year"} applies HIPAA Safe Harbor's date, ZIP and age rules: shifted dates move
+back with the key, while cut ZIPs, 90+ ages and year-only dates are one-way.
 
 Word, Excel and PowerPoint copies keep their layout; text, CSV and JSON files come
 back byte for byte when re-identified. A PDF's text comes back as a .txt file
@@ -41,6 +47,8 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 from . import MODEL_ID, Entity, find, find_many
 from . import fake_for as _fake_for
 from .files import OFFICE, TEXT, UnsupportedFile, _esc, _part_kind, _segments
+from ._deidrules import (AGE_COL, BIRTH_COL, ZIP_COL, find_dates, offset_for, one_way_edits, person_column,
+                         shift_date, ssn_spans, zip3)
 
 PathLike = Union[str, Path]
 KEY_FORMAT = "scrubpii-key"
@@ -48,6 +56,7 @@ PAYLOAD_FORMAT = "scrubpii-deidentify"
 ITERATIONS = 600_000
 AAD = b"scrubpii-key/1"
 STYLES = ("token", "realistic")
+DATES = ("shift", "year")
 LINES_PER_PIECE = 60
 PROP_TAGS = ("dc:creator", "cp:lastModifiedBy")
 
@@ -86,6 +95,8 @@ class DeidReport:
     found: Dict[str, int] = field(default_factory=dict)
     values: int = 0
     notes: List[str] = field(default_factory=list)
+    files: int = 1
+    tables: List[Tuple[str, Optional[str]]] = field(default_factory=list)   # (copy, re-identification risk line)
 
     @property
     def total(self) -> int:
@@ -163,52 +174,107 @@ def _read(name: str, data: bytes) -> _File:
 
 
 # ---------------------------------------------------------------- finding
-def _find_all(f: _File, min_score: float, model: str, fast: bool) -> List[List[Entity]]:
+_DATEISH = re.compile(r"DATE|DOB|BIRTH|AGE|ZIP|POSTAL", re.I)
+_HEALTH_KEPT = re.compile(r"^([0-9]{4}|[0-9]{3}\*\*|90\+|[0-9]{4} or earlier)$")
+
+
+def _detect_all(f: _File, min_score: float, model: str, fast: bool, health: Optional[dict] = None,
+                pivot: int = 2026) -> List[List[Entity]]:
+    """What the detector finds per piece, plus every SSN (ssn_spans), before repeats are spread."""
     texts = [p.text for p in f.pieces]
     found = [find(t, min_score, model, fast=True) for t in texts] if fast else find_many(texts, min_score, model)
+    found = [list(x) for x in found]
+    # SSNs: the SSN pass wins over a detector find it overlaps, unless that find holds it whole.
+    for k, t in enumerate(texts):
+        ssn = ssn_spans(t)
+        if not ssn:
+            continue
+        found[k] = [e for e in found[k] if not any(e.start < x["end"] and e.end > x["start"] and not (
+            e.start <= x["start"] and e.end >= x["end"] and e.end - e.start > x["end"] - x["start"]) for x in ssn)]
+        for x in ssn:
+            if not any(e.start <= x["start"] and e.end >= x["end"] for e in found[k]):
+                found[k].append(Entity("SSN", x["text"], x["start"], x["end"], 1.0, source="ssn-last4" if x.get("last4") else "ssn"))
+        found[k].sort(key=lambda e: e.start)
     if f.kind == "text" and Path(f.name).suffix.lower() in (".csv", ".tsv"):
         _columns(f, found)
-    # Every other place a found value appears is hidden too, so a name caught once is caught everywhere.
+    # Health mode: dates, ZIPs and ages have their own rules, so a date find over them gets no stand-in.
+    if health:
+        for k, t in enumerate(texts):
+            dates = find_dates(t, pivot)
+            found[k] = [e for e in found[k] if not (_DATEISH.search(e.type) and (
+                _HEALTH_KEPT.match(e.text.strip()) or any(e.start < d["end"] and e.end > d["start"] for d in dates)))]
+    return found
+
+
+def _plan_all(founds: List[Tuple[_File, List[List[Entity]]]], reject=(), add=()) -> List[List[List[Entity]]]:
+    """Every other place a found value appears is hidden too (in every file), so a name caught once
+    is caught everywhere. reject: real values to leave as they are. add: [(value, type)] the
+    detector missed, replaced everywhere."""
+    reject = set(reject)
+    add = [(v, t or "OTHER") for v, t in add if v and v.strip() and v not in reject]
     known: Dict[str, str] = {}
-    for ents in found:
-        for e in ents:
-            if len(e.text.strip()) >= 3:
-                known.setdefault(e.text, e.type)
+    for v, t in add:
+        known.setdefault(v, t)
+    for _, found in founds:
+        for ents in found:
+            for e in ents:
+                if e.source != "ssn-last4" and len(e.text.strip()) >= 3:
+                    known.setdefault(e.text, e.type)
+    for v in reject:
+        known.pop(v, None)
     for v, t in list(known.items()):
         if t == "PERSON" and re.search(r"\s", v):
             for part in v.split():
-                if len(part) > 3 and part[0].isupper() and part[1:2].islower():
+                if len(part) > 3 and part[0].isupper() and part[1:2].islower() and part not in reject:
                     known.setdefault(part, t)
-    out = []
-    rx = None
-    if known:
-        alts = "|".join(re.escape(v) for v in sorted(known, key=len, reverse=True))
-        rx = re.compile(rf"(?<![\w@.-])(?:{alts})(?![\w@-])")
-    for text, ents in zip(texts, found):
-        spans = [(e.start, e.end, e.text, e.type) for e in ents]
-        if rx:
-            for m in rx.finditer(text):
-                a, b = m.span()
-                over = [x for x in spans if x[0] < b and x[1] > a]
-                # A longer known value wins over shorter finds inside it ("Maria" -> "Maria Lopez").
-                if any(x[0] < a or x[1] > b or (x[0] == a and x[1] == b) for x in over):
+    added = {v for v, _ in add}
+
+    def rx_of(vals):
+        if not vals:
+            return None
+        alts = "|".join(re.escape(v) for v in sorted(vals, key=len, reverse=True))
+        return re.compile(rf"(?<![\w@.-])(?:{alts})(?![\w@-])")
+
+    add_rx, rx = rx_of(added), rx_of([v for v in known if v not in added])
+    plans = []
+    for f, found in founds:
+        out = []
+        for p, ents in zip(f.pieces, found):
+            text = p.text
+            spans = [(e.start, e.end, e.text, e.type, e.source) for e in ents if e.text not in reject]
+            if add_rx:
+                for m in add_rx.finditer(text):
+                    a, b = m.span()
+                    spans = [x for x in spans if not (x[0] < b and x[1] > a)]
+                    spans.append((a, b, m.group(0), known[m.group(0)], "added"))
+            if rx:
+                for m in rx.finditer(text):
+                    a, b = m.span()
+                    over = [x for x in spans if x[0] < b and x[1] > a]
+                    # A longer known value wins over shorter finds inside it ("Maria" -> "Maria Lopez").
+                    if any(x[4] == "added" or x[0] < a or x[1] > b or (x[0] == a and x[1] == b) for x in over):
+                        continue
+                    spans = [x for x in spans if x not in over]
+                    spans.append((a, b, m.group(0), known[m.group(0)], "repeat"))
+            clean = []
+            for x in sorted((x for x in spans if x[1] > x[0] and x[2].strip()), key=lambda x: (x[0], -(x[1] - x[0]))):
+                if clean and x[0] < clean[-1][1]:
                     continue
-                spans = [x for x in spans if x not in over]
-                spans.append((a, b, m.group(0), known[m.group(0)]))
-        clean = []
-        for s in sorted((s for s in spans if s[1] > s[0] and s[2].strip()), key=lambda s: (s[0], -(s[1] - s[0]))):
-            if clean and s[0] < clean[-1][1]:
-                continue
-            clean.append(s)
-        out.append([Entity(t, x, a, b, 1.0) for a, b, x, t in clean])
-    return out
+                clean.append(x)
+            out.append([Entity(t, v, a, b, 1.0, source=src) for a, b, v, t, src in clean])
+        plans.append(out)
+    return plans
+
+
+def _find_all(f: _File, min_score: float, model: str, fast: bool) -> List[List[Entity]]:
+    return _plan_all([(f, _detect_all(f, min_score, model, fast))])[0]
 
 
 # CSV and TSV: when the header says what a column holds ("patient", "email") or most of
 # its cells were found as one kind, every cell in the column is hidden whole.
 _HEADER_TYPES = [
     (re.compile(r"e-?mail", re.I), "EMAIL"), (re.compile(r"phone|mobile|cell|fax|tel\b", re.I), "PHONE"),
-    (re.compile(r"\b(ssn|social)", re.I), "SSN"), (re.compile(r"dob|birth", re.I), "DATE_OF_BIRTH"),
+    (re.compile(r"(^|[^a-z])(ssn|social)", re.I), "SSN"), (re.compile(r"dob|birth", re.I), "DATE_OF_BIRTH"),
     (re.compile(r"address|street", re.I), "ADDRESS"),
     (re.compile(r"^(?!.*(product|file|company|item|org|business|brand|street|city|state|country|host|domain|table|column|field|plan|drug|test|type))"
                 r".*(name|patient|client|customer|clinician|doctor|physician|provider|contact|owner|employee|member|person|author|nurse|agent|guardian)", re.I), "PERSON"),
@@ -319,37 +385,44 @@ def _realistic(e: Entity, seed: str) -> str:
         pkg._FAKE_SEED = old
 
 
-def _assign(f: _File, plan: List[List[Entity]], style: str, seed: str):
-    original = f.words()
-    by_real: Dict[str, str] = {}
-    taken = set()
-    counts: Dict[str, int] = {}
-    entries = []
+class _State:
+    """Shared by every file of a batch, so one person gets one stand-in in all of them."""
+    def __init__(self, original: str):
+        self.by_real: Dict[str, str] = {}
+        self.taken: set = set()
+        self.counts: Dict[str, int] = {}
+        self.entries: List[dict] = []
+        self.original = original
+
+
+def _assign(f: _File, plan: List[List[Entity]], style: str, seed: str, state: Optional[_State] = None, health: Optional[dict] = None):
+    st = state or _State(f.words())
 
     def pick(e: Entity) -> str:
-        if e.text in by_real:
-            return by_real[e.text]
+        if e.text in st.by_real:
+            return st.by_real[e.text]
         stand = None
-        if style == "realistic":
+        # Health mode keeps dates as tokens: a fake date could be moved by the date shift.
+        if style == "realistic" and not (health and _DATEISH.search(e.type)):
             for salt in range(80):
                 cand = _realistic(e, f"{seed}|{salt}")
-                if cand and cand != e.text and cand not in taken and cand not in original and cand.strip() == cand:
+                if cand and cand != e.text and cand not in st.taken and cand not in st.original and cand.strip() == cand:
                     stand = cand
                     break
         if stand is None:
             n = token_name(e.type)
             while True:
-                counts[n] = counts.get(n, 0) + 1
-                stand = f"{n}_{counts[n]:03d}"
-                if stand not in taken and stand not in original:
+                st.counts[n] = st.counts.get(n, 0) + 1
+                stand = f"{n}_{st.counts[n]:03d}"
+                if stand not in st.taken and stand not in st.original:
                     break
-        taken.add(stand)
-        by_real[e.text] = stand
-        entries.append({"standIn": stand, "real": e.text, "type": e.type})
+        st.taken.add(stand)
+        st.by_real[e.text] = stand
+        st.entries.append({"standIn": stand, "real": e.text, "type": e.type})
         return stand
 
     texts = [_rewrite(p.texts, [(e.start, e.end, pick(e)) for e in ents]) for p, ents in zip(f.pieces, plan)]
-    return texts, entries
+    return texts, st.entries
 
 
 def _rewrite(texts: List[str], edits: List[Tuple[int, int, str]]) -> List[str]:
@@ -444,8 +517,10 @@ def _write(f: _File, texts: List[List[str]], props: Optional[Callable[[str], str
 
 
 def out_name(name: str, kind: str) -> str:
-    p = Path(name)
-    return f"{p.stem}.deidentified{'.txt' if kind == 'pdf' else (p.suffix or '.txt')}"
+    """report.docx -> report.deidentified.docx (a folder path in name is kept)."""
+    from pathlib import PurePosixPath
+    p = PurePosixPath(name)
+    return str(p.with_name(f"{p.stem}.deidentified{'.txt' if kind == 'pdf' else (p.suffix or '.txt')}"))
 
 
 def key_name(name: str) -> str:
@@ -455,8 +530,9 @@ def key_name(name: str) -> str:
 def restored_name(name: str) -> str:
     if re.search(r"\.deidentified(\.[^.]+)$", name):
         return re.sub(r"\.deidentified(\.[^.]+)$", r".reidentified\1", name)
-    p = Path(name)
-    return f"{p.stem}.reidentified{p.suffix}"
+    from pathlib import PurePosixPath
+    p = PurePosixPath(name)
+    return str(p.with_name(f"{p.stem}.reidentified{p.suffix}"))
 
 
 # ---------------------------------------------------------------- the key
@@ -483,7 +559,10 @@ def lock_key(payload: dict, passphrase: str, iterations: int = ITERATIONS) -> st
     AESGCM = _aes()
     salt, iv = os.urandom(16), os.urandom(12)
     data = AESGCM(_derive(passphrase, salt, iterations)).encrypt(iv, json.dumps(payload, ensure_ascii=False).encode("utf-8"), AAD)
-    doc = {"format": KEY_FORMAT, "version": 1,
+    # Version 2 marks a key that needs scrubpii 0.11+ to be read right (a batch, or shifted
+    # dates), so an older reader refuses it instead of leaving dates moved.
+    version = 2 if payload.get("batch") or (payload.get("health") or {}).get("secret") else 1
+    doc = {"format": KEY_FORMAT, "version": version,
            "kdf": {"name": "PBKDF2-HMAC-SHA256", "iterations": iterations, "salt": _b64(salt)},
            "cipher": {"name": "AES-256-GCM", "iv": _b64(iv)},
            "note": "Re-identification key from the De-Identifier (scrubpii). Keep it apart from the de-identified file. "
@@ -499,8 +578,8 @@ def unlock_key(text: str, passphrase: str) -> dict:
         raise ValueError("this isn't a key file (it isn't JSON)")
     if not isinstance(k, dict) or k.get("format") != KEY_FORMAT or not all(x in k for x in ("kdf", "cipher", "data")):
         raise ValueError("this isn't a De-Identifier key file")
-    if k.get("version") != 1:
-        raise ValueError(f"this key file is version {k.get('version')}; this scrubpii reads version 1")
+    if k.get("version") not in (1, 2):
+        raise ValueError(f"this key file is version {k.get('version')}; this scrubpii reads versions 1 and 2")
     AESGCM = _aes()
     from cryptography.exceptions import InvalidTag
     key = _derive(passphrase, base64.b64decode(k["kdf"]["salt"]), int(k["kdf"]["iterations"]))
@@ -521,56 +600,300 @@ def make_passphrase() -> str:
     return "-".join("".join(secrets.choice(alpha) for _ in range(4)) for _ in range(6))
 
 
-# ---------------------------------------------------------------- whole jobs
-def deidentify_bytes(name: str, data: bytes, style: str = "token", min_score: float = 0.5, model: str = MODEL_ID,
-                     fast: bool = False, seed: Optional[str] = None):
-    """De-identify a file held in memory. Returns (new bytes, payload for the key, counts by type)."""
-    if style not in STYLES:
-        raise ValueError(f"style must be one of {STYLES}")
-    f = _read(name, data)
-    plan = _find_all(f, min_score, model, fast)
-    seed = seed if seed is not None else _b64(os.urandom(12))
-    texts, entries = _assign(f, plan, style, seed)
-    removed: Dict[str, str] = {}
+# ---------------------------------------------------------------- health mode and table fixes
+def _is_table(f: _File) -> bool:
+    return f.kind == "text" and Path(f.name).suffix.lower() in (".csv", ".tsv")
 
-    def scrub(xml: str) -> str:
-        new, got = _props(xml)
-        removed.update(got)
-        return new
 
-    out = _write(f, texts, scrub)
-    # Round trip: putting the values back must give exactly the original words.
-    again = _read(out_name(name, f.kind), out)
-    back, _ = _restore_pieces(again, entries)
-    got = ("\n" if again.kind == "office" else "").join("".join(t) for t in back)
-    if got != f.words():
-        raise RuntimeError("the round-trip check failed (putting the values back didn't give the original), "
-                           "so nothing was written. Try the other style.")
-    found: Dict[str, int] = {}
+def _delim(f: _File) -> str:
+    return "\t" if Path(f.name).suffix.lower() == ".tsv" else ","
+
+
+def _with_texts(f: _File, texts: List[List[str]]) -> _File:
+    return _File(f.kind, f.name, [Piece(list(t), p.part, p.nodes) for p, t in zip(f.pieces, texts)], f.bom, f.zip_bytes, f.parts)
+
+
+def _edit_pieces(texts: List[List[str]], edits: List[Tuple[int, int, str]]) -> List[List[str]]:
+    """Whole-text edits of a text file, put into its pieces."""
+    starts, o = [], 0
+    for t in texts:
+        starts.append(o)
+        o += len("".join(t))
+    per: List[list] = [[] for _ in texts]
+    for a, b, to in edits:
+        k = len(starts) - 1
+        while k > 0 and starts[k] > a:
+            k -= 1
+        if b - starts[k] > len("".join(texts[k])):
+            continue
+        per[k].append((a - starts[k], b - starts[k], to))
+    return [_rewrite(t, e) for t, e in zip(texts, per)]
+
+
+def table_cells(text: str, delim: str):
+    rows = csv_cells(text, delim)
+    header = [text[a:b] for a, b, _ in rows[0]] if rows else []
+    return header, rows[1:]
+
+
+def table_of(f: _File, texts: Optional[List[List[str]]] = None) -> dict:
+    """{"cols", "rows"} of a CSV/TSV (for scrubpii.risk)."""
+    text = "".join("".join(t) for t in (texts if texts is not None else [p.texts for p in f.pieces]))
+    header, rows = table_cells(text, _delim(f))
+    return {"cols": header, "rows": [[text[r[j][0]:r[j][1]] if j < len(r) else "" for j in range(len(header))]
+                                     for r in rows if any(c[1] > c[0] for c in r)]}
+
+
+def _prepare(f: _File, health: Optional[dict], fix: Optional[dict], now: int):
+    """The one-way changes, made before anything is found: health mode's ZIP, age and date rules,
+    and the generalizing scrubpii.risk suggests for a table (fix: {column: step})."""
+    counts: Dict[str, int] = {}
+    if not health and not fix:
+        return f, counts
+    from .risk import generalize
+    texts = [list(p.texts) for p in f.pieces]
+    dates = (health or {}).get("dates", "year")
+    if _is_table(f):
+        text = "".join("".join(t) for t in texts)
+        header, rows = table_cells(text, _delim(f))
+        edits = []
+        for r in rows:
+            for j, (a, b, _) in enumerate(r):
+                v, name = text[a:b], (header[j] if j < len(header) else "").strip()
+                if not v.strip():
+                    continue
+                if fix and name in fix:
+                    to = generalize(v, fix[name])
+                    if to != v:
+                        edits.append((a, b, to))
+                        counts["generalized"] = counts.get("generalized", 0) + 1
+                    continue
+                if not health:
+                    continue
+                if ZIP_COL.search(name) and re.fullmatch(r"\s*[0-9]{5}(-[0-9]{4})?\s*", v):
+                    edits.append((a, b, zip3(v.strip())))
+                    counts["zip"] = counts.get("zip", 0) + 1
+                    continue
+                if AGE_COL.search(name) and re.fullmatch(r"\s*[0-9]{2,3}\s*", v):
+                    if int(v) >= 90:
+                        edits.append((a, b, "90+"))
+                        counts["age"] = counts.get("age", 0) + 1
+                    continue
+                bc = (lambda _: True) if BIRTH_COL.search(name) else None
+                for s0, e0, to in one_way_edits(v, dates, now, now, counts, bc):
+                    edits.append((a + s0, a + e0, to))
+        texts = _edit_pieces(texts, edits)
+    elif health:
+        texts = [_rewrite(p.texts, one_way_edits(p.text, dates, now, now, counts)) for p in f.pieces]
+    if not counts:
+        return f, counts
+    if f.kind == "office":
+        return _read(f.name, _write(f, texts)), counts
+    return _with_texts(f, texts), counts
+
+
+def _shift_texts(f: _File, texts: List[List[str]], meta: dict, entries: List[dict], secret: str, pivot: int, direction: int = 1):
+    """Move dates: one offset per person (the row's patient column in a table, the person a
+    document names most otherwise; the file's own offset when there is none)."""
+    cache: Dict[str, int] = {}
+
+    def days(person: str) -> int:
+        if not person or not person.strip():
+            return meta["docOffset"]
+        if person not in cache:
+            cache[person] = offset_for(secret, person)
+        return cache[person]
+
+    shifted = 0
+    if _is_table(f):
+        text = "".join("".join(t) for t in texts)
+        header, rows = table_cells(text, _delim(f))
+        pc = next((j for j, h in enumerate(header) if h.strip() == meta.get("personColumn")), -1) if meta.get("personColumn") is not None else -1
+        edits = []
+        for r in rows:
+            cell = text[r[pc][0]:r[pc][1]] if 0 <= pc < len(r) else ""
+            d = days(restore_text(cell, entries))
+            for a, b, _ in r:
+                for dt in find_dates(text[a:b], pivot):
+                    edits.append((a + dt["start"], a + dt["end"], shift_date(dt, direction * d)))
+                    shifted += 1
+        return _edit_pieces(texts, edits), shifted
+    d = days(meta["docPerson"]) if meta.get("docPerson") else meta["docOffset"]
+    out = []
+    for t in texts:
+        e = [(dt["start"], dt["end"], shift_date(dt, direction * d)) for dt in find_dates("".join(t), pivot)]
+        shifted += len(e)
+        out.append(_rewrite(t, e))
+    return out, shifted
+
+
+def _shift_meta(f: _File, plan: List[List[Entity]]) -> dict:
+    import secrets
+    doc_offset = (secrets.randbelow(731) - 365) or 1
+    if _is_table(f):
+        header, _ = table_cells(f.words(), _delim(f))
+        j = person_column(header)
+        return ({"personColumn": header[j].strip()} if j >= 0 else {}) | {"docOffset": doc_offset}
+    n: Dict[str, int] = {}
     for ents in plan:
         for e in ents:
-            found[e.type] = found.get(e.type, 0) + 1
-    payload = {"format": PAYLOAD_FORMAT, "version": 1, "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "style": style,
-               "source": {"name": Path(name).name, "kind": f.kind, "sha256": hashlib.sha256(data).hexdigest()},
-               "output": {"name": out_name(Path(name).name, f.kind), "sha256": hashlib.sha256(out).hexdigest()},
-               "entries": entries}
-    if removed:
-        payload["properties"] = removed
-    return out, payload, found
+            if re.search(r"PERSON|NAME", e.type, re.I) and re.search(r"\s", e.text.strip()):
+                n[e.text] = n.get(e.text, 0) + 1
+    top = max(n.items(), key=lambda kv: kv[1])[0] if n else None   # first seen wins a tie, as on the page
+    return ({"docPerson": top} if top else {}) | {"docOffset": doc_offset}
+
+
+# ---------------------------------------------------------------- whole jobs
+@dataclass
+class _Scan:
+    name: str
+    data: bytes
+    file: _File
+    found: List[List[Entity]]
+    counts: Dict[str, int]
+
+
+def _scan(name: str, data: bytes, min_score: float, model: str, fast: bool, health: Optional[dict], fix: Optional[dict], now: int) -> _Scan:
+    f, counts = _prepare(_read(name, data), health, fix, now)
+    return _Scan(name, data, f, _detect_all(f, min_score, model, fast, health, now), counts)
+
+
+def _build(scans: List[_Scan], plans, style: str, seed: str, health: Optional[dict], secret: Optional[str], now: int, batch: bool):
+    shift = bool(health) and health.get("dates") == "shift"
+    if shift and secret is None:
+        secret = _b64(os.urandom(32))
+    st = _State("\0".join(sc.file.words() for sc in scans))
+    outs, metas, found = [], [], {}
+    for sc, plan in zip(scans, plans):
+        f = sc.file
+        texts, _ = _assign(f, plan, style, seed, st, health)
+        meta = None
+        if shift:
+            meta = _shift_meta(f, plan)
+            texts, _ = _shift_texts(f, texts, meta, st.entries, secret, now)
+        removed: Dict[str, str] = {}
+
+        def scrub(xml: str) -> str:
+            new, got = _props(xml)
+            removed.update(got)
+            return new
+
+        out = _write(f, texts, scrub)
+        # Round trip: move dates back and put the values back; it must give exactly the words.
+        again = _read(out_name(sc.name, f.kind), out)
+        back = [list(p.texts) for p in again.pieces]
+        if shift:
+            back, _ = _shift_texts(again, back, meta, st.entries, secret, now, -1)
+        restored, _ = _restore_pieces(_with_texts(again, back), st.entries)
+        got = ("\n" if again.kind == "office" else "").join("".join(t) for t in restored)
+        if got != f.words():
+            raise RuntimeError(f"{sc.name}: the round-trip check failed (putting the values back didn't give the original), "
+                               "so nothing was written. Try the other style.")
+        for ents in plan:
+            for e in ents:
+                found[e.type] = found.get(e.type, 0) + 1
+        m = {"source": {"name": sc.name, "kind": f.kind, "sha256": hashlib.sha256(sc.data).hexdigest()},
+             "output": {"name": out_name(sc.name, f.kind), "sha256": hashlib.sha256(out).hexdigest()}}
+        if removed:
+            m["properties"] = removed
+        if meta:
+            m["shift"] = meta
+        if sc.counts:
+            m["oneWay"] = sc.counts
+        outs.append(out)
+        metas.append(m)
+    head = {"format": PAYLOAD_FORMAT, "version": 2 if batch or shift else 1,
+            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "style": style}
+    hp = {"health": {"dates": health["dates"], "pivot": now} | ({"secret": secret} if shift else {})} if health else {}
+    if batch:
+        payload = head | {"batch": True, "files": metas, "entries": st.entries} | hp
+    else:
+        payload = head | metas[0] | {"entries": st.entries} | hp
+    return outs, payload, found
+
+
+def _check(style: str, health: Optional[dict]):
+    if style not in STYLES:
+        raise ValueError(f"style must be one of {STYLES}")
+    if health and health.get("dates") not in DATES:
+        raise ValueError(f"health dates must be one of {DATES}")
+
+
+def deidentify_bytes(name: str, data: bytes, style: str = "token", min_score: float = 0.5, model: str = MODEL_ID,
+                     fast: bool = False, seed: Optional[str] = None, health: Optional[dict] = None,
+                     fix: Optional[dict] = None, keep=(), add=(), secret: Optional[str] = None, now: Optional[int] = None):
+    """De-identify a file held in memory. Returns (new bytes, payload for the key, counts by type).
+
+    health: None, or {"dates": "shift"} (each person's dates move by one random offset; the key
+    moves them back) or {"dates": "year"} (Safe Harbor: the year only). Either way ZIP codes keep
+    3 digits and ages over 89 become 90+ (one-way). fix: {column: step} from scrubpii.risk for a
+    CSV. keep: real values to leave as they are. add: [(value, type)] the detector missed."""
+    _check(style, health)
+    now = now or datetime.now(timezone.utc).year
+    sc = _scan(name, data, min_score, model, fast, health, fix, now)
+    plans = _plan_all([(sc.file, sc.found)], keep, add)
+    outs, payload, found = _build([sc], plans, style, seed if seed is not None else _b64(os.urandom(12)), health, secret, now, False)
+    return outs[0], payload, found
+
+
+def deidentify_batch(files: List[Tuple[str, bytes]], style: str = "token", min_score: float = 0.5, model: str = MODEL_ID,
+                     fast: bool = False, seed: Optional[str] = None, health: Optional[dict] = None,
+                     fix: Optional[Dict[str, dict]] = None, keep=(), add=(), secret: Optional[str] = None, now: Optional[int] = None):
+    """Many files, one key: the same value gets the same stand-in in every file.
+    Returns ([(name, new bytes)], payload, counts by type, [(name, why it was skipped)])."""
+    _check(style, health)
+    now = now or datetime.now(timezone.utc).year
+    scans, failed = [], []
+    for n, d in files:
+        try:
+            scans.append(_scan(n, d, min_score, model, fast, health, (fix or {}).get(n), now))
+        except (UnsupportedFile, ValueError) as e:
+            failed.append((n, str(e)))
+    if not scans:
+        return [], None, {}, failed
+    plans = _plan_all([(sc.file, sc.found) for sc in scans], keep, add)
+    outs, payload, found = _build(scans, plans, style, seed if seed is not None else _b64(os.urandom(12)), health, secret, now, True)
+    return [(m["output"]["name"], o) for m, o in zip(payload["files"], outs)], payload, found, failed
+
+
+def _notes(payload: dict, names: List[str]) -> List[str]:
+    notes = []
+    metas = payload.get("files") or [payload]
+    if any(m["source"]["kind"] == "pdf" for m in metas):
+        notes.append("PDF: the de-identified copy is the PDF's text, as a .txt file")
+    if any(Path(n).suffix.lower() in (".xlsx", ".xlsm") for n in names):
+        notes.append("Excel: text cells are de-identified; numbers stored as numbers are left as they are")
+    if any("properties" in m for m in metas):
+        notes.append("removed the author names from the file's properties (the key puts them back)")
+    one: Dict[str, int] = {}
+    for m in metas:
+        for k, v in (m.get("oneWay") or {}).items():
+            one[k] = one.get(k, 0) + v
+    labels = {"year": "dates cut to the year", "monthYear": "month-year dates cut to the year", "zip": "ZIP codes cut to 3 digits",
+              "age": "ages over 89 made 90+", "birth90": "birth dates of people 90+ grouped", "generalized": "values generalized"}
+    if one:
+        notes.append("one-way (the key can't undo): " + ", ".join(f"{v} {labels.get(k, k)}" for k, v in one.items()))
+    if (payload.get("health") or {}).get("secret"):
+        notes.append("dates shifted per person (the key moves them back); shifted dates are not Safe Harbor, use --dates year for that")
+    return notes
 
 
 def deidentify_file(path: PathLike, output: Optional[PathLike] = None, key: Optional[PathLike] = None,
                     passphrase: Optional[str] = None, style: str = "token", min_score: float = 0.5,
-                    model: str = MODEL_ID, fast: bool = False) -> DeidReport:
+                    model: str = MODEL_ID, fast: bool = False, health: Optional[dict] = None,
+                    fix: Optional[dict] = None, keep=(), add=()) -> DeidReport:
     """Write NAME.deidentified.EXT and NAME.key.json (encrypted with passphrase) next to the file.
+    A folder gives FOLDER.deidentified/ (same layout) and one FOLDER.key.json for every file.
 
     passphrase=None writes no key (the copy can then never be re-identified)."""
     src = Path(path)
+    if src.is_dir():
+        return _deidentify_folder(src, output, key, passphrase, style, min_score, model, fast, health, fix, keep, add)
     dst = Path(output) if output else src.with_name(out_name(src.name, "pdf" if src.suffix.lower() == ".pdf" else "text"))
     if dst.resolve() == src.resolve():
         raise ValueError("output must be a different file from the original")
-    out, payload, found = deidentify_bytes(src.name, src.read_bytes(), style, min_score, model, fast)
+    out, payload, found = deidentify_bytes(src.name, src.read_bytes(), style, min_score, model, fast,
+                                           health=health, fix=fix, keep=keep, add=add)
     key_path = Path(key) if key else (dst.with_name(key_name(src.name)) if passphrase else None)
     locked = lock_key(payload, passphrase) if passphrase else None    # before writing anything
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -579,13 +902,61 @@ def deidentify_file(path: PathLike, output: Optional[PathLike] = None, key: Opti
         key_path.parent.mkdir(parents=True, exist_ok=True)
         key_path.write_text(locked, encoding="utf-8")
     rep = DeidReport(str(src), str(dst), str(key_path) if locked else None, style, found, len(payload["entries"]))
-    if payload["source"]["kind"] == "pdf":
-        rep.notes.append("PDF: the de-identified copy is the PDF's text, as a .txt file")
-    if src.suffix.lower() in (".xlsx", ".xlsm"):
-        rep.notes.append("Excel: text cells are de-identified; numbers stored as numbers are left as they are")
-    if "properties" in payload:
-        rep.notes.append("removed the author names from the file's properties (the key puts them back)")
+    rep.notes.extend(_notes(payload, [src.name]))
+    rep.tables.append((str(dst), _risk_line(dst, out)))
     return rep
+
+
+_SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
+
+
+def _deidentify_folder(src: Path, output, key, passphrase, style, min_score, model, fast, health, fix, keep, add) -> DeidReport:
+    dst = Path(output) if output else src.with_name(f"{src.name}.deidentified")
+    if dst.resolve() == src.resolve() or src.resolve() in dst.resolve().parents:
+        raise ValueError("the output folder must be outside the folder being de-identified")
+    files = []
+    for p in sorted(src.rglob("*")):
+        rel = p.relative_to(src)
+        if p.is_file() and not any(part.startswith(".") or part in _SKIP_DIRS for part in rel.parts) and not p.name.endswith(".key.json"):
+            files.append((rel.as_posix(), p.read_bytes()))
+    outs, payload, found, failed = deidentify_batch(files, style, min_score, model, fast, health=health, fix=fix, keep=keep, add=add)
+    if payload is None:
+        raise ValueError(f"no file in {src} could be de-identified" + (f" ({failed[0][0]}: {failed[0][1]})" if failed else ""))
+    key_path = Path(key) if key else (dst.with_name(f"{src.name}.key.json") if passphrase else None)
+    locked = lock_key(payload, passphrase) if passphrase else None
+    for rel, data in outs:
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        (dst / rel).write_bytes(data)
+    if locked:
+        key_path.parent.mkdir(parents=True, exist_ok=True)
+        key_path.write_text(locked, encoding="utf-8")
+    rep = DeidReport(str(src), str(dst), str(key_path) if locked else None, style, found, len(payload["entries"]))
+    rep.files = len(outs)
+    rep.notes.extend(_notes(payload, [n for n, _ in files]))
+    rep.notes.extend(f"skipped {n}: {why}" for n, why in failed)
+    rep.tables.extend((str(dst / rel), _risk_line(dst / rel, data)) for rel, data in outs)
+    return rep
+
+
+def _risk_line(path: Path, data: bytes) -> Optional[str]:
+    """For a CSV/TSV copy: a line when columns left in it (age, ZIP, sex...) single people out."""
+    if Path(path).suffix.lower() not in (".csv", ".tsv"):
+        return None
+    from . import risk as R
+    f = _read(Path(path).name, data)
+    t = table_of(f)
+    qi = [c for j, c in enumerate(t["cols"]) if R.quasi_kind(c, [r[j] for r in t["rows"]]) in
+          ("birth_date", "zip", "age", "gender", "race", "location", "marital")
+          and not any(re.fullmatch(r"[A-Z][A-Z_]*_[0-9]{3}", r[j]) for r in t["rows"])]
+    if not qi or len(t["rows"]) < 2:
+        return None
+    a = R.assess(t, qi, k=5)
+    if not a["atRisk"]:
+        return None
+    s = R.suggest(t, qi, k=5)
+    fixes = ",".join(f"{p['column']}={p['step']}" for p in s["plan"])
+    return (f"{a['atRisk']} of {a['rows']} rows share their {', '.join(qi)} with fewer than 4 other rows "
+            f"({a['unique']} unique)" + (f"; to fix: --generalize {fixes}" if fixes else ""))
 
 
 @dataclass
@@ -596,22 +967,59 @@ class ReidReport:
     missing: int
     matches: bool          # the file is exactly the one this key was made for
     original: Optional[bool]   # text files: the result is byte for byte the original
+    unshifted: int = 0
+    files: int = 1
+
+
+def _meta_for(payload: dict, name: str, sha: str) -> Optional[dict]:
+    if "files" not in payload:
+        return payload
+    fs = payload["files"]
+    return (next((m for m in fs if m.get("output", {}).get("sha256") == sha), None)
+            or next((m for m in fs if m.get("output", {}).get("name") == name), None)
+            or next((m for m in fs if Path(m.get("output", {}).get("name", "")).name == Path(name).name), None))
 
 
 def reidentify_bytes(name: str, data: bytes, payload: dict):
+    """Returns (bytes, values put back, stand-ins missing, matches, original). Shifted dates move back."""
     f = _read(name, data)
-    texts, counter = _restore_pieces(f, payload.get("entries", []))
-    props = (lambda xml: _props(xml, payload["properties"], put=True)[0]) if payload.get("properties") else None
-    out = _write(f, texts, props)
-    matches = hashlib.sha256(data).hexdigest() == payload.get("output", {}).get("sha256")
-    original = (hashlib.sha256(out).hexdigest() == payload["source"]["sha256"]) if matches and f.kind == "text" and payload.get("source", {}).get("kind") == "text" else None
-    missing = sum(1 for e in payload.get("entries", []) if e["standIn"] not in counter)
+    sha = hashlib.sha256(data).hexdigest()
+    meta = _meta_for(payload, name, sha)
+    texts = [list(p.texts) for p in f.pieces]
+    secret = (payload.get("health") or {}).get("secret")
+    if secret and meta and meta.get("shift"):
+        texts, _ = _shift_texts(f, texts, meta["shift"], payload.get("entries", []), secret, payload["health"]["pivot"], -1)
+    back, counter = _restore_pieces(_with_texts(f, texts), payload.get("entries", []))
+    props = (lambda xml: _props(xml, meta["properties"], put=True)[0]) if meta and meta.get("properties") else None
+    out = _write(f, back, props)
+    matches = bool(meta) and sha == meta.get("output", {}).get("sha256")
+    original = (hashlib.sha256(out).hexdigest() == meta["source"]["sha256"]) if matches and f.kind == "text" and meta.get("source", {}).get("kind") == "text" else None
+    missing = 0 if "files" in payload else sum(1 for e in payload.get("entries", []) if e["standIn"] not in counter)
     return out, sum(counter.values()), missing, matches, original
 
 
 def reidentify_file(path: PathLike, key: PathLike, passphrase: str, output: Optional[PathLike] = None) -> ReidReport:
+    """A file, a folder of de-identified files, or the .zip the web page gives for a folder."""
     src = Path(path)
     payload = unlock_key(Path(key).read_text(encoding="utf-8"), passphrase)
+    if src.is_dir() or src.suffix.lower() == ".zip":
+        if src.is_dir():
+            items = [(p.relative_to(src).as_posix(), p.read_bytes()) for p in sorted(src.rglob("*")) if p.is_file()]
+            base = re.sub(r"\.deidentified$", "", src.name)
+        else:
+            z = zipfile.ZipFile(src)
+            items = [(n, z.read(n)) for n in z.namelist() if not n.endswith("/")]
+            base = re.sub(r"\.deidentified$", "", src.stem)
+        dst = Path(output) if output else src.with_name(f"{base}.reidentified")
+        total = matches = 0
+        for rel, data in items:
+            out, restored, _, ok, _ = reidentify_bytes(rel, data, payload)
+            target = dst / restored_name(rel)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(out)
+            total += restored
+            matches += ok
+        return ReidReport(str(src), str(dst), total, 0, matches == len(items), None, files=len(items))
     out, restored, missing, matches, original = reidentify_bytes(src.name, src.read_bytes(), payload)
     dst = Path(output) if output else src.with_name(restored_name(src.name))
     if dst.resolve() == src.resolve():
@@ -638,21 +1046,38 @@ def _passphrase(a, confirm: bool) -> str:
     return p
 
 
+def _pair(v: str, sep: str, what: str) -> Tuple[str, str]:
+    if sep not in v:
+        raise SystemExit(f"{what} must look like A{sep}B, got {v!r}")
+    a, b = v.rsplit(sep, 1)
+    return a, b
+
+
 def main_deidentify(argv=None) -> int:
     import argparse
     import sys
-    ap = argparse.ArgumentParser(prog="scrubpii deidentify", description="Write a de-identified copy of a file plus an "
-                                 "encrypted key that can re-identify it (scrubpii reidentify).")
-    ap.add_argument("file", help="Word, Excel, PowerPoint, PDF, CSV, JSON or text file (never changed)")
-    ap.add_argument("-o", "--output", help="the copy (default: NAME.deidentified.EXT next to the file)")
+    ap = argparse.ArgumentParser(prog="scrubpii deidentify", description="Write a de-identified copy of a file (or of every "
+                                 "file in a folder) plus an encrypted key that can re-identify it (scrubpii reidentify).")
+    ap.add_argument("file", help="Word, Excel, PowerPoint, PDF, CSV, JSON or text file, or a folder of them (never changed)")
+    ap.add_argument("-o", "--output", help="the copy (default: NAME.deidentified.EXT, or FOLDER.deidentified/, next to it)")
     ap.add_argument("--key", help="the key file (default: NAME.key.json next to the copy)")
     ap.add_argument("--style", choices=STYLES, default="token", help="token: PERSON_001; realistic: fake values in the same format")
+    ap.add_argument("--health", action="store_true", help="health data: HIPAA Safe Harbor's date, ZIP code and age rules")
+    ap.add_argument("--dates", choices=DATES, default="shift", help="with --health: shift (per person, the key moves them back) "
+                    "or year (Safe Harbor, one-way). Default: shift")
+    ap.add_argument("--keep", action="append", default=[], metavar="VALUE", help="leave this value as it is (repeatable)")
+    ap.add_argument("--add", action="append", default=[], metavar="VALUE[=TYPE]", help="also replace this value everywhere (repeatable)")
+    ap.add_argument("--generalize", action="append", default=[], metavar="COLUMN=STEP",
+                    help="CSV: coarsen a column one-way (zip3, zip2, month, year, decade, band5, band10, band20, drop)")
     ap.add_argument("--passphrase-env", metavar="VAR", help="read the key's passphrase from this environment variable")
     ap.add_argument("--new-passphrase", action="store_true", help="make a strong passphrase and print it (once) to standard error")
     ap.add_argument("--no-key", action="store_true", help="write no key: the copy can never be re-identified")
     ap.add_argument("--min-score", type=float, default=0.5)
     ap.add_argument("--fast", action="store_true", help="rules only, no model (names and addresses only in common forms)")
     a = ap.parse_args(argv)
+    add = [(_pair(v, "=", "--add") if "=" in v else (v, "OTHER")) for v in a.add]
+    fix = dict(_pair(v, "=", "--generalize") for v in a.generalize) or None
+    health = {"dates": a.dates} if a.health else None
     pw = None
     if not a.no_key:
         if a.new_passphrase:
@@ -661,16 +1086,22 @@ def main_deidentify(argv=None) -> int:
         else:
             pw = _passphrase(a, confirm=True)
     try:
-        rep = deidentify_file(a.file, a.output, a.key, pw, a.style, a.min_score, fast=a.fast)
+        if Path(a.file).is_dir() and fix:
+            raise ValueError("--generalize is for one CSV file at a time")
+        rep = deidentify_file(a.file, a.output, a.key, pw, a.style, a.min_score, fast=a.fast, health=health, fix=fix, keep=a.keep, add=add)
     except (UnsupportedFile, ValueError, RuntimeError, OSError) as e:
         print(f"{a.file}: not de-identified: {e}", file=sys.stderr)
         return 1
     found = ", ".join(f"{v} {k}" for k, v in sorted(rep.found.items(), key=lambda kv: -kv[1])) or "nothing found"
-    print(f"{a.file} -> {rep.output}: {found} ({rep.values} different values)", file=sys.stderr)
+    what = f"{rep.files} files" if rep.files != 1 or Path(a.file).is_dir() else ""
+    print(f"{a.file} -> {rep.output}{f' ({what})' if what else ''}: {found} ({rep.values} different values)", file=sys.stderr)
     if rep.key_path:
         print(f"key -> {rep.key_path} (keep it apart from the copy)", file=sys.stderr)
     for n in rep.notes:
         print(f"  note: {n}", file=sys.stderr)
+    for path, line in rep.tables:
+        if line:
+            print(f"  re-identification risk in {path}: {line}", file=sys.stderr)
     return 0
 
 
@@ -678,7 +1109,7 @@ def main_reidentify(argv=None) -> int:
     import argparse
     import sys
     ap = argparse.ArgumentParser(prog="scrubpii reidentify", description="Put the real values back into a de-identified file.")
-    ap.add_argument("file", help="the de-identified file")
+    ap.add_argument("file", help="the de-identified file, a folder of them, or the page's .zip of a folder")
     ap.add_argument("--key", required=True, help="the key file from scrubpii deidentify or the De-Identifier page")
     ap.add_argument("-o", "--output", help="default: NAME.reidentified.EXT")
     ap.add_argument("--passphrase-env", metavar="VAR", help="read the key's passphrase from this environment variable")
@@ -689,7 +1120,7 @@ def main_reidentify(argv=None) -> int:
     except (UnsupportedFile, ValueError, RuntimeError, OSError) as e:
         print(f"{a.file}: not re-identified: {e}", file=sys.stderr)
         return 1
-    print(f"{a.file} -> {rep.output}: {rep.restored} values put back", file=sys.stderr)
+    print(f"{a.file} -> {rep.output}: {rep.restored} values put back" + (f" in {rep.files} files" if rep.files != 1 else ""), file=sys.stderr)
     if rep.matches and rep.original:
         print("  the result is byte for byte the original file", file=sys.stderr)
     elif not rep.matches:
