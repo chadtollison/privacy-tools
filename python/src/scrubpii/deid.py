@@ -651,7 +651,7 @@ def main_deidentify(argv=None) -> int:
     ap.add_argument("--new-passphrase", action="store_true", help="make a strong passphrase and print it (once) to standard error")
     ap.add_argument("--no-key", action="store_true", help="write no key: the copy can never be re-identified")
     ap.add_argument("--min-score", type=float, default=0.5)
-    ap.add_argument("--fast", action="store_true", help="rules only, no model (names and addresses aren't found)")
+    ap.add_argument("--fast", action="store_true", help="rules only, no model (names and addresses only in common forms)")
     a = ap.parse_args(argv)
     pw = None
     if not a.no_key:

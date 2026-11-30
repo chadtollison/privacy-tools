@@ -221,8 +221,8 @@ def scan(targets: Iterable[str], fast: bool = False, min_score: float = 0.5, mod
          max_bytes: int = 5_000_000, max_samples: int = 5, progress=None) -> dict:
     """Scan files for personal data and return a report dict (no raw values in it).
 
-    fast=True runs only the rules (much quicker on big trees; no names or
-    addresses). include/exclude are glob patterns like "*.csv" or "logs/*".
+    fast=True runs only the rules (much quicker on big trees; names and
+    addresses only in common forms). include/exclude are glob patterns like "*.csv" or "logs/*".
     """
     targets = list(targets)
     exclude = list(exclude or [])
@@ -361,7 +361,7 @@ def main(argv: List[str]) -> int:
     import sys
     ap = argparse.ArgumentParser(prog="scrubpii scan", description="Find personal data in folders, files, S3 and GCS.")
     ap.add_argument("targets", nargs="+", help="folders, files, s3://bucket/prefix or gs://bucket/prefix")
-    ap.add_argument("--fast", action="store_true", help="rules only: much faster, but no names or addresses")
+    ap.add_argument("--fast", action="store_true", help="rules only: much faster; names and addresses only in common forms")
     ap.add_argument("--include", action="append", help='only these files, e.g. "*.csv" (can repeat)')
     ap.add_argument("--exclude", action="append", default=[], help='skip these, e.g. "tests/*" (can repeat)')
     ap.add_argument("--min-score", type=float, default=0.5)

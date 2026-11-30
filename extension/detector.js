@@ -965,10 +965,15 @@ function setRules(lines) {
 // the text and the rules check it; otherwise only the rules run, which is
 // instant and still finds every type in ENTITY_TYPES: names (known first names,
 // "Name:", "Dear", "Mr"), street addresses, personal dates, SSNs, IDs and the rest.
-async function detect(text, { fast = false, threshold = 0.5, onProgress } = {}) {
+//
+// recall: true is for de-identification, where a miss costs more than an extra
+// redaction: the model's less sure finds count (from 25% instead of 50%), and a
+// find it is at least 50% sure of is kept even when its format check fails.
+async function detect(text, { fast = false, threshold, recall = false, onProgress } = {}) {
   if (!text.trim()) return [];
+  const min = threshold ?? (recall ? 0.25 : 0.5);
   const spans = (!fast && model) ? await classify(text, onProgress) : mergeSpans(text, []);
-  return spans.filter((s) => (s.sure || s.score >= threshold) && !(s.check && !s.check.ok));
+  return spans.filter((s) => (s.sure || s.score >= min) && !(s.check && !s.check.ok && !(recall && s.score >= 0.5)));
 }
 
 // Replace each span. how: 'label' -> [EMAIL], 'mask' -> ████, 'fake' -> a

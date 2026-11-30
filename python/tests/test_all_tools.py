@@ -84,3 +84,14 @@ def test_name_lists_match_the_browser():
     js = (Path(__file__).resolve().parents[2] / "names.js").read_text(encoding="utf-8")
     for name, got in (("FIRST_NAMES", _people.FIRST_NAMES), ("LAST_NAMES", _people.LAST_NAMES), ("COMMON_WORDS", _people.COMMON_WORDS)):
         assert set(re.search(name + r" = new Set\('(.*?)'", js).group(1).split()) == got, f"{name}: run python scripts/make_names.py"
+
+
+def test_recall_mode_keeps_what_the_default_drops():
+    ents = [scrubpii.Entity("PERSON", "Jo", 5, 7, 0.3, None, "model"), scrubpii.Entity("CREDIT_CARD", "4111 1111 1111 1112", 11, 30, 0.6, None, "model")]
+    text = "Call Jo or 4111 1111 1111 1112 now"
+    fix = lambda es: [scrubpii.Entity(e.type, text[e.start:e.end], e.start, e.end, e.score, None, "model") for e in es]   # noqa: E731
+    default = {e.type for e in scrubpii._finish(text, fix(ents), 0.5)}
+    recall = {e.type for e in scrubpii._finish(text, fix(ents), 0.25, sure=0.5)}
+    assert "PERSON" not in default and "CREDIT_CARD" not in default
+    assert {"PERSON", "CREDIT_CARD"} <= recall
+    assert scrubpii.find("SSN 123-45-6789", fast=True, recall=True)[0].type == "SSN"

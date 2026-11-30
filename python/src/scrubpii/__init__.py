@@ -706,7 +706,8 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
                                     and (len(e.text) <= 3 or re.fullmatch(r"(?i)Q[1-4]|[A-Z]?\d{1,3}[A-Z]?", e.text)))]
 
 
-def find(text: str, min_score: float = 0.5, model: str = MODEL_ID, fast: bool = False) -> List[Entity]:
+def find(text: str, min_score: Optional[float] = None, model: str = MODEL_ID, fast: bool = False,
+         recall: bool = False) -> List[Entity]:
     """Return the personal data found in `text`, in order.
 
     Items the rules found or confirmed are always returned. Others need a model
@@ -720,13 +721,20 @@ def find(text: str, min_score: float = 0.5, model: str = MODEL_ID, fast: bool = 
     "Dear", "Mr", "patient"), street addresses, personal dates, SSNs in any
     form, labeled IDs, emails, phones, cards, IBANs, IPs, keys and your own
     rules. The model finds more names and addresses, in more kinds of text.
+
+    recall=True is for de-identification, where a miss costs more than an extra
+    redaction: min_score defaults to 0.25 instead of 0.5, and a model find at
+    least 50% sure is kept even when it fails its format check.
     """
     if not text.strip():
         return []
-    return _finish(text, [] if fast else _model_entities(text, model), min_score)
+    if min_score is None:
+        min_score = 0.25 if recall else 0.5
+    return _finish(text, [] if fast else _model_entities(text, model), min_score, sure=0.5 if recall else SURE)
 
 
-def _finish(text: str, ents: List[Entity], min_score: float, dropped: Optional[List[Entity]] = None) -> List[Entity]:
+def _finish(text: str, ents: List[Entity], min_score: float, dropped: Optional[List[Entity]] = None,
+            sure: float = SURE) -> List[Entity]:
     _grow(ents, text)
     ents = _rules(ents + _custom_entities(text), text)
     # A failed check (Luhn, SSN format ...) drops an item unless the model is
@@ -743,13 +751,13 @@ def _finish(text: str, ents: List[Entity], min_score: float, dropped: Optional[L
             e.reason = f"model found it, rule confirmed: {e.rule}"
         elif e.score < min_score:
             e.reason = f"model only {pct} sure, below min_score {min_score:g}"
-        elif not _valid(e) and e.score < SURE:
+        elif not _valid(e) and e.score < sure:
             e.reason = f"model {pct} sure but it fails the {check}"
         elif not _valid(e):
             e.reason = f"model {pct} sure, kept although it fails the {check} (hiding beats leaking)"
         else:
             e.reason = f"model {pct} sure" + (f", passes the {check}" if check else "")
-        keep = e.rule or (e.score >= min_score and (e.score >= SURE or _valid(e)))
+        keep = e.rule or (e.score >= min_score and (e.score >= sure or _valid(e)))
         if keep and _allowed and _is_allowed(e):
             keep, e.reason = False, "on your allow list"
         (kept if keep else dropped if dropped is not None else []).append(e)

@@ -113,7 +113,7 @@ function blocker() {
   if (brain === 'local' && !brains.localReady()) return 'Download the in-browser model first.';
   if (brain === 'claude' && !cloudAllowed(brain, detector)) {
     return detector === 'loading' ? 'Waiting for the privacy detector to load before anything can go to Anthropic.'
-      : 'The privacy detector didn\'t load, so names and addresses might not be hidden. Sending to Anthropic is off until it loads. The replay and the in-browser AI still work, because nothing leaves this tab.';
+      : 'The privacy detector didn\'t load, so some names and addresses might not be hidden. Sending to Anthropic is off until it loads. The replay and the in-browser AI still work, because nothing leaves this tab.';
   }
   if (brain === 'claude' && !/^sk-ant-/.test(apiKey)) return 'Paste an Anthropic API key (it starts with sk-ant-).';
   return '';
@@ -202,7 +202,7 @@ function renderRequest(t) {
   leak.hidden = false;
   // This only proves the values the detector found are gone. It can't see what it missed.
   const scope = t.rulesOnly
-    ? ' Only the built-in rules ran (the AI detector isn\'t loaded), so names and addresses may not have been found or checked.'
+    ? ' Only the built-in rules ran (the AI detector isn\'t loaded), so some names and addresses may not have been found.'
     : ' It can\'t vouch for anything the detector missed, so read the request too.';
   leak.className = `leak ${bad.length ? 'fail' : t.rulesOnly ? 'warn' : 'pass'}`;
   leak.innerHTML = bad.length
