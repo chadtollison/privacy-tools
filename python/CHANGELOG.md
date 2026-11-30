@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+- Excel number cells are read sheet by sheet in order, so stand-in numbering is the same on every run
+  (0.12.0 could visit sheets in a different order). The De-Identifier web page now finds the same Excel
+  number cells as scrubpii, checked by a shared fixture (tests/fixtures/deid/numbers.xlsx).
+
 ## 0.12.0
 - Long documents are much faster: 0.11.0 read the tokenizer's offsets and word ids once per token, which
   rebuilt the whole list each time, so time grew with the square of the length. A 200,000-character

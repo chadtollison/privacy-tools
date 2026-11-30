@@ -1,0 +1,47 @@
+[
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "3125550147",
+  "type": "PHONE"
+ },
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "078-05-1120",
+  "type": "SSN"
+ },
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "1985-03-14",
+  "type": "DATE_OF_BIRTH"
+ },
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "12345678",
+  "type": "ACCOUNT"
+ },
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "(212) 555-0199",
+  "type": "PHONE"
+ },
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "219099999",
+  "type": "SSN"
+ },
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "1990-07-02",
+  "type": "DATE_OF_BIRTH"
+ },
+ {
+  "part": "xl/worksheets/sheet1.xml",
+  "display": "87654321",
+  "type": "ACCOUNT"
+ },
+ {
+  "part": "xl/worksheets/sheet2.xml",
+  "display": "3125550123",
+  "type": "PHONE"
+ }
+]

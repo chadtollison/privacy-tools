@@ -186,3 +186,25 @@ test('CSV: a column of names is hidden whole, from its header or from most of it
   const back = await reidentify(r.outName, r.bytes, r.payload);
   assert.equal(dec(back.bytes), csv);
 });
+
+test('Excel numbers: phones, SSNs, IDs and birth dates stored as numbers, the same cells as scrubpii', async () => {
+  const { numberCells } = await import('../de-identify/xlsx-numbers.js?v=d3');
+  const bytes = readFileSync(new URL('./fixtures/deid/numbers.xlsx', import.meta.url));
+  const parts = new Map();
+  for (const e of await readZip(new Blob([bytes]))) if (/\.xml$/.test(e.name)) parts.set(e.name, dec(await e.bytes()));
+  const want = JSON.parse(readFileSync(new URL('./fixtures/deid/numbers.expected.json', import.meta.url), 'utf8'));
+  const got = numberCells(parts, detectRules).map((c) => ({ part: c.part, display: c.display, type: c.type }));
+  assert.deepEqual(got, want, 'the browser and scrubpii agree cell for cell');
+
+  const r = await deidentify('numbers.xlsx', bytes, { detect });
+  const sheet = dec(await (await readZip(new Blob([r.bytes]))).find((e) => e.name === 'xl/worksheets/sheet1.xml').bytes());
+  assert.doesNotMatch(sheet, /3125550147|78051120|219099999|12345678|>31120</);
+  assert.match(sheet, /<v>2024010112<\/v>/, 'an order number is not a phone number');
+  assert.match(sheet, /<f>E2\*2<\/f>/, 'formulas are left alone');
+  assert.ok(r.entries.some((e) => e.real === '078-05-1120' && e.type === 'SSN'));
+  assert.ok(r.entries.some((e) => e.real === '219099999' && e.type === 'SSN'), 'a bare 9-digit SSN under an SSN header');
+  const back = await reidentify('numbers.deidentified.xlsx', r.bytes, r.payload);
+  const sheet2 = dec(await (await readZip(new Blob([back.bytes]))).find((e) => e.name === 'xl/worksheets/sheet1.xml').bytes());
+  assert.match(sheet2, />078-05-1120</);
+  assert.match(sheet2, />\(212\) 555-0199</);
+});

@@ -318,3 +318,11 @@ def test_scanned_pdf_is_read_with_ocr(tmp_path):
     rep = deid.deidentify_file(src, passphrase="correct horse battery")
     text = Path(rep.output).read_text()
     assert "maria.lopez@" not in text and "312-555-0147" not in text and "EMAIL_001" in text
+
+
+def test_excel_number_cells_match_the_browser_fixture():
+    from scrubpii._xlsx import number_cells, sheet_parts
+    fx = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "deid"
+    got = [{"part": c.part, "display": c.display, "type": c.entity.type}
+           for c in number_cells(sheet_parts(zipfile.ZipFile(fx / "numbers.xlsx")))]
+    assert got == json.loads((fx / "numbers.expected.json").read_text())
