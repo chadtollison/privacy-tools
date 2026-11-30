@@ -175,6 +175,7 @@ logging.info("charge %s", "4111 1111 1111 1111")   # INFO:root:charge [CREDIT_CA
       <h2 id="files">Whole files: Word, Excel, PowerPoint and PDF</h2>
       <p class="uc-inline"><b>When to use it:</b> a paralegal has to send 40 signed contracts to an outside reviewer with the people's names, emails and phone numbers taken out. One command writes a redacted copy of each, with the same layout and formatting, plus a report of what was found. The originals aren't touched.</p>
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>pip install "scrubpii[files]"          # PDF support; Word, Excel and PowerPoint need nothing extra
+pip install "scrubpii[files,ocr]"      # also read scanned PDF pages (OCR on your machine)
 scrubpii redact contract.docx          # writes contract.redacted.docx next to it
 scrubpii redact contracts/*.docx deck.pptx -o safe/ --report found.json</code></pre></div>
       <div class="code"><button type="button" class="copy-code">Copy</button><pre><code>from scrubpii.files import redact_file
@@ -182,7 +183,7 @@ scrubpii redact contracts/*.docx deck.pptx -o safe/ --report found.json</code></
 rep = redact_file("contract.docx", "contract-safe.docx", mode="label")
 rep.found        # {"PERSON": 4, "EMAIL": 2, "PHONE": 1}
 rep.notes        # anything you should know, e.g. pages it couldn't read</code></pre></div>
-      <p><strong>Word, Excel and PowerPoint</strong> copies keep their layout; only the words change. Headers, footers, footnotes, comments, text boxes, speaker notes, charts and tracked deletions are redacted too, and author names are removed from the file's properties. In Excel, text cells are redacted and numbers stored as numbers are left alone. <strong>PDF</strong> copies are blacked out the strict way: each page is redrawn as an image with black boxes, so nothing can be copied out from under a box. A scanned page with no text layer is reported as not checked, not passed as clean; use the <a href="../image-redact/">Image Redactor</a>, which reads scans with OCR. If you need the real values back later, use <a href="#deid">de-identify</a> instead. The report never holds the values themselves.</p>
+      <p><strong>Word, Excel and PowerPoint</strong> copies keep their layout; only the words change. Headers, footers, footnotes, comments, text boxes, speaker notes, charts and tracked deletions are redacted too, and author names are removed from the file's properties. In Excel, phone numbers, SSNs, IDs and birth dates stored as numbers are caught too: each number is read the way Excel shows it, with its column header, and a cell holding personal data becomes text holding the stand-in. <strong>PDF</strong> copies are blacked out the strict way: each page is redrawn as an image with black boxes, so nothing can be copied out from under a box. A scanned page with no text layer is read with OCR when <code>scrubpii[ocr]</code> is installed (RapidOCR, on your machine), and each word holding personal data is blacked out; check those pages by eye. Without OCR such a page is reported as not checked, not passed as clean. If you need the real values back later, use <a href="#deid">de-identify</a> instead. The report never holds the values themselves.</p>
 
       <h2 id="deid">De-identify, then re-identify</h2>
       <p>A copy of a Word, Excel, PowerPoint, PDF (as text), CSV or text file where each value has one consistent stand-in (<code>PERSON_001</code>, or realistic fakes in the same format), plus a key locked with a passphrase (PBKDF2 + AES-256-GCM) that puts the real values back. The key format is the same as the <a href="../de-identify/">De-Identifier</a> page's, so keys open in either. Since 0.11.0: a whole folder with one key, SSNs in every format, and <code>--health</code> for HIPAA Safe Harbor's date, ZIP and age rules.</p>
@@ -204,8 +205,7 @@ curl -X POST localhost:8000/redact -H 'content-type: application/json' \
 cat notes.txt | scrubpii --mode mask &gt; notes-safe.txt
 scrubpii --file customers.csv --columns name,email -o customers-safe.csv   # .csv .json .jsonl .txt
 scrubpii --find "My SSN is 123-45-6789"
-scrubpii redact contract.docx people.xlsx scan.pdf -o safe/    # whole files; pip install "scrubpii[files,ocr]" for scans</code></pre></div>
-      <p>Whole files keep their formatting. In Excel, phone numbers, SSNs, IDs and birth dates stored as numbers are caught too, read the way Excel shows them with their column header. Scanned PDF pages are read with OCR on your machine, and each word holding personal data is blacked out.</p>
+scrubpii redact contract.docx people.xlsx scan.pdf -o safe/    # whole files (see above)</code></pre></div>
 
       <h2 id="types">What it finds</h2>
       <div class="wrap-x"><table class="plain">
