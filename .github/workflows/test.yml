@@ -27,6 +27,7 @@ jobs:
       - name: Generated pages match their sources, Data Map SQL in DuckDB, quality gate self-tests
         run: |
           python scripts/build_how.py --check
+          python scripts/build_app.py --check
           pip install -q pytest duckdb
           python -m pytest -q tests/test_data_map_sql.py
           cd training && python -m pytest -q test_gate.py
@@ -43,3 +44,16 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Use every tool in a real browser
         run: node tests/smoke.cjs
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install Chromium
+        run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Installed app works offline as the home page says
+        run: node tests/offline.cjs
