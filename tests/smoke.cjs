@@ -3,6 +3,8 @@
 //   npm i --no-save playwright && npx playwright install chromium && node tests/smoke.cjs
 // TRANSFORMERS_DIR=path/to/node_modules serves transformers.js from disk instead
 // of the CDN (for machines without CDN access).
+// Service workers are blocked here so the routes below see every request;
+// tests/offline.cjs tests the service worker.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +30,7 @@ async function main() {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const BASE = `http://127.0.0.1:${server.address().port}/privacy-tools/`;
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   if (process.env.TRANSFORMERS_DIR) {
     await ctx.route(/cdn\.jsdelivr\.net\/npm\//, (route) => {
@@ -224,7 +226,7 @@ async function main() {
   // The recheck's race: start a replay while the detector is still downloading, switch
   // to Claude mid-turn, then the download fails. Nothing may reach Anthropic.
   {
-    const slow = await browser.newContext();
+    const slow = await browser.newContext({ serviceWorkers: 'block' });
     let raceCalls = 0;
     await slow.route(/api\.anthropic\.com/, (r) => { raceCalls++; r.abort(); });
     // The detector's download (library and model files) hangs for a while, then fails.
@@ -319,7 +321,7 @@ async function main() {
   noErrors('de-identifier');
 
   // With the model's CDN blocked, the rules must still run and say so.
-  const off = await browser.newContext();
+  const off = await browser.newContext({ serviceWorkers: 'block' });
   await off.route(/cdn\.jsdelivr\.net|huggingface\.co/, (r) => r.abort());
   const op = await off.newPage();
   op.on('pageerror', (e) => errors.push(e.message));

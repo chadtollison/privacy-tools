@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const BASE = `http://127.0.0.1:${server.address().port}/privacy-tools/`;
   const browser = await chromium.launch();
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
   // CI downloads the model files with the Hugging Face CLI first (HF_LOCAL) and serves
   // them to the page from disk, so the test exercises the page and model, not HF's CDN.
   if (process.env.HF_LOCAL) {

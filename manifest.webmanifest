@@ -1,0 +1,23 @@
+{
+  "id": "/privacy-tools/",
+  "name": "Privacy tools",
+  "short_name": "Privacy tools",
+  "description": "Find and hide personal data on your own device: redact text, mask AI prompts, scrub logs, make fake test data and de-identify files.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d12",
+  "theme_color": "#090d12",
+  "categories": ["productivity", "utilities", "security"],
+  "icons": [
+    { "src": "images/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Redact me", "url": "pii/", "icons": [{ "src": "images/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Prompt Shield", "url": "prompt-shield/", "icons": [{ "src": "images/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "De-Identifier", "url": "de-identify/", "icons": [{ "src": "images/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Fake Data", "url": "fake-data/", "icons": [{ "src": "images/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
