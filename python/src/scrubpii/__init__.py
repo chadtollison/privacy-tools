@@ -30,7 +30,7 @@ __all__ = ["Entity", "find", "find_many", "redact", "redact_many", "tokenize", "
            "redact_json", "redact_csv", "redact_dataframe", "Guard",
            "add_rule", "add_words", "allow", "teach", "understand", "clear_rules", "load_rules", "rules", "audit", "audit_markdown",
            "ScrubFilter", "scrub_logs", "ENTITY_TYPES"]
-__version__ = "0.12.1"
+__version__ = "0.13.0"
 
 # Every kind of personal data scrubpii finds, the same list as the browser tools
 # (engine.js ENTITY_TYPES). The rules alone (fast=True) find all of them.

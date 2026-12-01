@@ -12,7 +12,7 @@ import hmac
 import re
 import unicodedata
 from datetime import date, timedelta
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 # ---------------------------------------------------------------- SSNs
 _SEP = "[-. –]"
@@ -147,6 +147,9 @@ def offset_for(secret_b64: str, person: str) -> int:
 
 # ---------------------------------------------------------------- one-way rules
 _BIRTH_WORDS = re.compile(r"\b(born|birth|dob|d\.o\.b)\b", re.I)
+# A birth year on its own ("born in 1930", "Birth year: 1930"): HHS counts a year that shows
+# an age over 89 as part of that age.
+_BIRTH_YEAR = re.compile(r"\b(?:born|birth(?:[ _-]?year)?|year of birth|yob|dob|d\.o\.b\.?)\b[^0-9\n]{0,12}?(?<![0-9])([0-9]{4})(?![0-9/.-][0-9]|[0-9])", re.I)
 _AGE_RES = [
     re.compile(r"(?<![0-9.,])([0-9]{2,3})(?![.,][0-9])(?=[- ]?(?:years?|yrs?|y/o|yo|y\.o\.)(?![A-Za-z]))", re.I),
     re.compile(r"(?<![A-Za-z])(?:aged?|age:)\s?([0-9]{2,3})(?![0-9]|[.,][0-9])", re.I),
@@ -188,11 +191,22 @@ def one_way_edits(text: str, dates: str = "year", now: int = 2026, pivot: Option
             add(dt["start"], dt["end"], str(dt["y"]), "year")
         elif dt["render"](dt["y"], dt["m"], dt["d"]) != dt["text"]:
             add(dt["start"], dt["end"], dt["render"](dt["y"], dt["m"], dt["d"]), "format")
+    def birth_at(a: int) -> bool:
+        return birth_context(a) if birth_context else bool(_BIRTH_WORDS.search(text[max(0, a - 20):a]))
+
     for g in _MONTH_YEAR.finditer(text):
         a, b, y = g.start(), g.end(), int(g.group(3))
         if y < 1800 or y > 2200 or any(a < d["end"] and b > d["start"] for d in full):
             continue
-        add(a, b, str(y), "monthYear")
+        # A birth month and year of someone 90 or older shows the age just as a full date does.
+        if birth_at(a) and y <= now - 90:
+            add(a, b, f"{now - 90} or earlier", "birth90")
+        else:
+            add(a, b, str(y), "monthYear")
+    for g in _BIRTH_YEAR.finditer(text):
+        y = int(g.group(1))
+        if 1800 <= y <= now - 90:
+            add(g.start(1), g.end(1), f"{now - 90} or earlier", "birth90")
     for rx in _AGE_RES:
         for g in rx.finditer(text):
             n = int(g.group(1))
@@ -201,6 +215,13 @@ def one_way_edits(text: str, dates: str = "year", now: int = 2026, pivot: Option
     for g in _ZIP_RE.finditer(text):
         add(g.start(1), g.end(), zip3(g.group(1)), "zip")
     return sorted(edits)
+
+
+def person_columns(header: List[str]) -> Tuple[int, int]:
+    """(ID column, name column) of a table, each -1 when there is none."""
+    i = next((j for j, h in enumerate(header) if _PERSON_ID_COL.search(h.strip())), -1)
+    n = next((j for j, h in enumerate(header) if j != i and _PERSON_NAME_COL.search(h.strip()) and not _PERSON_ID_COL.search(h.strip())), -1)
+    return i, n
 
 
 def person_column(header: List[str]) -> int:

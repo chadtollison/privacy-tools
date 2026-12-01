@@ -58,6 +58,8 @@ def check_recipe(r) -> List[str]:
                 out.append(f'{t}.{c}: unknown action "{action}"')
             if action == "generalize" and not _STEP.fullmatch(a.get("step") or ""):
                 out.append(f"{t}.{c}: generalize needs a step (zip3, zip2, month, year, decade, bandN)")
+            if (a or {}).get("normalize") is not None and (action != "hash" or a.get("normalize") not in HASH_NORMALIZE):
+                out.append(f'{t}.{c}: normalize is only for hash, and the only value is "lower"')
     return out
 
 
@@ -73,9 +75,16 @@ def coverage(recipe: dict, table: str, cols: Sequence[str]) -> Dict[str, List[st
     return {"unlisted": [c for c in cols if c not in spec], "missing": [c for c in spec if c not in cols]}
 
 
-def hash_value(v, salt: str) -> str:
+HASH_NORMALIZE = ("lower",)
+
+
+def hash_value(v, salt: str, normalize: Optional[str] = None) -> str:
+    """Salted SHA-256, hex. Exact by default, so "AbC123" and "abc123" stay two IDs;
+    normalize="lower" is an explicit column policy for values whose case means nothing."""
     s = "" if v is None else str(v).strip()
-    return hashlib.sha256((salt + s.lower()).encode("utf-8")).hexdigest() if s else ""
+    if normalize == "lower":
+        s = s.lower()
+    return hashlib.sha256((salt + s).encode("utf-8")).hexdigest() if s else ""
 
 
 def mask_value(v, type_: Optional[str]) -> str:
@@ -143,7 +152,7 @@ def apply_recipe(recipe: dict, cols: Sequence[str], rows, *, salt: str = "", tab
             v = "" if v is None else str(v)
             act = a["action"]
             if act == "hash":
-                out.append(hash_value(v, salt))
+                out.append(hash_value(v, salt, a.get("normalize")))
             elif act == "mask":
                 out.append(mask_value(v, a.get("type")))
             elif act == "generalize":

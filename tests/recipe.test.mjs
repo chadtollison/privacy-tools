@@ -14,9 +14,22 @@ for (const c of F.cases) test(`recipe: ${c.name}`, async () => {
   assert.deepEqual({ cols: r.cols, rows: r.rows }, c.expect);
 });
 
-test('hashes match the safe-view SQL: sha256(salt || lower(trim(v)))', async () => {
+test('hashes match the safe-view SQL: sha256(salt || trim(v)), lower() only when asked', async () => {
   const { createHash } = await import('node:crypto');
-  assert.equal(await hashValue('  Ann@Example.com ', 's'), createHash('sha256').update('sann@example.com').digest('hex'));
+  assert.equal(await hashValue('  Ann@Example.com ', 's', 'lower'), createHash('sha256').update('sann@example.com').digest('hex'));
+  assert.equal(await hashValue('  AbC123 ', 's'), createHash('sha256').update('sAbC123').digest('hex'));
+});
+
+// Review finding (Nov 2026): lowercasing every hash merged two case-sensitive IDs, and an
+// equality self-join on the hashed column grew from 2 rows to 4.
+test('IDs that differ only in case keep different hashes, so joins keep their size', async () => {
+  const recipe = { scrubpii_recipe: 1, tables: { t: { columns: { id: { action: 'hash' }, email: { action: 'hash', normalize: 'lower' } } } } };
+  const r = await applyRecipe(recipe, { name: 't', cols: ['id', 'email'], rows: [['AbC123', 'Ann@Example.com'], ['abc123', 'ann@example.com']] }, { salt: 's' });
+  assert.notEqual(r.rows[0][0], r.rows[1][0]);
+  const pairs = r.rows.flatMap((a) => r.rows.filter((b) => b[0] === a[0]));
+  assert.equal(pairs.length, 2);
+  assert.equal(r.rows[0][1], r.rows[1][1]);          // the email column asked for lower()
+  assert.ok(checkRecipe({ ...recipe, tables: { t: { columns: { id: { action: 'keep', normalize: 'lower' } } } } }).length);
 });
 
 const customers = { name: 'customers', ...parseCsv(readFileSync(new URL('../data-map/samples/customers.csv', import.meta.url), 'utf8')) };

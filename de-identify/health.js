@@ -8,7 +8,8 @@
 //                   keep their month and day, which Safe Harbor itself doesn't allow.
 //   ZIP    the first 3 digits stay (02139 -> 021**), and the 17 three-digit areas the
 //          HHS guidance lists as under 20,000 people become 000**. One-way.
-//   ages   over 89 become 90+, and so do birth dates of people 90 or older. One-way.
+//   ages   over 89 become 90+, and so do birth dates, birth months and birth years of
+//          people 90 or older ("1936 or earlier"). One-way.
 // Month-and-year dates ("March 1984") become the year in both modes. One-way.
 // Shift mode writes numeric dates in full first (2/4/24 -> 02/04/2024), so they move back exactly.
 
@@ -95,6 +96,7 @@ export const shiftEdits = (text, days, opts) => findDates(text, opts).map((dt) =
 
 // ---------------------------------------------------------------- the one-way rules
 const BIRTH_WORDS = /\b(born|birth|dob|d\.o\.b)\b/i;
+const BIRTH_YEAR = /\b(?:born|birth(?:[ _-]?year)?|year of birth|yob|dob|d\.o\.b\.?)\b[^\d\n]{0,12}?(?<!\d)(\d{4})(?![\d/.-]\d|\d)/gid;
 const AGE_RES = [
   /(?<![\d.,])(\d{2,3})(?![.,]\d)(?=[- ]?(?:years?|yrs?|y\/o|yo|y\.o\.)(?![A-Za-z]))/gid,
   /(?<![A-Za-z])(?:aged?|age:)\s?(\d{2,3})(?!\d|[.,]\d)/gid,
@@ -117,10 +119,19 @@ export function oneWayEdits(text, { dates = 'year', now = new Date().getUTCFullY
     else if (dates === 'year') add(dt.start, dt.end, String(dt.y), 'year');
     else if (dt.render(dt.y, dt.m, dt.d) !== dt.text) add(dt.start, dt.end, dt.render(dt.y, dt.m, dt.d), 'format');
   }
+  const birthAt = (a) => (birthContext ? birthContext(a) : BIRTH_WORDS.test(text.slice(Math.max(0, a - 20), a)));
   for (const g of text.matchAll(MONTH_YEAR)) {
     const a = g.index, b = a + g[0].length, y = +g[3];
     if (y < 1800 || y > 2200 || full.some((d) => a < d.end && b > d.start)) continue;
-    add(a, b, String(y), 'monthYear');
+    // A birth month and year of someone 90 or older shows the age just as a full date does.
+    if (birthAt(a) && y <= now - 90) add(a, b, `${now - 90} or earlier`, 'birth90');
+    else add(a, b, String(y), 'monthYear');
+  }
+  // A birth year on its own ("born in 1930", "Birth year: 1930") of someone 90 or older:
+  // HHS counts a year that shows an age over 89 as part of that age.
+  for (const g of text.matchAll(BIRTH_YEAR)) {
+    const y = +g[1];
+    if (y >= 1800 && y <= now - 90) add(g.indices[1][0], g.indices[1][1], `${now - 90} or earlier`, 'birth90');
   }
   for (const re of AGE_RES) {
     for (const g of text.matchAll(re)) {
@@ -143,6 +154,12 @@ export const BIRTH_COL = /dob|birth|bday/i;
 // The column whose value says whose row it is: an ID first, then a name.
 const PERSON_ID_COL = /^(patient|client|customer|member|subject|person|participant)[ _-]?(id|no|number|#)$|^(mrn|medical[ _-]?record[ _-]?(number|no)?)$/i;
 const PERSON_NAME_COL = /^(?!.*(doctor|clinician|physician|provider|nurse|agent|staff|author|owner|contact|guardian)).*(patient|client|customer|member|subject|person|participant|^name$|full[ _-]?name)/i;
+// The ID column and the name column of a table, each -1 when there is none.
+export function personColumns(header) {
+  const id = header.findIndex((h) => PERSON_ID_COL.test(h.trim()));
+  const name = header.findIndex((h, j) => j !== id && PERSON_NAME_COL.test(h.trim()) && !PERSON_ID_COL.test(h.trim()));
+  return { id, name };
+}
 export function personColumn(header) {
   let j = header.findIndex((h) => PERSON_ID_COL.test(h.trim()));
   if (j < 0) j = header.findIndex((h) => PERSON_NAME_COL.test(h.trim()));

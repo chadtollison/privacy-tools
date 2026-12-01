@@ -3,7 +3,7 @@
 // Parquet through hyparquet and SQLite databases through sql.js, all loaded from
 // cdn.jsdelivr.net only when needed. Every value becomes text.
 import { parseCsv } from '../fake-data/related/core.js?v=pt4';
-import { parseJson, tableName } from './core.js?v=pt4';
+import { parseJson, tableName } from './core.js?v=dm5';
 import { readWithDuck, SAMPLE_ROWS } from './duck.js?v=pt4';
 import { readText } from '../ui.js?v=pt4';
 

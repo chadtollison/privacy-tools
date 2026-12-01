@@ -71,6 +71,20 @@
     "Key is AKIAIOSFODNN7EXAMPLE ok",
     "",
     "000-00-0000"
+   ],
+   [
+    "c-1001",
+    "",
+    "MARIA.LOPEZ@EXAMPLE.COM",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
    ]
   ]
  },
@@ -91,7 +105,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -147,7 +162,7 @@
     ],
     "rows": [
      [
-      "630689128a6da75559124b090a0d8fed41ea59f4f2c9a0dfb7874abc4c7b2125",
+      "58e1157d93161beb4292bda62f076e8de6ebc4ab70629d42a60c7939ebdb83e5",
       "M***",
       "290e89ba0d536feed428100fa74f9aee7a4e717d5974741dcf43237e9e6a2a64",
       "****0137",
@@ -160,7 +175,7 @@
       "pro"
      ],
      [
-      "cc4277170cbb2a2e4f90a2f17a477f7288775253dbe9c0218af369133a550e01",
+      "e08dbdaf6a53381cbdefdcb7a5ecf32713141b18e58d52b82a450e7f549a3a68",
       "É***",
       "898af5477eb8078fca1c14b2a91880da223abcc59cb3f28e098461384c5c59e0",
       "****0182",
@@ -173,7 +188,7 @@
       "free"
      ],
      [
-      "440bd3270eb3cfea11ecae952e5a007b8a3814deb067b4aa15cbe1e03663e91c",
+      "156c030189151cc7e7eb0a677302094f1fcff32e325fc8f9eaa4fbd4a218e0b6",
       "",
       "",
       "",
@@ -196,6 +211,19 @@
       "1999",
       "-10--1",
       "Key is [API_KEY] ok",
+      ""
+     ],
+     [
+      "630689128a6da75559124b090a0d8fed41ea59f4f2c9a0dfb7874abc4c7b2125",
+      "",
+      "290e89ba0d536feed428100fa74f9aee7a4e717d5974741dcf43237e9e6a2a64",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
       ""
      ]
     ]
@@ -333,6 +361,20 @@
       "*** ** ******************** **",
       "",
       "****0000"
+     ],
+     [
+      "*-****",
+      "",
+      "***@EXAMPLE.COM",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
      ]
     ]
    }
@@ -353,7 +395,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -409,7 +452,7 @@
     ],
     "rows": [
      [
-      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "ec8f8719bd420782a4bcff60e3cc3f2285bd829cfaaaef9f999bb121c64d46a7",
       "M***",
       "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
       "****0137",
@@ -422,7 +465,7 @@
       "pro"
      ],
      [
-      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "ba2af64d39a2f172ed299a545a6f576e7f68f8e8f34de8aa0c8c2824491c24d6",
       "É***",
       "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
       "****0182",
@@ -435,7 +478,7 @@
       "free"
      ],
      [
-      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "78a569d66e8795859abdae1edcd5e9414617762a81adea5c0da1da25b7eea68f",
       "",
       "",
       "",
@@ -459,6 +502,19 @@
       "-10--1",
       "Key is [API_KEY] ok",
       ""
+     ],
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
      ]
     ]
    }
@@ -479,7 +535,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -535,7 +592,7 @@
     ],
     "rows": [
      [
-      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "ec8f8719bd420782a4bcff60e3cc3f2285bd829cfaaaef9f999bb121c64d46a7",
       "M***",
       "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
       "****0137",
@@ -548,7 +605,7 @@
       "pro"
      ],
      [
-      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "ba2af64d39a2f172ed299a545a6f576e7f68f8e8f34de8aa0c8c2824491c24d6",
       "É***",
       "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
       "****0182",
@@ -561,7 +618,7 @@
       "free"
      ],
      [
-      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "78a569d66e8795859abdae1edcd5e9414617762a81adea5c0da1da25b7eea68f",
       "",
       "",
       "",
@@ -585,6 +642,19 @@
       "-5--1",
       "Key is [API_KEY] ok",
       ""
+     ],
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
      ]
     ]
    }
@@ -605,7 +675,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -657,7 +728,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -707,7 +779,7 @@
     ],
     "rows": [
      [
-      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "ec8f8719bd420782a4bcff60e3cc3f2285bd829cfaaaef9f999bb121c64d46a7",
       "M***",
       "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
       "****0137",
@@ -720,7 +792,7 @@
       "pro"
      ],
      [
-      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "ba2af64d39a2f172ed299a545a6f576e7f68f8e8f34de8aa0c8c2824491c24d6",
       "É***",
       "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
       "****0182",
@@ -733,7 +805,7 @@
       "free"
      ],
      [
-      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "78a569d66e8795859abdae1edcd5e9414617762a81adea5c0da1da25b7eea68f",
       "",
       "",
       "",
@@ -757,6 +829,19 @@
       "-10--1",
       "Key is AKIAIOSFODNN7EXAMPLE ok",
       ""
+     ],
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
      ]
     ]
    }
@@ -777,7 +862,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -825,7 +911,7 @@
     ],
     "rows": [
      [
-      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "ec8f8719bd420782a4bcff60e3cc3f2285bd829cfaaaef9f999bb121c64d46a7",
       "M***",
       "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
       "****0137",
@@ -836,7 +922,7 @@
       "60-69"
      ],
      [
-      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "ba2af64d39a2f172ed299a545a6f576e7f68f8e8f34de8aa0c8c2824491c24d6",
       "É***",
       "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
       "****0182",
@@ -847,7 +933,7 @@
       "30-39"
      ],
      [
-      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "78a569d66e8795859abdae1edcd5e9414617762a81adea5c0da1da25b7eea68f",
       "",
       "",
       "",
@@ -867,6 +953,17 @@
       "9",
       "1999",
       "-10--1"
+     ],
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
      ]
     ]
    }
@@ -887,7 +984,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -937,7 +1035,7 @@
     ],
     "rows": [
      [
-      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "ec8f8719bd420782a4bcff60e3cc3f2285bd829cfaaaef9f999bb121c64d46a7",
       "M***",
       "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
       "****0137",
@@ -950,7 +1048,7 @@
       "pro"
      ],
      [
-      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "ba2af64d39a2f172ed299a545a6f576e7f68f8e8f34de8aa0c8c2824491c24d6",
       "É***",
       "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
       "****0182",
@@ -963,7 +1061,7 @@
       "free"
      ],
      [
-      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "78a569d66e8795859abdae1edcd5e9414617762a81adea5c0da1da25b7eea68f",
       "",
       "",
       "",
@@ -987,6 +1085,19 @@
       "-10--1",
       "Key is [API_KEY] ok",
       ""
+     ],
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
      ]
     ]
    }
@@ -1007,7 +1118,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -1063,7 +1175,7 @@
     ],
     "rows": [
      [
-      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "ec8f8719bd420782a4bcff60e3cc3f2285bd829cfaaaef9f999bb121c64d46a7",
       "M***",
       "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
       "****0137",
@@ -1076,7 +1188,7 @@
       "pro"
      ],
      [
-      "5caefa8db5201771a6b56ac64ec232d2706a1ef8a7ae71a58a3556105e2f98b1",
+      "ba2af64d39a2f172ed299a545a6f576e7f68f8e8f34de8aa0c8c2824491c24d6",
       "É***",
       "893b909b94c92fbb34052a23d9ab4eb737f09f610f64c074226a0fe984cac43d",
       "****0182",
@@ -1089,7 +1201,7 @@
       "free"
      ],
      [
-      "d35b20c80d13dc8b8c728e49ec80bed17e3b9b9ffbe04f40cad31b461e9d8dc2",
+      "78a569d66e8795859abdae1edcd5e9414617762a81adea5c0da1da25b7eea68f",
       "",
       "",
       "",
@@ -1112,6 +1224,19 @@
       "1999",
       "-10--1",
       "Key is [API_KEY] ok",
+      ""
+     ],
+     [
+      "cfbb239968cb1525e23ad3d310bb97b0913812a1ce9569ab170e9781778d2069",
+      "",
+      "86805c58b435e9def3405f90fef2db7eeeb87046cd9cb62a7fa40cae17fe99b3",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
       ""
      ]
     ]
@@ -1140,7 +1265,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
@@ -1219,6 +1345,126 @@
    "error": "bad recipe"
   },
   {
+   "name": "normalize on a column that is not hashed",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "keep",
+        "normalize": "lower"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash",
+        "normalize": "lower"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "error": "bad recipe"
+  },
+  {
+   "name": "unknown normalize",
+   "recipe": {
+    "scrubpii_recipe": 1,
+    "unlisted": "error",
+    "tables": {
+     "customers": {
+      "columns": {
+       "id": {
+        "action": "hash",
+        "normalize": "upper"
+       },
+       "name": {
+        "action": "mask",
+        "type": "PERSON"
+       },
+       "email": {
+        "action": "hash",
+        "normalize": "lower"
+       },
+       "phone": {
+        "action": "mask",
+        "type": "PHONE"
+       },
+       "card": {
+        "action": "mask",
+        "type": "CREDIT_CARD"
+       },
+       "ip": {
+        "action": "mask",
+        "type": "IP_ADDRESS"
+       },
+       "zip": {
+        "action": "generalize",
+        "step": "zip3"
+       },
+       "dob": {
+        "action": "generalize",
+        "step": "year"
+       },
+       "age": {
+        "action": "generalize",
+        "step": "band10"
+       },
+       "notes": {
+        "action": "scrub"
+       },
+       "plan": {
+        "action": "keep"
+       },
+       "ssn": {
+        "action": "drop"
+       }
+      }
+     }
+    }
+   },
+   "salt": "s",
+   "error": "bad recipe"
+  },
+  {
    "name": "wrong version",
    "recipe": {
     "scrubpii_recipe": 2,
@@ -1234,7 +1480,8 @@
         "type": "PERSON"
        },
        "email": {
-        "action": "hash"
+        "action": "hash",
+        "normalize": "lower"
        },
        "phone": {
         "action": "mask",
