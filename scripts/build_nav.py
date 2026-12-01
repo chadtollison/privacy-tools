@@ -28,8 +28,8 @@ def header(page: str) -> str:
     depth = page.count("/")
     up = "../" * depth
     here = page.split("/")[0] if depth else ""
-    links = "".join(
-        f'<a href="{up}{t}/"{" aria-current=\"page\"" if t == here else ""}>{name}</a>' for t, name in TOOLS)
+    current = ' aria-current="page"'
+    links = "".join(f'<a href="{up}{t}/"{current if t == here else ""}>{name}</a>' for t, name in TOOLS)
     end = ('<a class="pt-end" href="https://chadtollison.github.io/">Portfolio ↗</a>' if not depth
            else f'<a class="pt-end" href="{up}">All tools</a>')
     home = up or "./"

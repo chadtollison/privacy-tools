@@ -35,7 +35,13 @@ function serve(port = 0) {
 }
 
 // What the home page says. true = works with no connection after that round.
-const EXPECT = JSON.parse(process.env.OFFLINE_EXPECT || 'null');
+const ALWAYS = ['home', 'how-it-works', 'scrubpii docs', 'redact me', 'prompt shield', 'log scrubber', 'leak scanner (demo files)',
+  'fake data', 'related files', 'paste guard demo', 'de-identifier', 'ai chat replay'];
+const ONCE = ['data map', 'image redactor'];   // "Open once online first"
+const EXPECT = {
+  A: Object.fromEntries([...ALWAYS.map((t) => [t, true]), ...ONCE.map((t) => [t, false])]),
+  B: Object.fromEntries([...ALWAYS, ...ONCE].map((t) => [t, true])),
+};
 
 const failures = [];
 const expect = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures.push(what); };
@@ -79,7 +85,11 @@ const TOOLS = {
     const safe = await text('#safe');
     return /<NAME_1>/.test(safe) && !/Maria Lopez|4111 1111/.test(safe);
   },
-  'log scrubber': async (page, base) => { const { ready } = helpers(page); await page.goto(base + 'log-scrubber/'); return ready(); },
+  'log scrubber': async (page, base) => {
+    const { until, text } = helpers(page);
+    await page.goto(base + 'log-scrubber/');
+    return (await until(() => +document.querySelector('#s-items').textContent > 0, 20000)) && !/4111 1111 1111 1111|DE89 3704/.test(await text('#log-out'));
+  },
   'leak scanner (demo files)': async (page, base) => {
     const { until, text } = helpers(page);
     await page.goto(base + 'leak-scanner/');
@@ -174,7 +184,7 @@ async function main() {
     results[round] = await offline(dir, base, round);
   }
   console.log('\nRESULTS ' + JSON.stringify(results));
-  if (EXPECT) for (const round of Object.keys(EXPECT)) for (const [name, want] of Object.entries(EXPECT[round])) {
+  for (const round of Object.keys(EXPECT)) for (const [name, want] of Object.entries(EXPECT[round])) {
     expect(results[round][name] === want, `round ${round}: ${name} ${want ? 'works' : 'needs a connection'} offline, as the home page says`);
   }
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
