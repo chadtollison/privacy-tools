@@ -8,7 +8,8 @@
   The salt comes from var('scrubpii_salt'), so keep it out of the project:
     dbt build --vars '{scrubpii_salt: "..."}'   (or env_var in dbt_project.yml)
 
-  Actions: keep, drop, hash (sha256 of salt || lower(trim(value)), hex, the same as
+  Actions: keep, drop, hash (sha256 of salt || trim(value), hex, or of lower(trim(value)) with
+  normalize: lower, the same as
   the Data Map's DuckDB SQL and `scrubpii recipe run`), mask, generalize (zip3, zip2,
   month, year, decade, bandN) and scrub (emails, SSNs, card and phone numbers inside
   text; names in text need the Python package). A column with no meta.scrubpii is
@@ -57,7 +58,7 @@ from {{ relation }}
   {%- set action = m.get('action', 'keep') -%}
   {%- set v = 'cast(' ~ col ~ ' as ' ~ dbt.type_string() ~ ')' -%}
   {%- if action == 'drop' -%}{{ return(none) }}
-  {%- elif action == 'hash' -%}{{ return(scrubpii.hash(v)) }}
+  {%- elif action == 'hash' -%}{{ return(scrubpii.hash(v, m.get('normalize'))) }}
   {%- elif action == 'mask' -%}{{ return(scrubpii.mask(v, m.get('type'))) }}
   {%- elif action == 'generalize' -%}{{ return(scrubpii.generalize(v, m.get('step', 'drop'))) }}
   {%- elif action == 'scrub' -%}{{ return(scrubpii.scrub(v)) }}
@@ -68,18 +69,20 @@ from {{ relation }}
 {% macro salt() -%}{{ return("'" ~ (var('scrubpii_salt', '') | replace("'", "''")) ~ "'") }}{%- endmacro %}
 
 {# ---------- hash: salted SHA-256, hex; empty stays empty ---------- #}
-{% macro hash(v) -%}{{ return(adapter.dispatch('hash', 'scrubpii')(v)) }}{%- endmacro %}
-{% macro default__hash(v) -%}
-  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else sha256(" ~ scrubpii.salt() ~ " || lower(trim(" ~ v ~ "))) end") }}
+{# Exact by default ("AbC123" and "abc123" stay two IDs); normalize: lower for emails. #}
+{% macro hash(v, normalize=none) -%}{{ return(adapter.dispatch('hash', 'scrubpii')(v, normalize)) }}{%- endmacro %}
+{% macro hash_input(v, normalize) -%}{{ return(("lower(trim(" ~ v ~ "))") if normalize == 'lower' else ("trim(" ~ v ~ ")")) }}{%- endmacro %}
+{% macro default__hash(v, normalize=none) -%}
+  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else sha256(" ~ scrubpii.salt() ~ " || " ~ scrubpii.hash_input(v, normalize) ~ ") end") }}
 {%- endmacro %}
-{% macro snowflake__hash(v) -%}
-  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else sha2(" ~ scrubpii.salt() ~ " || lower(trim(" ~ v ~ ")), 256) end") }}
+{% macro snowflake__hash(v, normalize=none) -%}
+  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else sha2(" ~ scrubpii.salt() ~ " || " ~ scrubpii.hash_input(v, normalize) ~ ", 256) end") }}
 {%- endmacro %}
-{% macro bigquery__hash(v) -%}
-  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else to_hex(sha256(" ~ scrubpii.salt() ~ " || lower(trim(" ~ v ~ ")))) end") }}
+{% macro bigquery__hash(v, normalize=none) -%}
+  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else to_hex(sha256(" ~ scrubpii.salt() ~ " || " ~ scrubpii.hash_input(v, normalize) ~ ")) end") }}
 {%- endmacro %}
-{% macro postgres__hash(v) -%}
-  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else encode(sha256(convert_to(" ~ scrubpii.salt() ~ " || lower(trim(" ~ v ~ ")), 'UTF8')), 'hex') end") }}
+{% macro postgres__hash(v, normalize=none) -%}
+  {{ return("case when trim(coalesce(" ~ v ~ ", '')) = '' then null else encode(sha256(convert_to(" ~ scrubpii.salt() ~ " || " ~ scrubpii.hash_input(v, normalize) ~ ", 'UTF8')), 'hex') end") }}
 {%- endmacro %}
 
 {# ---------- mask ---------- #}

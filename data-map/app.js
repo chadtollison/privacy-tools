@@ -2,11 +2,11 @@
 // write the exports. The logic lives in core.js (tested in Node); this file is DOM.
 import { detect, isReady, esc } from '../engine.js?v=pt4';
 import { $, loadModel, copy, download } from '../ui.js?v=pt4';
-import { mapDataset, riskFor, applyRiskPlan, summary, contract, dbtSchema, safeSql, markdownReport, makeRecipe, CATEGORIES, ACTIONS, nounFor } from './core.js?v=pt4';
+import { mapDataset, riskFor, applyRiskPlan, summary, contract, dbtSchema, safeSql, markdownReport, makeRecipe, CATEGORIES, ACTIONS, nounFor } from './core.js?v=dm5';
 import { readFile, ACCEPT } from './readers.js?v=pt4';
 import { duck, loadTable, exec, query, exportResult, ident, isLoaded } from './duck.js?v=pt4';
 import { assess, describe, STEPS, quasiKind } from '../risk.js?v=pt4';
-import { checkRecipe } from '../recipe.js?v=pt4';
+import { checkRecipe } from '../recipe.js?v=dm5';
 
 const state = {
   tables: [],          // parsed tables

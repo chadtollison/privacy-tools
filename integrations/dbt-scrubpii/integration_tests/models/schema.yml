@@ -28,6 +28,7 @@ models:
             type: EMAIL
             confidence: high
             action: hash
+            normalize: lower
       - name: phone
         tags: [pii, direct]
         meta:

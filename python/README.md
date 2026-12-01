@@ -348,7 +348,9 @@ from scrubpii.recipe import apply_recipe_frame
 safe = apply_recipe_frame(df, recipe, salt=os.environ["SCRUBPII_SALT"])   # pandas or Polars
 ```
 
-Actions: `keep`, `drop`, `hash` (salted SHA-256, so joins still work), `mask` (last 4 digits, email
+Actions: `keep`, `drop`, `hash` (salted SHA-256 of the trimmed value, so joins still work; exact by
+default, so `AbC123` and `abc123` stay two IDs; add `"normalize": "lower"` for a column whose case means
+nothing, which the Data Map sets for emails), `mask` (last 4 digits, email
 domain), `generalize` (ZIP to 3 digits, dates to month, year or decade, numbers to bands) and `scrub`
 (personal data inside text becomes `[TYPE]`). The browser, this package and the dbt package give the
 same output for the same recipe.

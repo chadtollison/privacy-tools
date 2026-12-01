@@ -31,6 +31,7 @@ export function checkRecipe(r) {
   for (const [t, spec] of Object.entries(r.tables || {})) {
     for (const [c, a] of Object.entries(spec?.columns || {})) {
       if (!RECIPE_ACTIONS.includes(a?.action)) out.push(`${t}.${c}: unknown action "${a?.action}"`);
+      if (a?.normalize != null && (a.action !== 'hash' || !HASH_NORMALIZE.includes(a.normalize))) out.push(`${t}.${c}: normalize is only for hash, and the only value is "lower"`);
       if (a?.action === 'generalize' && !/^(zip3|zip2|month|year|decade|band\d+|drop)$/.test(a.step || '')) out.push(`${t}.${c}: generalize needs a step (zip3, zip2, month, year, decade, bandN)`);
     }
   }
@@ -51,10 +52,14 @@ export function coverage(recipe, tableName, cols) {
 }
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-export async function hashValue(v, salt) {
-  const s = String(v ?? '').trim();
+// Exact by default: "AbC123" and "abc123" are two IDs and get two hashes. normalize
+// 'lower' is an explicit column policy for values whose case means nothing (emails).
+export const HASH_NORMALIZE = ['lower'];
+export async function hashValue(v, salt, normalize = null) {
+  let s = String(v ?? '').trim();
   if (!s) return '';
-  return hex(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + s.toLowerCase())));
+  if (normalize === 'lower') s = s.toLowerCase();
+  return hex(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + s)));
 }
 
 export function maskValue(v, type) {
@@ -94,7 +99,7 @@ export async function applyRecipe(recipe, table, { salt = '', find = async (t) =
     for (const { j, a } of plan) {
       const v = r[j] == null ? '' : String(r[j]);
       switch (a.action) {
-        case 'hash': out.push(await hashValue(v, salt)); break;
+        case 'hash': out.push(await hashValue(v, salt, a.normalize)); break;
         case 'mask': out.push(maskValue(v, a.type)); break;
         case 'generalize': out.push(generalize(v, a.step)); break;
         case 'scrub': out.push(v.trim() ? scrubWith(v, await find(v)) : v); break;

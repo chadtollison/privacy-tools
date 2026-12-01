@@ -30,6 +30,9 @@ export const CATEGORIES = {
 };
 const SECRET_TYPES = /API_KEY|PASSWORD|PRIVATE_KEY|SECRET/;
 const QUASI_TYPES = /DATE_OF_BIRTH|^DOB$/;
+// Kinds that alone describe rather than identify (a place, a date): a rare one doesn't make
+// a column "personal". Every other kind does, even in 1 value of 300.
+const SOFT_TYPES = /^(LOC|LOCATION|GPE|DATE|TIME|DATE_TIME|DOB|DATE_OF_BIRTH|AGE|NRP|ORG|ORGANIZATION)$/;
 const categoryOf = (type) => (SECRET_TYPES.test(type) ? 'secret' : QUASI_TYPES.test(type) ? 'quasi' : 'direct');
 
 // Column-name hints for direct identifiers and secrets. First match wins.
@@ -162,6 +165,16 @@ export function classify(p) {
     const looksRight = valueShare >= 0.3 || (modelOnly && p.avgLength < 60);
     if (!looksRight && n >= 10) say('but the values don\'t look like it, so check this one');
     return done(categoryOf(nameType), nameType, looksRight ? 'medium' : 'low');
+  }
+  // A direct identifier found in any value, even 1 in 300, is never "nothing personal":
+  // the column is held for review and scrubbed, whatever the other values look like.
+  const direct = {};
+  for (const src of [p.whole, p.contains]) for (const [t, k] of Object.entries(src)) if (k && !SOFT_TYPES.test(t)) direct[t] = (direct[t] || 0) + k;
+  const directN = Object.values(direct).reduce((s, k) => s + k, 0);
+  if (directN) {
+    const types = Object.entries(direct).sort((x, y) => y[1] - x[1]).map(([t]) => t);
+    say(`${directN} of ${n} distinct values checked ${directN === 1 ? 'is or holds' : 'are or hold'} personal data (${types.slice(0, 4).map(typeName).join(', ')}), though most look ordinary, so check this column`);
+    return done('text', null, 'low', { types, mixed: true });
   }
   // 4. A unique ID by its name ("visit_id" is a key, not a visit date).
   const unique = p.nonEmpty >= 10 && p.distinct >= p.nonEmpty * 0.98;
@@ -360,6 +373,7 @@ export function dbtSchema(map) {
       if (c.kind) L.push(`            kind: ${c.kind}`);
       L.push(`            confidence: ${c.confidence}`, `            action: ${c.action}`);
       if (c.action === 'generalize' && c.step) L.push(`            step: ${c.step}`);
+      if (c.action === 'hash' && hashNormalize(c)) L.push(`            normalize: ${hashNormalize(c)}`);
     }
   }
   return L.join('\n') + '\n';
@@ -368,11 +382,14 @@ export function dbtSchema(map) {
 // SQL for one column under its action (DuckDB dialect; the dbt macros emit the same
 // shapes for other warehouses). salt: a secret string, so hashes can't be reversed
 // by hashing every possible email.
+// How a hashed column is normalized first: emails ignore case, every other value is
+// hashed exactly, so "AbC123" and "abc123" stay two different IDs.
+export const hashNormalize = (c) => (c.normalize !== undefined ? c.normalize : c.type === 'EMAIL' ? 'lower' : null);
 export function columnSql(c, { salt = 'change-me' } = {}) {
   const col = ident(c.name), v = `CAST(${col} AS VARCHAR)`, digits = `regexp_replace(${v}, '[^0-9]', '', 'g')`;
   switch (c.action) {
     case 'drop': return null;
-    case 'hash': return `sha256(${sqlStr(salt)} || lower(trim(${v})))`;
+    case 'hash': return hashNormalize(c) === 'lower' ? `sha256(${sqlStr(salt)} || lower(trim(${v})))` : `sha256(${sqlStr(salt)} || trim(${v}))`;
     case 'mask':
       if (c.type === 'EMAIL') return `'***@' || split_part(${v}, '@', 2)`;
       if (c.type === 'IP_ADDRESS') return `regexp_replace(${v}, '[.:][0-9a-fA-F]+$', '.0')`;
@@ -438,6 +455,7 @@ export function makeRecipe(map, { unlisted = 'error' } = {}) {
         const a = { action: c.action };
         if (c.action === 'generalize') a.step = c.step || 'drop';
         if (c.action === 'mask') a.type = c.type;
+        if (c.action === 'hash' && hashNormalize(c)) a.normalize = hashNormalize(c);
         if (c.category !== 'none') a.holds = c.type || c.kind || c.category;
         return [c.name, a];
       })),

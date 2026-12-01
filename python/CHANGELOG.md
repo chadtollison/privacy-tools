@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.13.0
+Fixes from an outside product review (30 November 2026). Each has a regression test in
+python/tests/test_review_fixes.py and tests/review-fixes.test.mjs.
+- **Hashing is exact by default (changes hash values).** Recipe `hash` used to lowercase every value, so
+  `AbC123` and `abc123` got the same hash and an equality join on them grew. Now only the trimmed value
+  is hashed; `"normalize": "lower"` on a column asks for lowercasing (the Data Map sets it for email
+  columns). The browser, this package, Spark and the dbt macros agree. Hashes of non-email columns made
+  with 0.12 and earlier won't match new ones: re-run both sides of a join with the same version.
+- JSON and JSON Lines: a value outside quotes (a numeric SSN) used to become an unquoted stand-in, which
+  isn't valid JSON. It now gets a quoted stand-in of its own (`"SSN_002"`), which the key turns back into
+  the bare number, and every JSON copy must parse wherever the original did or nothing is written.
+- Word, Excel and PowerPoint: the title, subject, description, keywords, category, company, manager and
+  custom properties, and the addresses of links out of the document (mailto: and web links, with %20s
+  decoded), are de-identified like the text and restored by the key. Pictures, embedded files, macros and
+  custom XML parts are copied unread and now listed as not checked (`unchecked` in the key, a note in the report).
+- File and folder names: a value found in the files (a name, in any case, with spaces, `_`, `-` or `.`
+  between its words) is taken out of the output and key names. Re-identifying gives the original name back.
+- Health mode: a table with a patient ID and a name links the two, so a letter that names the patient, or a
+  table with only the name, shifts dates by the same days as the ID (a name with two IDs isn't linked).
+  Keys that use these links are version 3; this release reads versions 1 to 3.
+- Health mode: a birth year on its own (`birth_year` 1930, "born in 1930", "Birth year: 1930") and a birth
+  month and year of someone 90 or older become "YYYY or earlier", like a full birth date already did.
+
 ## 0.12.1
 - Excel number cells are read sheet by sheet in order, so stand-in numbering is the same on every run
   (0.12.0 could visit sheets in a different order). The De-Identifier web page now finds the same Excel

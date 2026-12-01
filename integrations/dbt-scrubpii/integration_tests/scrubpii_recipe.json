@@ -16,7 +16,8 @@
         },
         "email": {
           "action": "hash",
-          "holds": "EMAIL"
+          "holds": "EMAIL",
+          "normalize": "lower"
         },
         "phone": {
           "action": "mask",
