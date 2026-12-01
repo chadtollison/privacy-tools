@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { parseCsv } from '../fake-data/related/core.js?v=pt4';
 import {
   mapDataset, profileColumn, classify, contract, dbtSchema, safeSql, markdownReport, summary,
-  tableName, parseJson, shapeOf, recommend, columnSql,
+  tableName, parseJson, shapeOf, recommend, columnSql, makeRecipe,
 } from '../data-map/core.js?v=pt4';
 import { splitSql } from '../data-map/duck.js?v=pt4';
 
@@ -99,7 +99,7 @@ test('a join between two tables is found and marked', () => {
   assert.equal(fk.action, 'hash');
   // both sides hash the same way, so the safe views still join
   const sql = safeSql(m, { salt: 's' });
-  assert.equal((sql.match(/sha256\('s' \|\| lower\(trim\(CAST\("customer_id" AS VARCHAR\)\)\)\)/g) || []).length, 2);
+  assert.equal((sql.match(/sha256\('s' \|\| trim\(CAST\("customer_id" AS VARCHAR\)\)\)/g) || []).length, 2);
 });
 
 // ---------- nothing from the data leaks into the exports ----------
@@ -158,7 +158,9 @@ test('a table with every column dropped still gives valid SQL', () => {
   assert.ok(safeSql(m).includes('NULL AS no_columns_kept'));
 });
 test('the salt is quoted', () => {
-  assert.equal(columnSql({ name: 'e', action: 'hash' }, { salt: "it's" }), `sha256('it''s' || lower(trim(CAST("e" AS VARCHAR))))`);
+  assert.equal(columnSql({ name: 'e', action: 'hash' }, { salt: "it's" }), `sha256('it''s' || trim(CAST("e" AS VARCHAR)))`);
+  // emails ignore case; every other hashed column is exact
+  assert.equal(columnSql({ name: 'e', action: 'hash', type: 'EMAIL' }, { salt: 's' }), `sha256('s' || lower(trim(CAST("e" AS VARCHAR))))`);
 });
 test('summary counts', () => {
   const s = summary(map);
@@ -196,4 +198,28 @@ test('row numbers that happen to overlap are not a join', () => {
   const visits = { name: 'visits', cols: ['visit_id', 'patient_id', 'reason'], rows: Array.from({ length: 150 }, (_, i) => [String(i + 1), String((i * 13) % 60 + 1), 'checkup']) };
   const rel = mapDataset([patients, visits]).relations.map((r) => `${r.from.join('.')}>${r.to.join('.')}`);
   assert.deepEqual(rel, ['visits.patient_id>patients.patient_id']);
+});
+
+// ---------- review finding (Nov 2026): one email among ordinary values ----------
+// The profile counted EMAIL: 1, then the column was called "nothing personal" and kept.
+const statusRows = (n, at, value) => Array.from({ length: n }, (_, i) => [i === at ? value : `Order ${i} shipped and is on its way`]);
+for (const [n, at] of [[30, 0], [30, 29], [300, 0], [300, 299]]) {
+  test(`a rare email (1 of ${n}, value ${at + 1}) is never a clean keep`, () => {
+    const c = mapDataset([{ name: 't', cols: ['status'], rows: statusRows(n, at, 'maria.lopez@example.com') }]).tables[0].columns[0];
+    assert.notEqual(c.category, 'none');
+    assert.notEqual(c.action, 'keep');
+    assert.equal(c.confidence, 'low');
+    assert.match(c.reasons.join(' '), /1 of \d+ distinct values .*email/i);
+    const r = makeRecipe(mapDataset([{ name: 't', cols: ['status'], rows: statusRows(n, at, 'maria.lopez@example.com') }]));
+    assert.equal(r.tables.t.columns.status.action, 'scrub');
+  });
+}
+test('a rare SSN inside a longer value, and a name only the model found, are never a clean keep', () => {
+  const rows = statusRows(30, 12, 'Order 12 shipped, SSN 123-45-6789 on file');
+  assert.equal(mapDataset([{ name: 't', cols: ['status'], rows }]).tables[0].columns[0].action, 'scrub');
+  // the model path: a name in 1 of 300 values, found by the model alone
+  const rows2 = statusRows(300, 150, 'Priya Raman');
+  const modelSpans = { t: { status: new Map(rows2.map(([v]) => [v, v === 'Priya Raman' ? [{ start: 0, end: 11, type: 'PERSON' }] : []])) } };
+  const c = mapDataset([{ name: 't', cols: ['status'], rows: rows2 }], { modelSpans }).tables[0].columns[0];
+  assert.equal(c.action, 'scrub');
 });

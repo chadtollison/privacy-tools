@@ -29,7 +29,16 @@ def test_same_as_the_browser(case):
 
 def test_hash_matches_the_safe_view_sql():
     import hashlib
-    assert hash_value("  Ann@Example.com ", "s") == hashlib.sha256(b"sann@example.com").hexdigest()
+    assert hash_value("  Ann@Example.com ", "s", "lower") == hashlib.sha256(b"sann@example.com").hexdigest()
+    assert hash_value("  AbC123 ", "s") == hashlib.sha256(b"sAbC123").hexdigest()
+
+
+def test_case_sensitive_ids_stay_apart():
+    # Review finding (Nov 2026): lowercasing every hash merged "AbC123" and "abc123".
+    assert hash_value("AbC123", "s") != hash_value("abc123", "s")
+    assert hash_value("Ann@Example.com", "s", "lower") == hash_value("ann@example.com", "s", "lower")
+    bad = {"scrubpii_recipe": 1, "tables": {"t": {"columns": {"id": {"action": "keep", "normalize": "lower"}}}}}
+    assert check_recipe(bad)
     assert hash_value("", "s") == "" and hash_value(None, "s") == ""
 
 

@@ -12,12 +12,14 @@ const table = {
     ['C-1002', 'Émile Zola', 'emile@example.org', '+1 617 555 0182', '5500-0000-0000-0004', '2001:db8::1', '02139-4307', '03/15/1971', '34.5', '', 'free', ''],
     ['C-1003', '', '', '', '', '', '', 'not a date', 'n/a', 'No personal data here.', 'team', '987-65-4320'],
     ['  ', 'O', 'a@b@c', '12', '1', '10.0.0.1', '9', '1999', '-3', 'Key is AKIAIOSFODNN7EXAMPLE ok', '', '000-00-0000'],
+    // Two IDs that differ only in case stay two IDs; the email column ignores case.
+    ['c-1001', '', 'MARIA.LOPEZ@EXAMPLE.COM', '', '', '', '', '', '', '', '', ''],
   ],
 };
 const full = {
   scrubpii_recipe: 1, unlisted: 'error',
   tables: { customers: { columns: {
-    id: { action: 'hash' }, name: { action: 'mask', type: 'PERSON' }, email: { action: 'hash' }, phone: { action: 'mask', type: 'PHONE' },
+    id: { action: 'hash' }, name: { action: 'mask', type: 'PERSON' }, email: { action: 'hash', normalize: 'lower' }, phone: { action: 'mask', type: 'PHONE' },
     card: { action: 'mask', type: 'CREDIT_CARD' }, ip: { action: 'mask', type: 'IP_ADDRESS' }, zip: { action: 'generalize', step: 'zip3' },
     dob: { action: 'generalize', step: 'year' }, age: { action: 'generalize', step: 'band10' }, notes: { action: 'scrub' }, plan: { action: 'keep' }, ssn: { action: 'drop' },
   } } },
@@ -43,6 +45,8 @@ const cases = [
   ['two tables and no match is an error', { ...two, tables: { orders: two.tables.orders, people: two.tables.customers } }, 's'],
   ['bad action', variant({ tables: { customers: { columns: { id: { action: 'encrypt' } } } } }), 's'],
   ['generalize without a step', variant({ tables: { customers: { columns: { id: { action: 'generalize' } } } } }), 's'],
+  ['normalize on a column that is not hashed', variant({ tables: { customers: { columns: { ...full.tables.customers.columns, id: { action: 'keep', normalize: 'lower' } } } } }), 's'],
+  ['unknown normalize', variant({ tables: { customers: { columns: { ...full.tables.customers.columns, id: { action: 'hash', normalize: 'upper' } } } } }), 's'],
   ['wrong version', variant({ scrubpii_recipe: 2 }), 's'],
 ];
 const out = [];

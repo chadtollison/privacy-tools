@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scrubpii"
-version = "0.12.1"
+version = "0.13.0"
 description = "Find and redact personal data and secrets in English, Spanish, French, German and Italian text, CSV, JSON, logs and DataFrames, on your own machine, with a fine-tuned DistilBERT model plus checksum rules."
 readme = "README.md"
 requires-python = ">=3.9"

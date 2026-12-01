@@ -14,7 +14,7 @@ import { readZip } from '../leak-scanner/zip.js?v=pt3';
 import { generalize as generalizeValue } from '../risk.js?v=pt4';
 import { ssnSpans } from './ssn.js?v=d2';
 import { numbersToText } from './xlsx-numbers.js?v=d3';
-import { findDates, shiftDate, offsetFor, oneWayEdits, zip3, ZIP_COL, AGE_COL, BIRTH_COL, personColumn } from './health.js?v=d2';
+import { findDates, shiftDate, offsetFor, oneWayEdits, zip3, ZIP_COL, AGE_COL, BIRTH_COL, personColumn, personColumns, normPerson } from './health.js?v=d4';
 export { ssnSpans };
 
 export const TEXT_RE = /\.(txt|md|log|text|csv|tsv|json|jsonl|xml|html?|ya?ml|ini|cfg|conf|env|out|err)$/i;
@@ -27,6 +27,7 @@ export const ITERATIONS = 600000;    // OWASP's 2023 figure for PBKDF2-HMAC-SHA2
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 export const unxml = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m));
 export const toxml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const toattr = (s) => toxml(s).replace(/"/g, '&quot;');
 
 // ---------------------------------------------------------------- reading files
 // Word, Excel and PowerPoint: the same parts and the same per-paragraph joining as
@@ -35,7 +36,14 @@ const NODE = {
   w: /(<w:(?:t|delText|instrText)\b[^>]*(?<!\/)>)([\s\S]*?)(<\/w:(?:t|delText|instrText)>)|(<\/w:p>)/g,
   a: /(<a:t\b[^>]*(?<!\/)>)([\s\S]*?)(<\/a:t>)|(<\/a:p>)/g,
   x: /(<t\b[^>]*(?<!\/)>)([\s\S]*?)(<\/t>)|(<\/si>|<\/is>)/g,
+  // Document properties a person can type: title, subject, description, keywords,
+  // category, company, manager, custom properties. (Author names: see PROP_TAGS.)
+  p: /(<(?:dc:title|dc:subject|dc:description|cp:keywords|cp:category|cp:contentStatus|Company|Manager|HyperlinkBase|vt:lpwstr|vt:lpstr)\b[^>]*(?<!\/)>)([^<]*)(<\/(?:dc:title|dc:subject|dc:description|cp:keywords|cp:category|cp:contentStatus|Company|Manager|HyperlinkBase|vt:lpwstr|vt:lpstr)>)()/g,
+  // Links out of the package (mailto:, web addresses): the Target of an external relationship.
+  r: /(<Relationship\b(?=[^>]*\bTargetMode="External")[^>]*?\bTarget=")([^"]*)(")()/g,
 };
+// Each property and each link is a piece of its own, not run together like a paragraph.
+const ONE_PER_NODE = new Set(['p', 'r']);
 export function partKind(name, xml = '') {
   if (/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments\w*)\.xml$/.test(name)) return 'w';
   if (/^ppt\/(slides\/slide|notesSlides\/notesSlide|slideMasters\/slideMaster|slideLayouts\/slideLayout)\d*\.xml$/.test(name)) return 'a';
@@ -44,6 +52,8 @@ export function partKind(name, xml = '') {
   if (/^xl\/worksheets\/sheet\d+\.xml$/.test(name)) return xml.includes('<is>') ? 'x' : null;   // only inline strings live in sheets
   if (/^xl\/comments\d*\.xml$/.test(name) || /^xl\/threadedComments\/.*\.xml$/.test(name)) return 'x';
   if (/^(word|xl|ppt)\/(charts\/chart\d+|drawings\/drawing\d+|diagrams\/data\d+)\.xml$/.test(name)) return 'a';
+  if (/^docProps\/(core|app|custom)\.xml$/.test(name)) return 'p';
+  if (/(^|\/)_rels\/[^/]*\.rels$/.test(name)) return /TargetMode="External"/.test(xml) ? 'r' : null;
   return null;
 }
 
@@ -54,10 +64,17 @@ function segments(xml, kind) {
     if (m[4]) { if (cur.length) segs.push(cur); cur = []; continue; }
     const a = m.index + m[1].length;
     cur.push([a, a + m[2].length]);
+    if (ONE_PER_NODE.has(kind)) { segs.push(cur); cur = []; }
   }
   if (cur.length) segs.push(cur);
+  if (kind === 'r') return segs.map((nodes) => ({ nodes, texts: [uriDecode(unxml(xml.slice(...nodes[0])))] }));
   return segs.map((nodes) => ({ nodes, texts: nodes.map(([a, b]) => unxml(xml.slice(a, b))) }));
 }
+// A link's address is read with its %20s and %C3%A9s decoded, so "Maria%20Lopez" is found;
+// escapes of reserved characters (%26, %3F...) stay as they are, so the link means the same.
+const RESERVED = /[;/?:@&=+$,#%\x00-\x1f]/;
+export const uriDecode = (t) => t.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => { try { const d = decodeURIComponent(run); return RESERVED.test(d) ? run : d; } catch { return run; } });
+export const uriEncode = (t) => t.replace(/[\s"<>]|[^\x00-\x7F]+/gu, (m) => encodeURIComponent(m));
 
 const LINES_PER_PIECE = 60;
 function textPieces(text) {
@@ -87,8 +104,8 @@ export async function readFile(name, bytes, { pdfText, numberRules } = {}) {
     let raw = new Map();
     const xlsx = /\.xls[xm]$/.test(ext);
     for (const e of entries) {
-      if (!/\.xml$/.test(e.name)) continue;
-      if (/^(ppt\/comments|xl\/worksheets)\//.test(e.name) || partKind(e.name) || (xlsx && /^xl\/(styles|workbook|sharedStrings)\.xml$/.test(e.name))) raw.set(e.name, new TextDecoder().decode(await e.bytes()));
+      if (!/\.(xml|rels)$/.test(e.name)) continue;
+      if (/^(ppt\/comments|xl\/worksheets)\//.test(e.name) || /\.rels$/.test(e.name) || partKind(e.name) || (xlsx && /^xl\/(styles|workbook|sharedStrings)\.xml$/.test(e.name))) raw.set(e.name, new TextDecoder().decode(await e.bytes()));
     }
     let numbers = new Map();
     if (xlsx && numberRules !== false) ({ parts: raw, numbers } = numbersToText(raw, numberRules || await engineRules()));
@@ -100,7 +117,7 @@ export async function readFile(name, bytes, { pdfText, numberRules } = {}) {
       for (const s of segments(xml, kind)) pieces.push({ part: pname, ...s });
     }
     if (!parts.size) throw new Error('no text found in this document');
-    return { kind: 'office', ext, name, entries, parts, pieces, numbers };
+    return { kind: 'office', ext, name, entries, parts, pieces, numbers, unchecked: uncheckedParts(entries, parts) };
   }
   if (PDF_RE.test(name)) {
     if (!pdfText) throw new Error('PDF reading is not available here');
@@ -118,6 +135,21 @@ export async function readFile(name, bytes, { pdfText, numberRules } = {}) {
   return { kind: 'text', ext, name, bom, pieces: textPieces(text) };
 }
 
+// What an Office package holds that is copied as it is, unread: pictures, embedded
+// files, macros, ActiveX controls and custom XML data. Listed so the page and the CLI
+// can say so; layout parts (styles, themes, settings) hold no typed text and aren't listed.
+export function uncheckedParts(entries, parts) {
+  const out = { images: [], embedded: [], macros: [], other: [] };
+  for (const e of entries) {
+    const n = e.name;
+    if (parts.has(n) || /\.rels$/.test(n) || n === '[Content_Types].xml') continue;
+    if (/\/media\//.test(n)) out.images.push(n);
+    else if (/\/embeddings\//.test(n)) out.embedded.push(n);
+    else if (/vbaProject|vbaData|\/activeX\//i.test(n)) out.macros.push(n);
+    else if (/^customXml\/item\d*\.xml$/.test(n)) out.other.push(n);
+  }
+  return out;
+}
 export const joined = (p) => p.texts.join('');
 export const fileText = (file) => file.pieces.map(joined).join(file.kind === 'office' ? '\n' : '');
 
@@ -320,8 +352,13 @@ export const tokenName = (type) => String(type).toUpperCase().replace(/'/g, '').
 export const newState = (original = '') => ({ byReal: new Map(), taken: new Set(), counts: {}, entries: [], original });
 export function assign(file, plan, { style = 'token', fakeFor, tokName = tokenName, seed = '', health = null } = {}, state = newState(fileText(file))) {
   const { byReal, taken, counts, entries, original } = state;
-  const pick = (s) => {
-    if (byReal.has(s.text)) return byReal.get(s.text);
+  const json = JSON_EXT.test(file.ext || '');
+  const pick = (s, text) => {
+    // JSON: a value outside quotes (a numeric SSN) gets a quoted stand-in of its own, so the
+    // copy still parses; the key turns "SSN_002" back into the bare number.
+    const bare = json && outsideJsonString(text, s.start);
+    const id = bare ? `\u0000json\u0000${s.text}` : s.text;
+    if (byReal.has(id)) return byReal.get(id);
     let stand = null;
     // Health mode keeps dates as tokens: a fake date could be moved by the date shift.
     if (style === 'realistic' && fakeFor && !(health && DATEISH.test(s.type))) {
@@ -334,15 +371,38 @@ export function assign(file, plan, { style = 'token', fakeFor, tokName = tokenNa
       const n = tokName(s.type);
       do { counts[n] = (counts[n] || 0) + 1; stand = `${n}_${String(counts[n]).padStart(3, '0')}`; } while (taken.has(stand) || original.includes(stand));
     }
-    taken.add(stand); byReal.set(s.text, stand);
+    taken.add(stand);
+    if (bare) stand = JSON.stringify(stand);
+    byReal.set(id, stand);
     entries.push({ standIn: stand, real: s.text, type: s.type });
     return stand;
   };
-  const texts = file.pieces.map((p, k) => rewrite(p.texts, plan[k].map((s) => ({ start: s.start, end: s.end, to: pick(s) }))));
+  const texts = file.pieces.map((p, k) => { const t = joined(p); return rewrite(p.texts, plan[k].map((s) => ({ start: s.start, end: s.end, to: pick(s, t) }))); });
   const byType = {};
   let total = 0;
   for (const list of plan) for (const s of list) { byType[s.type] = (byType[s.type] || 0) + 1; total++; }
   return { texts, entries, byType, total };
+}
+
+// JSON and JSON Lines: is position pos outside every string? Strings can't hold a raw
+// line break, so reading from the start of pos's line is enough.
+export const JSON_EXT = /^\.(json|jsonl|ndjson|geojson)$/i;
+export function outsideJsonString(text, pos) {
+  let inStr = false;
+  for (let i = text.lastIndexOf('\n', pos - 1) + 1; i < pos; i++) {
+    const ch = text[i];
+    if (inStr) { if (ch === '\\') i++; else if (ch === '"') inStr = false; } else if (ch === '"') inStr = true;
+  }
+  return !inStr;
+}
+// A JSON or JSON Lines copy must parse wherever the original did.
+export function checkJson(name, before, after) {
+  const lines = /\.(jsonl|ndjson)$/i.test(name);
+  const parses = (t) => { try { JSON.parse(t); return true; } catch { return false; } };
+  const bad = lines
+    ? after.split('\n').findIndex((l, i) => l.trim() && parses(before.split('\n')[i] ?? '') && !parses(l))
+    : (parses(before) && !parses(after) ? 0 : -1);
+  if (bad >= 0) throw new Error(`${name}: the de-identified copy is not valid JSON${lines ? ` (line ${bad + 1})` : ''}, so nothing was made`);
 }
 
 // New text for each node of a piece: each replacement goes in the node where its item
@@ -404,18 +464,17 @@ export async function writeFile(file, texts, { coreXml } = {}) {
   const edits = new Map();
   file.pieces.forEach((p, k) => {
     p.nodes.forEach(([a, b], i) => {
-      if (texts[k][i] !== p.texts[i]) { if (!edits.has(p.part)) edits.set(p.part, []); edits.get(p.part).push([a, b, toxml(texts[k][i])]); }
+      if (texts[k][i] !== p.texts[i]) { if (!edits.has(p.part)) edits.set(p.part, []); edits.get(p.part).push([a, b, /\.rels$/.test(p.part) ? toattr(uriEncode(texts[k][i])) : toxml(texts[k][i])]); }
     });
   });
   const files = [];
   for (const e of file.entries) {
     let data;
-    if (edits.has(e.name)) {
-      let xml = file.parts.get(e.name);
-      for (const [a, b, s] of edits.get(e.name).sort((x, y) => y[0] - x[0])) xml = xml.slice(0, a) + s + xml.slice(b);
+    if (edits.has(e.name) || (e.name === 'docProps/core.xml' && coreXml !== undefined)) {
+      let xml = file.parts.get(e.name) ?? new TextDecoder().decode(await e.bytes());
+      for (const [a, b, s] of (edits.get(e.name) || []).sort((x, y) => y[0] - x[0])) xml = xml.slice(0, a) + s + xml.slice(b);
+      if (e.name === 'docProps/core.xml' && coreXml !== undefined) xml = coreXml(xml);
       data = new TextEncoder().encode(xml);
-    } else if (e.name === 'docProps/core.xml' && coreXml !== undefined) {
-      data = new TextEncoder().encode(coreXml(new TextDecoder().decode(await e.bytes())));
     } else data = await e.bytes();
     files.push({ name: e.name, data });
   }
@@ -493,7 +552,8 @@ export async function lockKey(payload, passphrase, { iterations = ITERATIONS } =
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   // Version 2 marks a key that needs this release to be read right (a batch, or shifted
   // dates), so an older reader refuses it instead of leaving dates moved.
-  const version = payload.batch || payload.health?.secret ? 2 : 1;
+  // Version 3: shifted dates that follow a person across files by name -> ID links.
+  const version = payload.health?.aliases ? 3 : payload.batch || payload.health?.secret ? 2 : 1;
   const header = { format: KEY_FORMAT, version, kdf: { name: 'PBKDF2-HMAC-SHA256', iterations, salt: b64(salt) }, cipher: { name: 'AES-256-GCM', iv: b64(iv) } };
   const aad = new TextEncoder().encode(KEY_FORMAT + '/1');
   const key = await aesKey(passphrase, salt, iterations, 'encrypt');
@@ -505,7 +565,7 @@ export async function unlockKey(text, passphrase) {
   let k;
   try { k = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error("this isn't a key file (it isn't JSON)"); }
   if (k?.format !== KEY_FORMAT || !k.kdf || !k.cipher || !k.data) throw new Error("this isn't a De-Identifier key file");
-  if (k.version !== 1 && k.version !== 2) throw new Error(`this key file is version ${k.version}; this page reads versions 1 and 2`);
+  if (![1, 2, 3].includes(k.version)) throw new Error(`this key file is version ${k.version}; this page reads versions 1 to 3`);
   const key = await aesKey(passphrase, unb64(k.kdf.salt), k.kdf.iterations, 'decrypt');
   let plain;
   try {
@@ -526,6 +586,21 @@ export function makePassphrase() {
 export function outName(name, kind) {
   const base = name.replace(/\.[^.]+$/, ''), ext = kind === 'pdf' ? '.txt' : (name.match(/\.[^.]+$/)?.[0] || '.txt');
   return `${base}.deidentified${ext}`;
+}
+// A file or folder name can name the person too ("Maria_Lopez_case.docx"). Every value the
+// key replaces is taken out of the output name, written with spaces, _ , - or . between
+// its words and in any case, and its stand-in put there instead.
+export function scrubName(name, entries) {
+  let out = name;
+  const vals = entries.filter((e) => e.real.trim().length >= 3).sort((a, b) => b.real.length - a.real.length);
+  for (const e of vals) {
+    const words = e.real.trim().split(/[\s_.-]+/).filter(Boolean).map(escRe);
+    if (!words.length) continue;
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${words.join('[\\s_.-]*')}(?![\\p{L}\\p{N}])`, 'giu');
+    const to = e.standIn.replace(/^"|"$/g, '').replace(/[^\p{L}\p{N}_-]+/gu, '_');
+    out = out.replace(re, to);
+  }
+  return out;
 }
 export function restoredName(name) {
   if (/\.deidentified(\.[^.]+)$/.test(name)) return name.replace(/\.deidentified(\.[^.]+)$/, '.reidentified$1');
@@ -584,6 +659,8 @@ export async function prepare(file, { health = null, fix = null, now = new Date(
         if (!health) return;
         if (ZIP_COL.test(name) && /^\s*\d{5}(-\d{4})?\s*$/.test(v)) { edits.push({ start: c.start, end: c.end, to: zip3(v.trim()) }); counts.zip = (counts.zip || 0) + 1; return; }
         if (AGE_COL.test(name) && /^\s*\d{2,3}\s*$/.test(v)) { if (+v >= 90) { edits.push({ start: c.start, end: c.end, to: '90+' }); counts.age = (counts.age || 0) + 1; } return; }
+        // A birth year on its own (birth_year 1930) shows an age over 89 as plainly as the age does.
+        if (BIRTH_COL.test(name) && /^\s*\d{4}\s*$/.test(v)) { if (+v <= now - 90) { edits.push({ start: c.start, end: c.end, to: `${now - 90} or earlier` }); counts.birth90 = (counts.birth90 || 0) + 1; } return; }
         for (const e of oneWayEdits(v, { dates: health.dates, now, pivot, counts, birthContext: BIRTH_COL.test(name) ? () => true : undefined })) edits.push({ start: c.start + e.start, end: c.start + e.end, to: e.to });
       });
     }
@@ -603,11 +680,12 @@ export async function prepare(file, { health = null, fix = null, now = new Date(
 // Date shifting. One offset per person: in a table, the person is the row's patient ID or
 // name column; in a document, the person it names most. Rows or documents with no
 // person use the file's own random offset. dir -1 moves the dates back.
-async function shiftTexts(file, texts, { meta, entries, secret, pivot, dir = 1 }) {
+async function shiftTexts(file, texts, { meta, entries, secret, pivot, dir = 1, aliases = null }) {
   const cache = new Map(), days = async (person) => {
     if (!person || !person.trim()) return meta.docOffset;
-    if (!cache.has(person)) cache.set(person, await offsetFor(secret, person));
-    return cache.get(person);
+    const who = aliases?.[normPerson(person)] ?? person;      // a name -> that person's ID
+    if (!cache.has(who)) cache.set(who, await offsetFor(secret, who));
+    return cache.get(who);
   };
   let shifted = 0;
   if (isTable(file)) {
@@ -633,6 +711,27 @@ async function shiftTexts(file, texts, { meta, entries, secret, pivot, dir = 1 }
     return rewrite(t, e);
   });
   return { texts: out, shifted };
+}
+// One person, one date shift, in every file: a table with both a patient ID and a name
+// links that name to the ID, so a letter that names the patient (or a table with only
+// the name) shifts by the ID's offset. A name that goes with two different IDs is two
+// people and is left unlinked. Returns { 'maria lopez': 'P-100', ... } (in the key).
+export function personAliases(files) {
+  const map = new Map(), clash = new Set();
+  for (const file of files) {
+    if (!isTable(file)) continue;
+    const text = fileText(file), { header, rows } = tableCells(text, delimOf(file));
+    const { id, name } = personColumns(header);
+    if (id < 0 || name < 0) continue;
+    for (const r of rows) {
+      const i = r[id] ? text.slice(r[id].start, r[id].end).trim() : '', n = r[name] ? normPerson(text.slice(r[name].start, r[name].end)) : '';
+      if (!i || !n) continue;
+      if (map.has(n) && map.get(n) !== i) clash.add(n);
+      map.set(n, i);
+    }
+  }
+  for (const n of clash) map.delete(n);
+  return Object.fromEntries(map);
 }
 function shiftMeta(file, plan) {
   const docOffset = ((crypto.getRandomValues(new Uint32Array(1))[0] % 731) - 365) || 1;
@@ -665,6 +764,8 @@ export async function build(scans, plans, { style = 'token', fakeFor, tokName, s
   const shift = health?.dates === 'shift';
   if (shift) secret ??= b64(crypto.getRandomValues(new Uint8Array(32)));
   const state = newState(scans.map((s) => fileText(s.file)).join('\u0000'));
+  const aliases = shift ? personAliases(scans.map((s) => s.file)) : null;
+  const linked = aliases && Object.keys(aliases).length ? aliases : null;
   const results = [];
   for (let i = 0; i < scans.length; i++) {
     const sc = scans[i], plan = plans[i], file = sc.file;
@@ -672,28 +773,32 @@ export async function build(scans, plans, { style = 'token', fakeFor, tokName, s
     let texts = res.texts, meta = null, shifted = 0;
     if (shift) {
       meta = shiftMeta(file, plan);
-      ({ texts, shifted } = await shiftTexts(file, texts, { meta, entries: state.entries, secret, pivot: now }));
+      ({ texts, shifted } = await shiftTexts(file, texts, { meta, entries: state.entries, secret, pivot: now, aliases: linked }));
     }
     let removedProps = {};
     const outBytes = await writeFile(file, texts, { coreXml: (xml) => { const r = scrubProps(xml); removedProps = r.removed; return r.xml; } });
     // Round trip: read the new file back, move dates back, put the values back, compare.
     const again = await readFile(outName(sc.name, file.kind), outBytes, { pdfText: async () => [] });
     let back = again.pieces.map((p) => p.texts);
-    if (shift) back = (await shiftTexts(again, back, { meta, entries: state.entries, secret, pivot: now, dir: -1 })).texts;
+    if (shift) back = (await shiftTexts(again, back, { meta, entries: state.entries, secret, pivot: now, dir: -1, aliases: linked })).texts;
     const restored = restorePieces(fileWith(again, back), state.entries);
     const got = restored.texts.map((t) => t.join('')).join(file.kind === 'office' ? '\n' : '');
+    if (file.kind === 'text' && JSON_EXT.test(file.ext)) checkJson(sc.name, fileText(file), fileText(again));
     if (got !== fileText(file)) throw new Error(`${sc.name}: the round-trip check failed (putting the values back didn't give the original), so nothing was made. Try the other stand-in style.`);
     const fileMeta = {
       source: { name: sc.name, kind: file.kind, sha256: await sha256(sc.bytes) },
       output: { name: outName(sc.name, file.kind), sha256: await sha256(outBytes) },
+      ...(file.unchecked && Object.values(file.unchecked).some((l) => l.length) ? { unchecked: file.unchecked } : {}),
       ...(Object.keys(removedProps).length ? { properties: removedProps } : {}),
       ...(meta ? { shift: meta } : {}),
       ...(Object.keys(sc.counts).length ? { oneWay: sc.counts } : {}),
     };
     results.push({ name: sc.name, file, plan, texts, byType: res.byType, total: res.total, bytes: outBytes, removedProps, outName: fileMeta.output.name, counts: sc.counts, shifted, meta: fileMeta });
   }
-  const healthInfo = health ? { health: { dates: health.dates, pivot: now, ...(shift ? { secret } : {}) } } : {};
-  const head = { format: PAYLOAD_FORMAT, version: batch || shift ? 2 : 1, created: new Date().toISOString(), style };
+  // Output names: after every file, so a name found in a later file is out of them all.
+  for (const r of results) { r.outName = r.meta.output.name = scrubName(r.meta.output.name, state.entries); }
+  const healthInfo = health ? { health: { dates: health.dates, pivot: now, ...(shift ? { secret } : {}), ...(linked ? { aliases: linked } : {}) } } : {};
+  const head = { format: PAYLOAD_FORMAT, version: linked ? 3 : batch || shift ? 2 : 1, created: new Date().toISOString(), style };
   const payload = batch
     ? { ...head, batch: true, files: results.map((r) => r.meta), entries: state.entries, ...healthInfo }
     : { ...head, ...results[0].meta, entries: state.entries, ...healthInfo };
@@ -744,7 +849,7 @@ export async function reidentify(name, bytes, payload) {
   const meta = fileMetaFor(payload, name, hash);
   let texts = file.pieces.map((p) => p.texts), unshifted = 0, shiftUnknown = false;
   if (payload.health?.secret) {
-    if (meta?.shift) ({ texts, shifted: unshifted } = await shiftTexts(file, texts, { meta: meta.shift, entries: payload.entries, secret: payload.health.secret, pivot: payload.health.pivot, dir: -1 }));
+    if (meta?.shift) ({ texts, shifted: unshifted } = await shiftTexts(file, texts, { meta: meta.shift, entries: payload.entries, secret: payload.health.secret, pivot: payload.health.pivot, dir: -1, aliases: payload.health.aliases || null }));
     else shiftUnknown = true;
   }
   const { texts: back, counter } = restorePieces(fileWith(file, texts), payload.entries);
@@ -755,5 +860,8 @@ export async function reidentify(name, bytes, payload) {
   // In a batch key, only this file's stand-ins count as missing.
   const missing = payload.files ? null : payload.entries.filter((e) => !counter.has(e.standIn)).length;
   const restored = [...counter.values()].reduce((s, x) => s + x, 0);
-  return { bytes: outBytes, matches, restoredOriginal, restored, missing, outName: restoredName(name), unshifted, shiftUnknown, oneWay: meta?.oneWay || null };
+  // The name comes back from the key (the output name had the person taken out of it).
+  const src = meta?.source?.name ? String(meta.source.name).split('/').pop() : null;
+  const backName = src ? `${src.replace(/\.[^.]+$/, '')}.reidentified${name.match(/\.[^.]+$/)?.[0] || ''}` : restoredName(name);
+  return { bytes: outBytes, matches, restoredOriginal, restored, missing, outName: backName, unshifted, shiftUnknown, oneWay: meta?.oneWay || null };
 }

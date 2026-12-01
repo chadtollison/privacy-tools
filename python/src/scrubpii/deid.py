@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import html
 import io
 import json
 import os
@@ -47,8 +48,8 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 from . import MODEL_ID, Entity, find, find_many
 from . import fake_for as _fake_for
 from .files import OFFICE, TEXT, UnsupportedFile, _esc, _part_kind, _segments
-from ._deidrules import (AGE_COL, BIRTH_COL, ZIP_COL, find_dates, offset_for, one_way_edits, person_column,
-                         shift_date, ssn_spans, zip3)
+from ._deidrules import (AGE_COL, BIRTH_COL, ZIP_COL, find_dates, norm_person, offset_for, one_way_edits, person_column,
+                         person_columns, shift_date, ssn_spans, zip3)
 
 PathLike = Union[str, Path]
 KEY_FORMAT = "scrubpii-key"
@@ -81,6 +82,7 @@ class _File:
     zip_bytes: Optional[bytes] = None
     parts: Dict[str, str] = field(default_factory=dict)
     numbers: Dict[str, str] = field(default_factory=dict)   # Excel numbers made text: shown value -> type
+    unchecked: Dict[str, List[str]] = field(default_factory=dict)   # Office parts copied unread
 
     def words(self) -> str:
         return ("\n" if self.kind == "office" else "").join(p.text for p in self.pieces)
@@ -166,8 +168,21 @@ def _read(name: str, data: bytes, numbers: bool = False) -> _File:
             f.parts[n] = xml
             for nodes, texts in _segments(xml, kind):
                 f.pieces.append(Piece(texts, n, nodes))
+        for n in z.namelist():
+            kind = _extra_kind(n)
+            if not kind:
+                continue
+            xml = z.read(n).decode("utf-8")
+            if kind == "r" and 'TargetMode="External"' not in xml:
+                continue
+            f.parts[n] = xml
+            for nodes in _extra_segments(xml, kind):
+                a, b = nodes
+                t = html.unescape(xml[a:b])
+                f.pieces.append(Piece([_uri_decode(t) if kind == "r" else t], n, [nodes]))
         if not f.parts:
             raise UnsupportedFile("no text found in this document")
+        f.unchecked = _unchecked(z.namelist(), f.parts)
         return f
     if ext == ".pdf":
         pages = _pdf_pages(data)
@@ -186,6 +201,68 @@ def _read(name: str, data: bytes, numbers: bool = False) -> _File:
     if "\0" in text:
         raise UnsupportedFile("this looks like a binary file")
     return _File("text", name, _text_pieces(text), bom=bom)
+
+
+# Document properties a person can type (title, subject, description, keywords, category,
+# company, manager, custom properties; author names: see PROP_TAGS) and the addresses of
+# links out of the package (mailto:, web links). Each one is a piece of its own.
+_PROP_TAG = r"(?:dc:title|dc:subject|dc:description|cp:keywords|cp:category|cp:contentStatus|Company|Manager|HyperlinkBase|vt:lpwstr|vt:lpstr)"
+_EXTRA = {
+    "p": re.compile(r"<" + _PROP_TAG + r"\b[^>]*(?<!/)>([^<]*)</" + _PROP_TAG + r">"),
+    "r": re.compile(r'<Relationship\b(?=[^>]*\bTargetMode="External")[^>]*?\bTarget="([^"]*)"'),
+}
+
+
+def _extra_kind(name: str) -> Optional[str]:
+    if re.fullmatch(r"docProps/(core|app|custom)\.xml", name):
+        return "p"
+    if re.search(r"(^|/)_rels/[^/]*\.rels$", name):
+        return "r"
+    return None
+
+
+def _extra_segments(xml: str, kind: str) -> List[Tuple[int, int]]:
+    return [(m.start(1), m.end(1)) for m in _EXTRA[kind].finditer(xml)]
+
+
+# A link's address is read with %20 and %C3%A9 decoded, so "Maria%20Lopez" is found; escapes
+# of reserved characters (%26, %3F...) stay as they are, so the link means the same.
+_RESERVED = re.compile(r"[;/?:@&=+$,#%\x00-\x1f]")
+
+
+def _uri_decode(t: str) -> str:
+    from urllib.parse import unquote
+
+    def run(m):
+        try:
+            d = unquote(m.group(0), errors="strict")
+        except UnicodeDecodeError:
+            return m.group(0)
+        return m.group(0) if _RESERVED.search(d) else d
+    return re.sub(r"(?:%[0-9A-Fa-f]{2})+", run, t)
+
+
+def _uri_encode(t: str) -> str:
+    from urllib.parse import quote
+    return re.sub(r'[\s"<>]|[^\x00-\x7F]+', lambda m: quote(m.group(0), safe=""), t)
+
+
+def _unchecked(names: List[str], parts: Dict[str, str]) -> Dict[str, List[str]]:
+    """What an Office package holds that is copied as it is, unread: pictures, embedded files,
+    macros, ActiveX controls and custom XML data (the same list the web page shows)."""
+    out: Dict[str, List[str]] = {"images": [], "embedded": [], "macros": [], "other": []}
+    for n in names:
+        if n in parts or n.endswith(".rels") or n == "[Content_Types].xml" or n.endswith("/"):
+            continue
+        if "/media/" in n:
+            out["images"].append(n)
+        elif "/embeddings/" in n:
+            out["embedded"].append(n)
+        elif re.search(r"vbaProject|vbaData|/activeX/", n, re.I):
+            out["macros"].append(n)
+        elif re.fullmatch(r"customXml/item[0-9]*\.xml", n):
+            out["other"].append(n)
+    return out
 
 
 # ---------------------------------------------------------------- finding
@@ -418,10 +495,15 @@ class _State:
 
 def _assign(f: _File, plan: List[List[Entity]], style: str, seed: str, state: Optional[_State] = None, health: Optional[dict] = None):
     st = state or _State(f.words())
+    is_json = f.kind == "text" and Path(f.name).suffix.lower() in JSON_EXT
 
-    def pick(e: Entity) -> str:
-        if e.text in st.by_real:
-            return st.by_real[e.text]
+    def pick(e: Entity, text: str) -> str:
+        # JSON: a value outside quotes (a numeric SSN) gets a quoted stand-in of its own, so
+        # the copy still parses; the key turns "SSN_002" back into the bare number.
+        bare = is_json and outside_json_string(text, e.start)
+        ident = f"\0json\0{e.text}" if bare else e.text
+        if ident in st.by_real:
+            return st.by_real[ident]
         stand = None
         # Health mode keeps dates as tokens: a fake date could be moved by the date shift.
         if style == "realistic" and not (health and _DATEISH.search(e.type)):
@@ -438,12 +520,51 @@ def _assign(f: _File, plan: List[List[Entity]], style: str, seed: str, state: Op
                 if stand not in st.taken and stand not in st.original:
                     break
         st.taken.add(stand)
-        st.by_real[e.text] = stand
+        if bare:
+            stand = json.dumps(stand, ensure_ascii=False)
+        st.by_real[ident] = stand
         st.entries.append({"standIn": stand, "real": e.text, "type": e.type})
         return stand
 
-    texts = [_rewrite(p.texts, [(e.start, e.end, pick(e)) for e in ents]) for p, ents in zip(f.pieces, plan)]
+    texts = [_rewrite(p.texts, [(e.start, e.end, pick(e, p.text)) for e in ents]) for p, ents in zip(f.pieces, plan)]
     return texts, st.entries
+
+
+JSON_EXT = (".json", ".jsonl", ".ndjson", ".geojson")
+
+
+def outside_json_string(text: str, pos: int) -> bool:
+    """Is pos outside every JSON string? Strings can't hold a raw line break, so reading from
+    the start of pos's line is enough."""
+    in_str, i = False, text.rfind("\n", 0, pos) + 1
+    while i < pos:
+        ch = text[i]
+        if in_str:
+            if ch == "\\":
+                i += 1
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        i += 1
+    return not in_str
+
+
+def _check_json(name: str, before: str, after: str) -> None:
+    """A JSON or JSON Lines copy must parse wherever the original did."""
+    def parses(t: str) -> bool:
+        try:
+            json.loads(t)
+            return True
+        except ValueError:
+            return False
+    if Path(name).suffix.lower() in (".jsonl", ".ndjson"):
+        old = before.split("\n")
+        for i, line in enumerate(after.split("\n")):
+            if line.strip() and parses(old[i] if i < len(old) else "") and not parses(line):
+                raise RuntimeError(f"{name}: the de-identified copy is not valid JSON (line {i + 1}), so nothing was written")
+    elif parses(before) and not parses(after):
+        raise RuntimeError(f"{name}: the de-identified copy is not valid JSON, so nothing was written")
 
 
 def _rewrite(texts: List[str], edits: List[Tuple[int, int, str]]) -> List[str]:
@@ -520,19 +641,21 @@ def _write(f: _File, texts: List[List[str]], props: Optional[Callable[[str], str
     for p, new in zip(f.pieces, texts):
         for (a, b), old, nw in zip(p.nodes, p.texts, new):
             if nw != old:
-                edits.setdefault(p.part, []).append((a, b, _esc(nw)))
+                rels = p.part.endswith(".rels")
+                edits.setdefault(p.part, []).append((a, b, _esc(_uri_encode(nw)).replace('"', "&quot;") if rels else _esc(nw)))
     zin = zipfile.ZipFile(io.BytesIO(f.zip_bytes))
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
         for info in zin.infolist():
             body = zin.read(info.filename)
-            if info.filename in edits:
-                xml = f.parts[info.filename]
-                for a, b, s in sorted(edits[info.filename], reverse=True):
+            core = info.filename == "docProps/core.xml" and props
+            if info.filename in edits or core:
+                xml = f.parts.get(info.filename) or body.decode("utf-8")
+                for a, b, s in sorted(edits.get(info.filename, []), reverse=True):
                     xml = xml[:a] + s + xml[b:]
+                if core:
+                    xml = props(xml)
                 body = xml.encode("utf-8")
-            elif info.filename == "docProps/core.xml" and props:
-                body = props(body.decode("utf-8")).encode("utf-8")
             zout.writestr(info, body)
     return out.getvalue()
 
@@ -542,6 +665,21 @@ def out_name(name: str, kind: str) -> str:
     from pathlib import PurePosixPath
     p = PurePosixPath(name)
     return str(p.with_name(f"{p.stem}.deidentified{'.txt' if kind == 'pdf' else (p.suffix or '.txt')}"))
+
+
+def scrub_name(name: str, entries: List[dict]) -> str:
+    """A file or folder name can name the person ("Maria_Lopez_case.docx"): every value the key
+    replaces is taken out of it, written with spaces, _ , - or . between its words and in any
+    case, and its stand-in put there instead (the same as the web page)."""
+    out = name
+    for e in sorted((e for e in entries if len(e["real"].strip()) >= 3), key=lambda e: -len(e["real"])):
+        words = [re.escape(w) for w in re.split(r"[\s_.-]+", e["real"].strip()) if w]
+        if not words:
+            continue
+        rx = re.compile(r"(?<![^\W_])" + r"[\s_.-]*".join(words) + r"(?![^\W_])", re.I)
+        to = re.sub(r"[^\w-]+", "_", e["standIn"].strip('"'))
+        out = rx.sub(lambda _m: to, out)
+    return out
 
 
 def key_name(name: str) -> str:
@@ -582,7 +720,8 @@ def lock_key(payload: dict, passphrase: str, iterations: int = ITERATIONS) -> st
     data = AESGCM(_derive(passphrase, salt, iterations)).encrypt(iv, json.dumps(payload, ensure_ascii=False).encode("utf-8"), AAD)
     # Version 2 marks a key that needs scrubpii 0.11+ to be read right (a batch, or shifted
     # dates), so an older reader refuses it instead of leaving dates moved.
-    version = 2 if payload.get("batch") or (payload.get("health") or {}).get("secret") else 1
+    # Version 3: shifted dates that follow a person across files by name -> ID links.
+    version = 3 if (payload.get("health") or {}).get("aliases") else 2 if payload.get("batch") or (payload.get("health") or {}).get("secret") else 1
     doc = {"format": KEY_FORMAT, "version": version,
            "kdf": {"name": "PBKDF2-HMAC-SHA256", "iterations": iterations, "salt": _b64(salt)},
            "cipher": {"name": "AES-256-GCM", "iv": _b64(iv)},
@@ -599,8 +738,8 @@ def unlock_key(text: str, passphrase: str) -> dict:
         raise ValueError("this isn't a key file (it isn't JSON)")
     if not isinstance(k, dict) or k.get("format") != KEY_FORMAT or not all(x in k for x in ("kdf", "cipher", "data")):
         raise ValueError("this isn't a De-Identifier key file")
-    if k.get("version") not in (1, 2):
-        raise ValueError(f"this key file is version {k.get('version')}; this scrubpii reads versions 1 and 2")
+    if k.get("version") not in (1, 2, 3):
+        raise ValueError(f"this key file is version {k.get('version')}; this scrubpii reads versions 1 to 3")
     AESGCM = _aes()
     from cryptography.exceptions import InvalidTag
     key = _derive(passphrase, base64.b64decode(k["kdf"]["salt"]), int(k["kdf"]["iterations"]))
@@ -701,6 +840,12 @@ def _prepare(f: _File, health: Optional[dict], fix: Optional[dict], now: int):
                         edits.append((a, b, "90+"))
                         counts["age"] = counts.get("age", 0) + 1
                     continue
+                # A birth year on its own (birth_year 1930) shows an age over 89 as plainly as the age.
+                if BIRTH_COL.search(name) and re.fullmatch(r"\s*[0-9]{4}\s*", v):
+                    if int(v) <= now - 90:
+                        edits.append((a, b, f"{now - 90} or earlier"))
+                        counts["birth90"] = counts.get("birth90", 0) + 1
+                    continue
                 bc = (lambda _: True) if BIRTH_COL.search(name) else None
                 for s0, e0, to in one_way_edits(v, dates, now, now, counts, bc):
                     edits.append((a + s0, a + e0, to))
@@ -716,7 +861,35 @@ def _prepare(f: _File, health: Optional[dict], fix: Optional[dict], now: int):
     return _with_texts(f, texts), counts
 
 
-def _shift_texts(f: _File, texts: List[List[str]], meta: dict, entries: List[dict], secret: str, pivot: int, direction: int = 1):
+def person_aliases(files: List[_File]) -> Dict[str, str]:
+    """One person, one date shift, in every file: a table with both a patient ID and a name links
+    the name to the ID, so a letter that names the patient (or a table with only the name) shifts
+    by the ID's offset. A name that goes with two IDs is two people and is left unlinked."""
+    m: Dict[str, str] = {}
+    clash = set()
+    for f in files:
+        if not _is_table(f):
+            continue
+        text = f.words()
+        header, rows = table_cells(text, _delim(f))
+        i, n = person_columns(header)
+        if i < 0 or n < 0:
+            continue
+        for r in rows:
+            pid = text[r[i][0]:r[i][1]].strip() if i < len(r) else ""
+            who = norm_person(text[r[n][0]:r[n][1]]) if n < len(r) else ""
+            if not pid or not who:
+                continue
+            if who in m and m[who] != pid:
+                clash.add(who)
+            m[who] = pid
+    for who in clash:
+        m.pop(who, None)
+    return m
+
+
+def _shift_texts(f: _File, texts: List[List[str]], meta: dict, entries: List[dict], secret: str, pivot: int, direction: int = 1,
+                 aliases: Optional[Dict[str, str]] = None):
     """Move dates: one offset per person (the row's patient column in a table, the person a
     document names most otherwise; the file's own offset when there is none)."""
     cache: Dict[str, int] = {}
@@ -724,9 +897,10 @@ def _shift_texts(f: _File, texts: List[List[str]], meta: dict, entries: List[dic
     def days(person: str) -> int:
         if not person or not person.strip():
             return meta["docOffset"]
-        if person not in cache:
-            cache[person] = offset_for(secret, person)
-        return cache[person]
+        who = (aliases or {}).get(norm_person(person), person)     # a name -> that person's ID
+        if who not in cache:
+            cache[who] = offset_for(secret, who)
+        return cache[who]
 
     shifted = 0
     if _is_table(f):
@@ -787,6 +961,7 @@ def _build(scans: List[_Scan], plans, style: str, seed: str, health: Optional[di
     if shift and secret is None:
         secret = _b64(os.urandom(32))
     st = _State("\0".join(sc.file.words() for sc in scans))
+    linked = (person_aliases([sc.file for sc in scans]) or None) if shift else None
     outs, metas, found = [], [], {}
     for sc, plan in zip(scans, plans):
         f = sc.file
@@ -794,7 +969,7 @@ def _build(scans: List[_Scan], plans, style: str, seed: str, health: Optional[di
         meta = None
         if shift:
             meta = _shift_meta(f, plan)
-            texts, _ = _shift_texts(f, texts, meta, st.entries, secret, now)
+            texts, _ = _shift_texts(f, texts, meta, st.entries, secret, now, aliases=linked)
         removed: Dict[str, str] = {}
 
         def scrub(xml: str) -> str:
@@ -807,7 +982,9 @@ def _build(scans: List[_Scan], plans, style: str, seed: str, health: Optional[di
         again = _read(out_name(sc.name, f.kind), out)
         back = [list(p.texts) for p in again.pieces]
         if shift:
-            back, _ = _shift_texts(again, back, meta, st.entries, secret, now, -1)
+            back, _ = _shift_texts(again, back, meta, st.entries, secret, now, -1, aliases=linked)
+        if f.kind == "text" and Path(sc.name).suffix.lower() in JSON_EXT:
+            _check_json(sc.name, f.words(), again.words())
         restored, _ = _restore_pieces(_with_texts(again, back), st.entries)
         got = ("\n" if again.kind == "office" else "").join("".join(t) for t in restored)
         if got != f.words():
@@ -818,6 +995,8 @@ def _build(scans: List[_Scan], plans, style: str, seed: str, health: Optional[di
                 found[e.type] = found.get(e.type, 0) + 1
         m = {"source": {"name": sc.name, "kind": f.kind, "sha256": hashlib.sha256(sc.data).hexdigest()},
              "output": {"name": out_name(sc.name, f.kind), "sha256": hashlib.sha256(out).hexdigest()}}
+        if any(f.unchecked.values()):
+            m["unchecked"] = f.unchecked
         if removed:
             m["properties"] = removed
         if meta:
@@ -826,9 +1005,13 @@ def _build(scans: List[_Scan], plans, style: str, seed: str, health: Optional[di
             m["oneWay"] = sc.counts
         outs.append(out)
         metas.append(m)
-    head = {"format": PAYLOAD_FORMAT, "version": 2 if batch or shift else 1,
+    # Output names: after every file, so a name found in a later file is out of them all.
+    for m in metas:
+        m["output"]["name"] = scrub_name(m["output"]["name"], st.entries)
+    head = {"format": PAYLOAD_FORMAT, "version": 3 if linked else 2 if batch or shift else 1,
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "style": style}
-    hp = {"health": {"dates": health["dates"], "pivot": now} | ({"secret": secret} if shift else {})} if health else {}
+    hp = {"health": {"dates": health["dates"], "pivot": now} | ({"secret": secret} if shift else {})
+          | ({"aliases": linked} if linked else {})} if health else {}
     if batch:
         payload = head | {"batch": True, "files": metas, "entries": st.entries} | hp
     else:
@@ -890,12 +1073,24 @@ def _notes(payload: dict, names: List[str]) -> List[str]:
                      "and come back as text when re-identified")
     if any("properties" in m for m in metas):
         notes.append("removed the author names from the file's properties (the key puts them back)")
+    if any(m["source"]["kind"] == "office" for m in metas):
+        notes.append("Office: typed properties (title, subject, keywords...) and link addresses are de-identified like the text")
+    left: Dict[str, int] = {}
+    for m in metas:
+        for k, v in (m.get("unchecked") or {}).items():
+            left[k] = left.get(k, 0) + len(v)
+    words = {"images": "picture", "embedded": "embedded file", "macros": "macro or control part", "other": "custom data part"}
+    if any(left.values()):
+        notes.append("NOT CHECKED, copied as they are: " + ", ".join(f"{v} {words[k]}{'' if v == 1 else 's'}" for k, v in left.items() if v)
+                     + ". Check or remove them before sharing the copy")
+    if len((payload.get("health") or {}).get("aliases") or {}):
+        notes.append(f"{len(payload['health']['aliases'])} names linked to a patient ID, so their dates shift the same way in every file")
     one: Dict[str, int] = {}
     for m in metas:
         for k, v in (m.get("oneWay") or {}).items():
             one[k] = one.get(k, 0) + v
     labels = {"year": "dates cut to the year", "monthYear": "month-year dates cut to the year", "zip": "ZIP codes cut to 3 digits",
-              "age": "ages over 89 made 90+", "birth90": "birth dates of people 90+ grouped", "generalized": "values generalized"}
+              "age": "ages over 89 made 90+", "birth90": "birth dates or years of people 90+ grouped", "generalized": "values generalized"}
     if one:
         notes.append("one-way (the key can't undo): " + ", ".join(f"{v} {labels.get(k, k)}" for k, v in one.items()))
     if (payload.get("health") or {}).get("secret"):
@@ -914,12 +1109,14 @@ def deidentify_file(path: PathLike, output: Optional[PathLike] = None, key: Opti
     src = Path(path)
     if src.is_dir():
         return _deidentify_folder(src, output, key, passphrase, style, min_score, model, fast, health, fix, keep, add)
-    dst = Path(output) if output else src.with_name(out_name(src.name, "pdf" if src.suffix.lower() == ".pdf" else "text"))
-    if dst.resolve() == src.resolve():
-        raise ValueError("output must be a different file from the original")
     out, payload, found = deidentify_bytes(src.name, src.read_bytes(), style, min_score, model, fast,
                                            health=health, fix=fix, keep=keep, add=add)
-    key_path = Path(key) if key else (dst.with_name(key_name(src.name)) if passphrase else None)
+    # The default names come from the de-identified name, so the person's name isn't on them.
+    safe = payload["output"]["name"]
+    dst = Path(output) if output else src.with_name(safe)
+    if dst.resolve() == src.resolve():
+        raise ValueError("output must be a different file from the original")
+    key_path = Path(key) if key else (dst.with_name(key_name(re.sub(r"\.deidentified(\.[^.]+)?$", "", safe))) if passphrase else None)
     locked = lock_key(payload, passphrase) if passphrase else None    # before writing anything
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(out)
@@ -936,9 +1133,6 @@ _SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
 
 
 def _deidentify_folder(src: Path, output, key, passphrase, style, min_score, model, fast, health, fix, keep, add) -> DeidReport:
-    dst = Path(output) if output else src.with_name(f"{src.name}.deidentified")
-    if dst.resolve() == src.resolve() or src.resolve() in dst.resolve().parents:
-        raise ValueError("the output folder must be outside the folder being de-identified")
     files = []
     for p in sorted(src.rglob("*")):
         rel = p.relative_to(src)
@@ -947,7 +1141,11 @@ def _deidentify_folder(src: Path, output, key, passphrase, style, min_score, mod
     outs, payload, found, failed = deidentify_batch(files, style, min_score, model, fast, health=health, fix=fix, keep=keep, add=add)
     if payload is None:
         raise ValueError(f"no file in {src} could be de-identified" + (f" ({failed[0][0]}: {failed[0][1]})" if failed else ""))
-    key_path = Path(key) if key else (dst.with_name(f"{src.name}.key.json") if passphrase else None)
+    base = scrub_name(src.name, payload["entries"])     # a folder named after a person isn't copied
+    dst = Path(output) if output else src.with_name(f"{base}.deidentified")
+    if dst.resolve() == src.resolve() or src.resolve() in dst.resolve().parents:
+        raise ValueError("the output folder must be outside the folder being de-identified")
+    key_path = Path(key) if key else (dst.with_name(f"{base}.key.json") if passphrase else None)
     locked = lock_key(payload, passphrase) if passphrase else None
     for rel, data in outs:
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -1013,7 +1211,8 @@ def reidentify_bytes(name: str, data: bytes, payload: dict):
     texts = [list(p.texts) for p in f.pieces]
     secret = (payload.get("health") or {}).get("secret")
     if secret and meta and meta.get("shift"):
-        texts, _ = _shift_texts(f, texts, meta["shift"], payload.get("entries", []), secret, payload["health"]["pivot"], -1)
+        texts, _ = _shift_texts(f, texts, meta["shift"], payload.get("entries", []), secret, payload["health"]["pivot"], -1,
+                                aliases=payload["health"].get("aliases"))
     back, counter = _restore_pieces(_with_texts(f, texts), payload.get("entries", []))
     props = (lambda xml: _props(xml, meta["properties"], put=True)[0]) if meta and meta.get("properties") else None
     out = _write(f, back, props)
@@ -1021,6 +1220,18 @@ def reidentify_bytes(name: str, data: bytes, payload: dict):
     original = (hashlib.sha256(out).hexdigest() == meta["source"]["sha256"]) if matches and f.kind == "text" and meta.get("source", {}).get("kind") == "text" else None
     missing = 0 if "files" in payload else sum(1 for e in payload.get("entries", []) if e["standIn"] not in counter)
     return out, sum(counter.values()), missing, matches, original
+
+
+def _back_name(payload: dict, rel: str, data: bytes) -> str:
+    """The re-identified file's name: the original name from the key (the de-identified name had
+    the person taken out of it), else NAME.reidentified.EXT."""
+    from pathlib import PurePosixPath
+    meta = _meta_for(payload, rel, hashlib.sha256(data).hexdigest())
+    src = (meta or {}).get("source", {}).get("name")
+    if not src:
+        return restored_name(rel)
+    p = PurePosixPath(src)
+    return str(p.with_name(f"{p.stem}.reidentified{PurePosixPath(rel).suffix}"))
 
 
 def reidentify_file(path: PathLike, key: PathLike, passphrase: str, output: Optional[PathLike] = None) -> ReidReport:
@@ -1039,14 +1250,15 @@ def reidentify_file(path: PathLike, key: PathLike, passphrase: str, output: Opti
         total = matches = 0
         for rel, data in items:
             out, restored, _, ok, _ = reidentify_bytes(rel, data, payload)
-            target = dst / restored_name(rel)
+            target = dst / _back_name(payload, rel, data)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(out)
             total += restored
             matches += ok
         return ReidReport(str(src), str(dst), total, 0, matches == len(items), None, files=len(items))
-    out, restored, missing, matches, original = reidentify_bytes(src.name, src.read_bytes(), payload)
-    dst = Path(output) if output else src.with_name(restored_name(src.name))
+    data = src.read_bytes()
+    out, restored, missing, matches, original = reidentify_bytes(src.name, data, payload)
+    dst = Path(output) if output else src.with_name(Path(_back_name(payload, src.name, data)).name)
     if dst.resolve() == src.resolve():
         raise ValueError("output must be a different file from the input")
     dst.parent.mkdir(parents=True, exist_ok=True)

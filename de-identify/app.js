@@ -4,7 +4,7 @@ import { detect, fakeFor as engineFake, setFakeSeed, setRules, typeInfo, esc } f
 import { rulesPanelHTML, mountRules } from '../rules-ui.js?v=pt4';
 import { $, loadModel, download } from '../ui.js?v=pt4';
 import { docText } from '../leak-scanner/office.js?v=pt3';
-import { scanFile, planAll, build, reidentify, lockKey, unlockKey, makePassphrase, writeZip, fileText, tableOf, OFFICE_RE, PDF_RE, TEXT_RE } from './core.js?v=d3';
+import { scanFile, planAll, build, reidentify, lockKey, unlockKey, makePassphrase, writeZip, fileText, tableOf, OFFICE_RE, PDF_RE, TEXT_RE } from './core.js?v=d4';
 import { findRisk } from '../risk-panel.js?v=pt4';
 import { STEPS, describe } from '../risk.js?v=pt4';
 import { readZip } from '../leak-scanner/zip.js?v=pt3';
@@ -13,7 +13,7 @@ const fakeFor = (s, seed) => { setFakeSeed(seed); try { return engineFake(s); } 
 const pdfText = async (bytes) => (await docText('x.pdf', bytes)).split('\n\f\n');
 const enc = (s) => new TextEncoder().encode(s);
 
-let engine = 'model', style = 'token', ready = false, runId = 0;
+let engine = 'model', style = 'token', ready = false, runId = 0, buildId = 0, building = false;
 let inputs = [];          // [{ name, bytes }]: the file, or every file of a folder
 let scans = [], failed = [], out = null, shown = 0;
 let health = null;        // null, or { dates: 'shift' | 'year' }
@@ -102,6 +102,7 @@ const detectFn = async (t) => (await detect(t, { fast: engine === 'fast' || !rea
 async function runScan() {
   if (!inputs.length) return;
   const id = ++runId;
+  building = true; $('dl-file').disabled = true; $('dl-key').disabled = true;
   showError('');
   $('result').hidden = false;
   $('file-name').textContent = inputs.length === 1 ? inputs[0].name : `${inputs.length} files`;
@@ -123,16 +124,25 @@ async function runScan() {
 }
 
 // Stand-ins, date shift and round trip (again): after the stand-in style or the review changes.
+// Every build gets its own number, and only the newest may show its result: an older,
+// slower build finishing late can't undo a review change made after it started. The
+// review and settings are copied when the build starts, and the downloads stay off until
+// the newest build is done, so the file and the key always come from the same result.
 async function runBuild(id = runId) {
+  const b = ++buildId;
+  const current = () => id === runId && b === buildId;
+  building = true; $('dl-file').disabled = true; $('dl-key').disabled = true;
   try {
-    const plans = planAll(scans, review);
+    const snapshot = { reject: new Set(review.reject), add: review.add.map((a) => ({ ...a })) };
+    const plans = planAll(scans, snapshot);
     const r = await build(scans, plans, { style, fakeFor, health, batch: scans.length > 1 || inputs.length > 1 });
-    if (id !== runId) return;
-    out = r;
+    if (!current()) return;
+    out = r; building = false;
     if (shown >= out.results.length) shown = 0;
     render();
   } catch (e) {
-    if (id !== runId) return;
+    if (!current()) return;
+    building = false;
     console.warn(e);
     out = null;
     showError(e.message);
@@ -159,13 +169,20 @@ function render() {
   if (byType.SSN) checks.push(['ok', `${plural(byType.SSN, 'Social Security number')} replaced`, 'Dashed, spaced, dotted, 9 digits after "SSN", masked (XXX-XX-1234) and "SSN ending 1234" are all caught, even where the detector misses them.']);
   if (repeats) checks.push(['ok', `${plural(repeats, 'repeat')} caught`, 'Places where a found value appears again but the detector missed it were replaced too.']);
   if (rs.some((r) => Object.keys(r.removedProps).length)) checks.push(['ok', 'Author names removed', "The document's author and last-editor names are gone from the copy; the key puts them back."]);
+  if (rs.some((r) => r.file.kind === 'office')) checks.push(['ok', 'Properties, links and file names checked', 'Title, subject, description, keywords and other typed properties, and the addresses of links out of the document (mailto: and web links), are read like the text. A name found in the file is taken out of the output file name too.']);
+  const unchecked = { images: 0, embedded: 0, macros: 0, other: 0 };
+  for (const r of rs) for (const [k, l] of Object.entries(r.file.unchecked || {})) unchecked[k] += l.length;
+  const parts = [[unchecked.images, 'picture'], [unchecked.embedded, 'embedded file'], [unchecked.macros, 'macro or control part'], [unchecked.other, 'custom data part']].filter(([n]) => n).map(([n, w]) => plural(n, w));
+  if (parts.length) checks.push(['warn', 'Not checked: ' + parts.join(', '), 'These are copied into the de-identified file as they are, unread. Check them yourself, or remove them, before you share the copy. The Image Redactor can black out text in pictures.']);
   if (health) {
     const c = {}, shifted = rs.reduce((s, r) => s + r.shifted, 0);
     for (const r of rs) for (const [k, n] of Object.entries(r.counts)) c[k] = (c[k] || 0) + n;
     if (health.dates === 'shift') checks.push(['ok', `${plural(shifted, 'date')} shifted`, 'Each person\'s dates move by the same random number of days, so the time between visits stays true. The key moves them back. Shifted dates keep a month and day, which Safe Harbor doesn\'t allow: pick "Year only" for Safe Harbor.']);
+    const links = Object.keys(out.payload.health?.aliases || {}).length;
+    if (health.dates === 'shift' && links) checks.push(['ok', `${plural(links, 'name')} linked to a patient ID`, 'A table with both an ID and a name column links the two, so a letter or table that only names the person shifts their dates by the same days as the ID. A document\'s dates follow the person it names most: check letters that mention several patients.']);
     else checks.push(['ok', `${plural(c.year || 0, 'date')} cut to the year`, 'Safe Harbor keeps only the year of a date. This is one-way: the key can\'t bring the day back.']);
     if (c.zip) checks.push(['ok', `${plural(c.zip, 'ZIP code')} cut to 3 digits`, 'One-way. The 17 three-digit areas HHS lists as under 20,000 people (2000 Census) become 000.']);
-    if (c.age || c.birth90) checks.push(['ok', `${plural((c.age || 0) + (c.birth90 || 0), 'age')} over 89 grouped`, 'Ages of 90 or more become 90+, and so do birth dates that show one. One-way.']);
+    if (c.age || c.birth90) checks.push(['ok', `${plural((c.age || 0) + (c.birth90 || 0), 'age')} over 89 grouped`, `Ages of 90 or more become 90+, and birth dates, months and years that show one become "${new Date().getUTCFullYear() - 90} or earlier". One-way.`]);
     if (c.monthYear) checks.push(['ok', `${plural(c.monthYear, 'month-and-year date')} cut to the year`, 'One-way.']);
   }
   const gen = rs.reduce((s, r) => s + (r.counts.generalized || 0), 0);
@@ -302,7 +319,7 @@ function syncPass() {
   const why = passProblem();
   $('pass-hint').textContent = why || 'Ready. Save the passphrase somewhere safe: without it the key can never be opened.';
   $('pass-hint').classList.toggle('good', !why);
-  $('dl-key').disabled = !out || !!why;
+  $('dl-key').disabled = !out || building || !!why;
 }
 pass.addEventListener('input', syncPass);
 pass2.addEventListener('input', syncPass);
@@ -318,20 +335,23 @@ $('pass-make').addEventListener('click', () => {
   syncPass();
   $('pass-hint').textContent = 'Made in this tab. Copy it somewhere safe now: it is not saved anywhere, and the key can never be opened without it.';
 });
-const batchName = () => (inputs[0]?.name.includes('/') ? inputs[0].name.split('/')[0] : 'files');
+// Download names come from the de-identified names, so a folder or file named after a
+// person doesn't put that name back on the zip or the key.
+const batchName = () => (out?.results[0]?.outName.includes('/') ? out.results[0].outName.split('/')[0] : 'files');
+const keyBase = () => out.results[0].outName.split('/').pop().replace(/\.deidentified(\.[^.]+)?$/, '');
 $('dl-file').addEventListener('click', async () => {
-  if (!out) return;
+  if (!out || building) return;
   if (out.results.length === 1 && inputs.length === 1) return download(out.results[0].outName, new Blob([out.results[0].bytes]));
   const zip = await writeZip(out.results.map((r) => ({ name: r.outName, data: r.bytes })));
   download(`${batchName()}.deidentified.zip`, new Blob([zip], { type: 'application/zip' }));
 });
 $('dl-key').addEventListener('click', async () => {
-  if (!out || passProblem()) return;
+  if (!out || building || passProblem()) return;
   const b = $('dl-key'), was = b.textContent;
   b.disabled = true; b.textContent = 'Locking…';
   try {
     const locked = await lockKey(out.payload, pass.value);
-    const name = out.payload.batch ? `${batchName()}.key.json` : `${inputs[0].name.split('/').pop().replace(/\.[^.]+$/, '')}.key.json`;
+    const name = out.payload.batch ? `${batchName()}.key.json` : `${keyBase()}.key.json`;
     download(name, locked, 'application/json');
     b.textContent = 'Key downloaded';
   } catch (e) { b.textContent = `Couldn't lock: ${e.message}`; }
